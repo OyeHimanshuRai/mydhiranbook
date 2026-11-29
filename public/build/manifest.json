@@ -1,12 +1,24 @@
 {
+  "_preload-helper-I4rgV-VL.js": {
+    "file": "assets/preload-helper-I4rgV-VL.js",
+    "name": "preload-helper"
+  },
   "node_modules/flatpickr/dist/esm/index.js": {
     "file": "assets/index-BPBzpGOV.js",
     "name": "index",
     "src": "node_modules/flatpickr/dist/esm/index.js",
     "isDynamicEntry": true
   },
+  "node_modules/three/examples/jsm/libs/basis/basis_transcoder.js": {
+    "file": "assets/basis_transcoder-o4Hde_L7.js",
+    "src": "node_modules/three/examples/jsm/libs/basis/basis_transcoder.js"
+  },
+  "node_modules/three/examples/jsm/libs/basis/basis_transcoder.wasm": {
+    "file": "assets/basis_transcoder-VXdx5NbI.wasm",
+    "src": "node_modules/three/examples/jsm/libs/basis/basis_transcoder.wasm"
+  },
   "resources/css/admin.css": {
-    "file": "assets/admin-C2GWmCdl.css",
+    "file": "assets/admin-Bf9SyPva.css",
     "src": "resources/css/admin.css",
     "isEntry": true,
     "name": "admin",
@@ -15,7 +27,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-CcElYlcz.css",
+    "file": "assets/app-B7JD2g9S.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -24,7 +36,7 @@
     ]
   },
   "resources/css/dhiran-detail.css": {
-    "file": "assets/dhiran-detail-Cy_hH_Ag.css",
+    "file": "assets/dhiran-detail-CfnDxQJj.css",
     "src": "resources/css/dhiran-detail.css",
     "isEntry": true,
     "name": "dhiran-detail",
@@ -33,7 +45,7 @@
     ]
   },
   "resources/css/dhiran-documents.css": {
-    "file": "assets/dhiran-documents-a1z71Suf.css",
+    "file": "assets/dhiran-documents-OsulTihE.css",
     "src": "resources/css/dhiran-documents.css",
     "isEntry": true,
     "name": "dhiran-documents",
@@ -42,7 +54,7 @@
     ]
   },
   "resources/css/dhiran-forms.css": {
-    "file": "assets/dhiran-forms-cpvbxcOy.css",
+    "file": "assets/dhiran-forms-DhMsSH72.css",
     "src": "resources/css/dhiran-forms.css",
     "isEntry": true,
     "name": "dhiran-forms",
@@ -51,7 +63,7 @@
     ]
   },
   "resources/css/dhiran-settings.css": {
-    "file": "assets/dhiran-settings-B0qDVBn7.css",
+    "file": "assets/dhiran-settings-CguR2YOZ.css",
     "src": "resources/css/dhiran-settings.css",
     "isEntry": true,
     "name": "dhiran-settings",
@@ -60,7 +72,7 @@
     ]
   },
   "resources/css/dhiran.css": {
-    "file": "assets/dhiran-D2Q53xim.css",
+    "file": "assets/dhiran-D2sruXBd.css",
     "src": "resources/css/dhiran.css",
     "isEntry": true,
     "name": "dhiran",
@@ -68,8 +80,26 @@
       "dhiran.css"
     ]
   },
+  "resources/css/landing.css": {
+    "file": "assets/landing-9dwe7nLx.css",
+    "src": "resources/css/landing.css",
+    "isEntry": true,
+    "name": "landing",
+    "names": [
+      "landing.css"
+    ]
+  },
+  "resources/css/public-pages.css": {
+    "file": "assets/public-pages-BT0OLBhf.css",
+    "src": "resources/css/public-pages.css",
+    "isEntry": true,
+    "name": "public-pages",
+    "names": [
+      "public-pages.css"
+    ]
+  },
   "resources/css/site.css": {
-    "file": "assets/site-BwGlSgSl.css",
+    "file": "assets/site-CvQGvBDk.css",
     "src": "resources/css/site.css",
     "isEntry": true,
     "name": "site",
@@ -87,11 +117,12 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-Jsyq2qP0.js",
+    "file": "assets/app-CjNgn_xJ.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
+      "_preload-helper-I4rgV-VL.js",
       "resources/js/ux/inline-validate.js"
     ],
     "dynamicImports": [
@@ -100,23 +131,45 @@
       "node_modules/flatpickr/dist/esm/index.js"
     ],
     "css": [
-      "assets/app-C_ErOUQl.css"
+      "assets/app-Bx7Uft0v.css"
     ]
   },
   "resources/js/customer-photo.js": {
-    "file": "assets/customer-photo-Bqq-mC6M.js",
+    "file": "assets/customer-photo-Ckzs0esR.js",
     "name": "customer-photo",
     "src": "resources/js/customer-photo.js",
     "isDynamicEntry": true
   },
+  "resources/js/landing-laptop.js": {
+    "file": "assets/landing-laptop-Bhx8zdgF.js",
+    "name": "landing-laptop",
+    "src": "resources/js/landing-laptop.js",
+    "isDynamicEntry": true,
+    "assets": [
+      "assets/basis_transcoder-VXdx5NbI.wasm",
+      "assets/basis_transcoder-o4Hde_L7.js"
+    ]
+  },
+  "resources/js/landing.js": {
+    "file": "assets/landing-DjdeRdD9.js",
+    "name": "landing",
+    "src": "resources/js/landing.js",
+    "isEntry": true,
+    "imports": [
+      "_preload-helper-I4rgV-VL.js"
+    ],
+    "dynamicImports": [
+      "resources/js/landing-laptop.js"
+    ]
+  },
   "resources/js/ux/autosave.js": {
-    "file": "assets/autosave-Dh-RabDA.js",
+    "file": "assets/autosave-DNrt6Q6q.js",
     "name": "autosave",
     "src": "resources/js/ux/autosave.js",
     "isDynamicEntry": true
   },
   "resources/js/ux/inline-validate.js": {
-    "file": "assets/inline-validate-Cabh_xpt.js",
+    "file": "assets/inline-validate-ehip28wN.js",
     "name": "inline-validate",
     "src": "resources/js/ux/inline-validate.js",
     "isEntry": true

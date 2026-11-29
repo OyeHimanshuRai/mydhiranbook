@@ -24,7 +24,7 @@
             if (preg_match('/^items\.(\d+)\./', $k, $m)) { $itemErrors[(int) $m[1]][] = $msgs[0]; }
         }
         // The server asks for a new borrower's name and mobile only when no existing customer is picked (required_without), so none is starred.
-        $borrowerFields = [['first_name', 'First name', 'text'], ['last_name', 'Last name', 'text'], ['mobile', 'Mobile number', 'tel'], ['pan', 'PAN', 'text'], ['id_number', 'ID number (Aadhaar / other)', 'text'], ['address', 'Address', 'text']];
+        $borrowerFields = [['first_name', 'First name', 'text'], ['last_name', 'Last name', 'text'], ['mobile', 'Mobile number', 'tel'], ['pan', 'PAN', 'text'], ['id_number', 'Aadhaar card', 'text'], ['address', 'Address', 'text']];
         // [name, label, type, default, required, unit-before, unit-after]
         $loanFields = [
             ['paper_loan_number', 'Ticket number in your book', 'text', '', true, null, null],

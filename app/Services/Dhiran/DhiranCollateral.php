@@ -11,6 +11,47 @@ use App\Services\MetalRegistry;
  */
 final class DhiranCollateral
 {
+    /** The shop's gold-rate shortcut keeps any rate the clerk entered for an individual item. */
+    public static function applyGoldRate(array $items, float $rate, float $previous): array
+    {
+        return array_map(function ($item) use ($rate, $previous) {
+            $itemRate = (float) ($item['rate_per_gram_at_pledge'] ?? 0);
+            if (($item['metal_type'] ?? 'gold') === 'gold' && ($itemRate === 0.0 || $itemRate === $previous)) {
+                $item['rate_per_gram_at_pledge'] = $rate;
+            }
+
+            return $item;
+        }, $items);
+    }
+
+    /** Shared by saving and read-only previews. Keep unrounded fine weight for the loan's original total. */
+    public static function value(array $item, bool $strict = true): array
+    {
+        $gross = (float) ($item['gross_weight'] ?? 0);
+        $stone = (float) ($item['stone_weight'] ?? 0);
+        $metal = (string) ($item['metal_type'] ?? 'gold');
+        $other = $metal === 'other';
+        $mode = $other ? 'appraised' : (string) ($item['value_mode'] ?? 'metal');
+        $net = max(0.0, $gross - $stone);
+        $purity = $other ? 0.0 : (float) ($item['purity'] ?? 0);
+        $multiplier = $other ? 0.0 : MetalRegistry::fineWeightMultiplier($metal, $purity);
+        if ($strict && $mode !== 'appraised' && $multiplier === null) {
+            throw new \LogicException("Cannot derive fine weight for '{$metal}' at purity {$purity}: purity must be above 0 and at most 24 karat (gold) or 1000 fineness (silver).");
+        }
+        $fine = $net * ($multiplier ?? 0.0);
+        $market = $mode === 'appraised'
+            ? round((float) ($item['market_value'] ?? 0), 2)
+            : round($fine * (float) ($item['rate_per_gram_at_pledge'] ?? 0), 2);
+        if ($strict && $mode === 'appraised' && $market <= 0) {
+            throw new \LogicException('An appraised market value is required for manually-valued collateral.');
+        }
+
+        return ['fine' => $fine, 'item' => array_merge($item, [
+            'metal_type' => $metal, 'purity' => $purity,
+            'net_metal_weight' => round($net, 6), 'fine_weight' => round($fine, 6), 'market_value' => $market,
+        ])];
+    }
+
     public static function rules(): array
     {
         return [

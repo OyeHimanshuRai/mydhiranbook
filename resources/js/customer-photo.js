@@ -160,6 +160,8 @@ function initializePhoto(root) {
         show('switch', state === 'camera' && canSwitch);
         show('retake', state === 'preview' && candidate?.name === 'camera-capture.jpg');
         show('confirm', state === 'preview' || state === 'remove');
+        root.querySelector('[data-photo-action="cancel"]').textContent = state === 'preview'
+            ? 'Discard photo' : (state === 'remove' ? 'Keep photo' : 'Close');
         root.querySelector('[data-photo-action="confirm"]').textContent = state === 'remove'
             ? 'Remove photo' : (formMode ? 'Use photo' : 'Save photo');
         help.textContent = state === 'remove'

@@ -62,7 +62,7 @@ class DhiranForfeitureCheck extends Command
             } catch (\Throwable $e) {
                 $errors++;
                 $this->error("Shop #{$shop->shop_id}: forfeiture check failed — {$e->getMessage()}");
-                \Log::error("dhiran:forfeiture-check failed for shop #{$shop->shop_id}", ['exception' => $e]);
+                \Illuminate\Support\Facades\Log::error("dhiran:forfeiture-check failed for shop #{$shop->shop_id}", ['exception' => $e]);
             }
         }
 

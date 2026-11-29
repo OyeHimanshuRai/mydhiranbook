@@ -44,8 +44,8 @@
                                 </td>
                                 <td data-label="Customer" class="dh-clip font-medium text-slate-700" title="{{ $loan->customer?->name ?? '-' }}">{{ $loan->customer?->name ?? '-' }}</td>
                                 <x-dhiran.mobile-cell :number="$loan->customer?->mobile" />
-                                <td data-label="Principal" class="whitespace-nowrap text-right">{{ \App\Support\IndianNumber::rupee((float) $loan->principal_amount, 2) }}</td>
-                                <td data-label="Written off" class="whitespace-nowrap text-right font-semibold">{{ \App\Support\IndianNumber::rupee($writtenOff, 2) }}</td>
+                                <td data-label="Principal" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->principal_amount, 2) }}</span></td>
+                                <td data-label="Written off" class="whitespace-nowrap text-right font-semibold"><span class="dh-money">{{ \App\Support\IndianNumber::rupee($writtenOff, 2) }}</span></td>
                                 <td data-label="Items Count" data-low="1" class="whitespace-nowrap text-right">{{ $itemsCount }}</td>
                                 <td data-label="Forfeiture Date" class="whitespace-nowrap">{{ $loan->forfeited_at?->format('d M Y') ?? '-' }}</td>
                                 <td data-label="Notice sent" data-low="1" class="whitespace-nowrap">
@@ -73,8 +73,8 @@
                             <td data-low="1"></td>
                             <td colspan="2">Totals ({{ $totals['count'] }} loans)</td>
                             <td data-low="2"></td>
-                            <td class="text-right" data-report-total="principal">{{ \App\Support\IndianNumber::rupee($totals['principal'], 2) }}</td>
-                            <td class="text-right" data-report-total="outstanding">{{ \App\Support\IndianNumber::rupee($totals['outstanding'], 2) }}</td>
+                            <td class="text-right" data-report-total="principal"><span class="dh-money">{{ \App\Support\IndianNumber::rupee($totals['principal'], 2) }}</span></td>
+                            <td class="text-right" data-report-total="outstanding"><span class="dh-money">{{ \App\Support\IndianNumber::rupee($totals['outstanding'], 2) }}</span></td>
                             <td data-low="1" class="text-right">{{ $totals['items'] }}</td>
                             <td></td>
                             <td data-low="1"></td>

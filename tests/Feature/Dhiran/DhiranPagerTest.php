@@ -18,7 +18,7 @@ use Tests\TestCase;
 /**
  * Owner 2026-11-08 ("where is pagination in table?"): page links only appeared past 20 rows, so a short list showed
  * nothing. Every Dhiran table now ends in a footer that always shows "Showing X–Y of Z", a rows-per-page choice
- * (20/50/100) and page controls.
+ * (10/20/50/100) and page controls.
  */
 class DhiranPagerTest extends TestCase
 {
@@ -90,6 +90,17 @@ class DhiranPagerTest extends TestCase
         $all = $this->page('loans', ['per_page' => 50]);
         $this->assertMatchesRegularExpression('/Showing\s*<strong>1–23<\/strong>\s*of\s*<strong>23<\/strong>/u', $all);
         $this->assertMatchesRegularExpression('/<option value="50" selected/', $all);
+
+        $ten = $this->page('loans', ['per_page' => 10, 'metal' => 'gold']);
+        $this->assertMatchesRegularExpression('/Showing\s*<strong>1–10<\/strong>\s*of\s*<strong>23<\/strong>/u', $ten);
+        $this->assertMatchesRegularExpression('/<option value="10" selected/', $ten);
+        $this->assertStringContainsString('per_page=10', $ten, 'page links retain the selected size');
+        $this->assertStringContainsString('metal=gold', $ten, 'page links retain the filter');
+
+        $secondTen = $this->page('loans', ['per_page' => 10, 'page' => 2]);
+        $this->assertMatchesRegularExpression('/Showing\s*<strong>11–20<\/strong>\s*of\s*<strong>23<\/strong>/u', $secondTen);
+        preg_match_all('/data-sno>(\d+)</', $secondTen, $numbers);
+        $this->assertSame(array_map('strval', range(11, 20)), $numbers[1]);
 
         // An unknown size falls back to the default instead of loading everything.
         $this->assertMatchesRegularExpression('/Showing\s*<strong>1–20<\/strong>/u', $this->page('loans', ['per_page' => 100000]));

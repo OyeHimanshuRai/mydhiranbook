@@ -24,7 +24,7 @@ final class DhiranOldLoans
     /** Spreadsheet columns, in template order: one row per pledged item, rows sharing a ticket number are one loan. */
     public const COLUMNS = [
         'ticket_number' => 'Ticket number in your book', 'loan_date' => 'Date the loan was given', 'customer_name' => 'Customer name',
-        'mobile' => 'Mobile', 'address' => 'Address', 'pan' => 'PAN', 'id_number' => 'ID number', 'amount_lent' => 'Amount lent',
+        'mobile' => 'Mobile', 'address' => 'Address', 'pan' => 'PAN', 'id_number' => 'Aadhaar card', 'amount_lent' => 'Amount lent',
         'principal_owed' => 'Principal still owed', 'interest_rate_monthly' => 'Interest % per month', 'interest_type' => 'flat / daily / compound',
         'tenure_months' => 'Tenure (months)', 'interest_paid_up_to' => 'Interest paid up to', 'unpaid_interest' => 'Unpaid interest',
         'item_description' => 'Item', 'metal' => 'gold / silver / other', 'purity' => 'Purity (gold 22, silver 925)', 'gross_weight_g' => 'Gross weight (g)',
@@ -38,7 +38,7 @@ final class DhiranOldLoans
         'paper_loan_number' => 'ticket number', 'loan_date' => 'loan date', 'principal_amount' => 'amount lent',
         'principal_owed' => 'principal still owed', 'interest_rate_monthly' => 'interest rate', 'interest_type' => 'interest type',
         'tenure_months' => 'tenure', 'interest_paid_until' => 'interest paid up to', 'unpaid_interest' => 'unpaid interest',
-        'borrower.first_name' => 'customer name', 'borrower.mobile' => 'mobile', 'borrower.pan' => 'PAN', 'items' => 'pledged items',
+        'borrower.first_name' => 'customer name', 'borrower.mobile' => 'mobile', 'borrower.pan' => 'PAN', 'borrower.id_number' => 'Aadhaar card', 'items' => 'pledged items',
         'gold_rate_on_date' => 'gold rate', 'silver_rate_on_date' => 'silver rate',
     ];
 

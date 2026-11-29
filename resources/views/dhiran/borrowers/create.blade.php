@@ -17,7 +17,7 @@
             ['last_name', 'Last name', 'text', false, 255, ''],
             ['mobile', 'Mobile number', 'tel', true, 10, 'inputmode="numeric" placeholder="10 digits" data-rule="mobile"'],
             ['pan', 'PAN', 'text', false, 10, 'placeholder="ABCDE1234F" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase" data-rule="pan"'],
-            ['id_number', 'ID number', 'text', false, 50, ''],
+            ['id_number', 'Aadhaar card', 'text', false, 50, ''],
             ['state_code', 'State code', 'text', false, 10, ''],
         ];
     @endphp

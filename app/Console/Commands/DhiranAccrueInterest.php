@@ -35,8 +35,9 @@ class DhiranAccrueInterest extends Command
                 $totalProcessed += $count;
             } catch (\Throwable $e) {
                 $errors++;
+                if ($e instanceof \App\Support\IncompleteInterestAccrual) { $totalProcessed += $e->processed; }
                 $this->error("Shop #{$shop->shop_id}: interest accrual failed — {$e->getMessage()}");
-                \Log::error("dhiran:accrue-interest failed for shop #{$shop->shop_id}", ['exception' => $e]);
+                \Illuminate\Support\Facades\Log::error("dhiran:accrue-interest failed for shop #{$shop->shop_id}", ['exception' => $e]);
             }
         }
 

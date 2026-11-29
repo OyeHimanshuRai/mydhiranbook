@@ -104,7 +104,7 @@ class AccessMatrixTest extends AdminTestCase
         return compact('a', 'b', 'ownerA', 'staffA', 'viewerA', 'ownerB', 'readerA', 'delegateA', 'roles', 'loan', 'cust', 'loanB', 'custB') + ['ids' => [
             'loan' => $loan->id, 'payment' => $pay->id, 'customer' => $cust->id, 'item' => $itemRow->id, 'attachment' => $att->id, 'token' => $token, 'doc' => 'pledge',
             'staff' => $staffA->id, 'role' => $roles['staff']->id, 'shop' => $a->id, 'plan' => Plan::orderBy('id')->value('id'),
-            'admin' => $targetAdmin->id,
+            'admin' => $targetAdmin->id, 'form' => 'new-loan',
         ], 'oldLoan' => $oldLoan, 'att' => $att];
     }
 
@@ -307,6 +307,7 @@ class AccessMatrixTest extends AdminTestCase
         foreach ($this->routes() as $r) {
             if (! $this->isShopApp($r) || ! $r['params'] || $this->isAdminProtected($r)) { continue; }
             if ($r['params'] === ['doc']) { continue; } // the made-up sample documents: no object id, always the caller's own shop (SampleDocumentsTest)
+            if ($r['params'] === ['form']) { continue; } // form name is not an object id; ServerDraftTest covers caller-scoped drafts
             $url = $this->url($r, $w['ids']);
             foreach ($r['methods'] as $m) {
                 $res = $this->send($m, $url, $this->payload($w));

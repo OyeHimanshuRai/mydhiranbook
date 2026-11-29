@@ -38,16 +38,37 @@
     </x-dhiran.page-header>
 
     <div class="content-inner dhiran-show-root dd {{ $isPending ? 'dd--pending' : '' }}">
+        <section class="dd-card dd-loan-profile" aria-label="Borrower profile">
+            @if($loan->customer)
+                <a href="{{ route('dhiran.customer-loans', $loan->customer) }}" class="dd-who">
+                    <x-customer-avatar :customer="$loan->customer" size="profile" />
+                    <span class="dd-profile-copy">
+                        <span class="dd-profile-name">{{ $loan->customer->name }}</span>
+                        <span class="dd-profile-link">View customer profile <x-icon name="arrow-right" size="16" /></span>
+                    </span>
+                </a>
+            @else
+                <div class="dd-who"><x-customer-avatar size="profile" /><span class="dd-profile-name">Customer unavailable</span></div>
+            @endif
+            <dl class="dd-profile-field">
+                <dt>Mobile</dt>
+                <dd>
+                    @if(\App\Support\Mobile::isValid($loan->customer?->mobile))
+                        <a href="tel:+{{ \App\Support\Mobile::forWhatsApp($loan->customer->mobile) }}" class="dd-tel">{{ \App\Support\Mobile::forDisplay($loan->customer->mobile) }}</a>
+                    @else
+                        <span class="dd-profile-missing">{{ \App\Support\Mobile::forDisplay($loan->customer?->mobile) ?: 'Not provided' }}</span>
+                    @endif
+                </dd>
+            </dl>
+            <dl class="dd-profile-field">
+                <dt>Loan status</dt>
+                <dd><x-dhiran.status :value="$loan->status" /></dd>
+            </dl>
+        </section>
+
         <div class="dd-top {{ $hasRail ? 'dd-top--rail' : '' }}">
 
             <div class="dd-a">
-            {{-- Who and what state --}}
-            <div class="dd-id">
-                <x-dhiran.status :value="$loan->status" />
-                @if($loan->customer)
-                    <a href="{{ route('dhiran.customer-loans', $loan->customer) }}" class="dd-who"><x-icon name="user" size="16" />{{ $loan->customer->name }}</a>
-                @endif
-            </div>
             @if($loan->brought_forward || $loan->renewedFrom || ($loan->renewals ?? collect())->isNotEmpty())
                 <div class="dd-chain">
                     {{-- Renewal chain: the old loan keeps its figures as a record; its balance moved to the new loan. --}}
@@ -68,13 +89,13 @@
                 <h2 id="dd-bal-h" class="dd-sr">Balance</h2>
                 <div class="dd-total">
                     <span class="dd-fig-label">Total Outstanding</span>
-                    <span class="dd-total-value">{{ $rupee($loan->total_outstanding ?? 0) }}</span>
+                    <span class="dd-total-value"><span class="dh-money">{{ $rupee($loan->total_outstanding ?? 0) }}</span></span>
                 </div>
                 <dl class="dd-breakdown">
-                    <div><dt class="dd-fig-label">Outstanding Principal</dt><dd>{{ $rupee($loan->outstanding_principal ?? $loan->principal_amount) }}</dd></div>
-                    <div><dt class="dd-fig-label">Outstanding Interest</dt><dd>{{ $rupee($loan->outstanding_interest ?? 0) }}</dd></div>
-                    <div><dt class="dd-fig-label">Outstanding Penalty</dt><dd class="{{ $owing($loan->outstanding_penalty) }}">{{ $rupee($loan->outstanding_penalty ?? 0) }}</dd></div>
-                    <div><dt class="dd-fig-label">Principal</dt><dd>{{ $rupee($loan->principal_amount) }}</dd></div>
+                    <div><dt class="dd-fig-label">Outstanding Principal</dt><dd><span class="dh-money">{{ $rupee($loan->outstanding_principal ?? $loan->principal_amount) }}</span></dd></div>
+                    <div><dt class="dd-fig-label">Outstanding Interest</dt><dd><span class="dh-money">{{ $rupee($loan->outstanding_interest ?? 0) }}</span></dd></div>
+                    <div><dt class="dd-fig-label">Outstanding Penalty</dt><dd class="{{ $owing($loan->outstanding_penalty) }}"><span class="dh-money">{{ $rupee($loan->outstanding_penalty ?? 0) }}</span></dd></div>
+                    <div><dt class="dd-fig-label">Principal</dt><dd><span class="dh-money">{{ $rupee($loan->principal_amount) }}</span></dd></div>
                 </dl>
             </section>
 
@@ -85,7 +106,7 @@
                     <h2 id="dd-inst-h" class="dd-h">Interest installment</h2>
                     <dl class="dd-breakdown">
                         <div><dt class="dd-fig-label">Next due</dt><dd>{{ $installment['due']->format('d M Y') }}</dd></div>
-                        <div><dt class="dd-fig-label">Amount to collect</dt><dd>{{ $rupee($installment['amount']) }}</dd></div>
+                        <div><dt class="dd-fig-label">Amount to collect</dt><dd><span class="dh-money">{{ $rupee($installment['amount']) }}</span></dd></div>
                         <div><dt class="dd-fig-label">Status</dt><dd class="{{ $late ? 'is-owed' : '' }}">
                             @if($late) Late by {{ abs($installment['days']) }} day{{ abs($installment['days']) === 1 ? '' : 's' }}
                             @elseif($installment['days'] === 0) Due today
@@ -231,13 +252,13 @@
                         <div><dt>Minimum interest</dt><dd>{{ $loan->min_interest_months }} {{ \Illuminate\Support\Str::plural('month', $loan->min_interest_months) }}<small>{{ $rupee($loan->minimumInterestAmount()) }}</small></dd></div>
                     @endif
                     @if((float) $loan->gold_rate_on_date > 0)
-                        <div><dt>Gold rate (at pledge)</dt><dd>{{ $rupee($loan->gold_rate_on_date) }}</dd></div>
+                        <div><dt>Gold rate (at pledge)</dt><dd><span class="dh-money">{{ $rupee($loan->gold_rate_on_date) }}</span></dd></div>
                     @endif
                     @if((float) ($loan->silver_rate_on_date ?? 0) > 0)
-                        <div><dt>Silver rate (at pledge)</dt><dd>{{ $rupee($loan->silver_rate_on_date) }}</dd></div>
+                        <div><dt>Silver rate (at pledge)</dt><dd><span class="dh-money">{{ $rupee($loan->silver_rate_on_date) }}</span></dd></div>
                     @endif
                     @if($loan->kyc_aadhaar)
-                        <div><dt>Aadhaar Number</dt><dd>{{ $loan->kyc_aadhaar }}</dd></div>
+                        <div><dt>Aadhaar card</dt><dd>{{ $loan->kyc_aadhaar }}</dd></div>
                     @endif
                     @if($loan->kyc_pan)
                         <div><dt>PAN</dt><dd>{{ $loan->kyc_pan }}</dd></div>
@@ -275,8 +296,8 @@
                             <td data-label="Net Wt" class="num">{{ number_format($item->net_metal_weight, 3) }}g</td>
                             <td data-label="Purity">@if(($item->metal_type ?? "gold") === "other")—@else{{ rtrim(rtrim((string) $item->purity, "0"), ".") }}{{ ($item->metal_type ?? "gold") === "silver" ? "" : "K" }}@endif</td>
                             <td data-label="Fine Wt" class="num">{{ number_format($item->fine_weight, 3) }}g</td>
-                            <td data-label="Market Val" class="num">{{ $rupee($item->market_value) }}</td>
-                            <td data-label="Loan Val" class="num strong">{{ $rupee($item->loan_value) }}</td>
+                            <td data-label="Market Val" class="num"><span class="dh-money">{{ $rupee($item->market_value) }}</span></td>
+                            <td data-label="Loan Val" class="num strong"><span class="dh-money">{{ $rupee($item->loan_value) }}</span></td>
                             <td data-label="Status">
                                 <x-dhiran.status :value="$item->status ?? 'pledged'" />
                                 @if(($item->status ?? '') === 'released' && $item->released_at)
@@ -370,10 +391,10 @@
                                     {{ $payment->type ? ucwords(str_replace('_', ' ', $payment->type)) : '---' }}
                                 @endif
                             </td>
-                            <td data-cell="amount" data-label="Amount" class="num strong">{{ $rupee($payment->amount) }}</td>
-                            <td data-label="Principal" class="num">{{ $rupee($payment->principal_component ?? 0) }}</td>
-                            <td data-label="Interest" class="num">{{ $rupee($payment->interest_component ?? 0) }}</td>
-                            <td data-label="Penalty" class="num">{{ $rupee($payment->penalty_component ?? 0) }}</td>
+                            <td data-cell="amount" data-label="Amount" class="num strong"><span class="dh-money">{{ $rupee($payment->amount) }}</span></td>
+                            <td data-label="Principal" class="num"><span class="dh-money">{{ $rupee($payment->principal_component ?? 0) }}</span></td>
+                            <td data-label="Interest" class="num"><span class="dh-money">{{ $rupee($payment->interest_component ?? 0) }}</span></td>
+                            <td data-label="Penalty" class="num"><span class="dh-money">{{ $rupee($payment->penalty_component ?? 0) }}</span></td>
                             <td data-label="Method"><span class="dd-method">{{ \App\Models\Dhiran\DhiranPayment::methodLabel($payment->payment_method) }}</span></td>
                             <td data-cell="act" data-label="Receipt"><a href="{{ route('dhiran.payment-receipt', [$loan, $payment]) }}" target="_blank" class="dd-tlink" data-turbo-prefetch="false">Payment Receipt</a></td>
                         </tr>
@@ -427,8 +448,8 @@
 
     <x-dhiran.sheet id="payInterestModal" title="Pay Interest" :sub="$loan->loan_number . ' · ' . ($loan->customer->name ?? '')" :action="route('dhiran.pay-interest', $loan)" submit="Pay Interest" busy="Recording…">
         <dl class="dd-readback">
-            @foreach($readback as [$k, $v])<div><dt>{{ $k }}</dt><dd>{{ $rupee($v) }}</dd></div>@endforeach
-            <div class="is-total"><dt>Total Outstanding</dt><dd>{{ $rupee($loan->total_outstanding ?? 0) }}</dd></div>
+            @foreach($readback as [$k, $v])<div><dt>{{ $k }}</dt><dd><span class="dh-money">{{ $rupee($v) }}</span></dd></div>@endforeach
+            <div class="is-total"><dt>Total Outstanding</dt><dd><span class="dh-money">{{ $rupee($loan->total_outstanding ?? 0) }}</span></dd></div>
         </dl>
         <x-dhiran.amount id="pi-amount" name="amount" label="Amount" autofocus />
         <x-dhiran.pay-method id="pi-method" />
@@ -438,7 +459,7 @@
     <x-dhiran.sheet id="installmentModal" title="Collect Installment" :sub="$loan->loan_number . ' · ' . ($loan->customer->name ?? '')" :action="route('dhiran.pay-installment', $loan)" submit="Collect {{ $rupee($installment['amount']) }}" busy="Recording…">
         <dl class="dd-readback">
             <div><dt>Due date</dt><dd>{{ $installment['due']->format('d M Y') }}</dd></div>
-            <div class="is-total"><dt>Amount</dt><dd>{{ $rupee($installment['amount']) }}</dd></div>
+            <div class="is-total"><dt>Amount</dt><dd><span class="dh-money">{{ $rupee($installment['amount']) }}</span></dd></div>
         </dl>
         <p class="dd-reason">The amount is worked out from the days in the month and the principal still owed. It cannot be changed here.</p>
         <x-dhiran.pay-method id="inst-method" />
@@ -447,8 +468,8 @@
 
     <x-dhiran.sheet id="repayModal" title="Repay Loan" :sub="$loan->loan_number . ' · ' . ($loan->customer->name ?? '')" :action="route('dhiran.repay', $loan)" submit="Submit Payment" busy="Recording…">
         <dl class="dd-readback">
-            @foreach($readback as [$k, $v])<div><dt>{{ $k }}</dt><dd>{{ $rupee($v) }}</dd></div>@endforeach
-            <div class="is-total"><dt>Total Outstanding</dt><dd>{{ $rupee($loan->total_outstanding ?? 0) }}</dd></div>
+            @foreach($readback as [$k, $v])<div><dt>{{ $k }}</dt><dd><span class="dh-money">{{ $rupee($v) }}</span></dd></div>@endforeach
+            <div class="is-total"><dt>Total Outstanding</dt><dd><span class="dh-money">{{ $rupee($loan->total_outstanding ?? 0) }}</span></dd></div>
         </dl>
         <x-dhiran.amount id="rp-amount" name="amount" label="Amount" autofocus />
         <x-dhiran.pay-method id="rp-method" />
@@ -498,9 +519,21 @@
             <p class="dd-takes">To renew, collect {{ $rupee($renewDue) }} now: interest and penalty due (at least the minimum interest), up to {{ $through }}. Interest for any days since is added.</p>
             <x-dhiran.pay-method id="rn-method" label="Paid by" autofocus />
         @endif
-        <div x-data="{ rate: {{ (float) $loan->interest_rate_monthly }}, adv: @js($renewAdv) }" class="dd-fields">
+        <div x-data="{
+            rate: {{ (float) $loan->interest_rate_monthly }}, amount: '', state: 'loading', request: null,
+            init() {
+                this.request = window.createServerPreview({
+                    url: '{{ route('dhiran.renew-preview', $loan) }}',
+                    payload: () => ({ interest_rate_monthly: this.rate }),
+                    onResult: result => { this.amount = result.formatted; },
+                    onState: state => { this.state = state; }
+                });
+                @if($renewAdv) this.request.schedule(); @endif
+            },
+            destroy() { this.request?.destroy(); }
+        }" class="dd-fields">
             @if($renewAdv)
-                <p class="dd-takes">This loan is paid in advance, so the renewed loan is too: collect <strong x-text="'₹' + (Math.round(adv.principal * (Number(rate) || 0) * adv.days / 30) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"></strong> more now, the first {{ $renewAdv['months'] }} month{{ $renewAdv['months'] > 1 ? 's' : '' }} of the new loan's interest at the rate below. The advance not yet used on this loan stays with the shop.</p>
+                <p class="dd-takes">This loan is paid in advance, so the renewed loan is too: collect <strong x-text="state === 'ready' ? amount : (state === 'failed' ? 'Preview unavailable' : 'Updating…')"></strong> more now, the first {{ $renewAdv['months'] }} month{{ $renewAdv['months'] > 1 ? 's' : '' }} of the new loan's interest at the rate below. The advance not yet used on this loan stays with the shop.</p>
             @endif
             <div>
                 <label for="rn-tenure">New Tenure (Months)</label>
@@ -508,7 +541,7 @@
             </div>
             <div>
                 <label for="rn-rate">New Interest Rate (%/month)</label>
-                <input id="rn-rate" type="number" step="0.01" inputmode="decimal" name="interest_rate_monthly" x-model.number="rate" value="{{ $loan->interest_rate_monthly }}" class="dh-form-control dd-input">
+                <input id="rn-rate" type="number" step="0.01" inputmode="decimal" name="interest_rate_monthly" x-model.number="rate" @input="request.schedule()" value="{{ $loan->interest_rate_monthly }}" class="dh-form-control dd-input">
             </div>
         </div>
     </x-dhiran.sheet>

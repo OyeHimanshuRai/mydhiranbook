@@ -57,6 +57,41 @@ class PhotosAtCreationTest extends TestCase
         return array_filter(['description' => $desc, 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 20, 'rate_per_gram_at_pledge' => 6000, 'photo' => $photo], fn ($v) => $v !== null);
     }
 
+    public function test_photo_dialog_has_one_clear_way_to_dismiss_without_saving(): void
+    {
+        foreach (['profile' => '/dhiran/borrowers/' . $this->customer->id, 'borrower-create' => '/dhiran/borrowers/create', 'loan-create' => '/dhiran/create'] as $name => $path) {
+            $html = $this->as(fn ($t) => $t->get(self::HOST . $path))->assertOk()->getContent();
+            $this->exportControlEvidence($name, $html);
+            $document = new \DOMDocument();
+            @$document->loadHTML('<?xml encoding="UTF-8">' . $html);
+            $xpath = new \DOMXPath($document);
+            $dialogs = $xpath->query('//dialog[@data-photo-dialog]');
+            $this->assertGreaterThan(0, $dialogs->length);
+            foreach ($dialogs as $dialog) {
+                $dismiss = $xpath->query('.//button[@data-photo-action="cancel"]', $dialog);
+                $this->assertSame(1, $dismiss->length, 'Close and Cancel must not duplicate the same dismissal action');
+                $this->assertSame('Close', trim($dismiss->item(0)->textContent));
+                $this->assertSame(1, $xpath->query('.//footer/button[@data-photo-action="confirm" and @hidden]', $dialog)->length, 'Saving becomes available only after choosing a photo');
+            }
+        }
+        if (getenv('DHIRAN_CONTROL_EVIDENCE_DIR')) {
+            foreach (['loan-settings' => '/dhiran/settings', 'receipt-settings' => '/dhiran/settings/receipt',
+                'notifications' => '/dhiran/settings/notifications', 'staff' => '/settings?tab=staff', 'staff-create' => '/staff/create',
+                'old-loan-create' => '/dhiran/old-loans/create'] as $name => $path) {
+                $html = $this->as(fn ($t) => $t->get(self::HOST . $path))->assertOk()->getContent();
+                $this->exportControlEvidence($name, $html);
+            }
+        }
+    }
+
+    private function exportControlEvidence(string $name, string $html): void
+    {
+        if ($directory = getenv('DHIRAN_CONTROL_EVIDENCE_DIR')) {
+            if (! is_dir($directory)) { mkdir($directory, 0755, true); }
+            file_put_contents($directory . '/' . $name . '.html', $html);
+        }
+    }
+
     public function test_a_new_borrower_can_be_saved_with_a_photo_in_one_step(): void
     {
         $r = $this->as(fn ($t) => $t->post(self::HOST . '/dhiran/customers', [

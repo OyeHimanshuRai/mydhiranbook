@@ -30,7 +30,7 @@
             <h2 id="dd-cust-h" class="dd-h">Customer details</h2>
             <ul class="dd-chips" aria-label="KYC">
                 <li class="{{ $pan ? 'is-ok' : 'is-missing' }}"><x-icon :name="$pan ? 'badge-check' : 'triangle-alert'" />PAN {{ $pan ? 'on file' : 'missing' }}</li>
-                <li class="{{ $kycAadhaar ? 'is-ok' : 'is-missing' }}"><x-icon :name="$kycAadhaar ? 'badge-check' : 'triangle-alert'" />Aadhaar {{ $kycAadhaar ? 'on file' : 'missing' }}</li>
+                <li class="{{ $kycAadhaar ? 'is-ok' : 'is-missing' }}"><x-icon :name="$kycAadhaar ? 'badge-check' : 'triangle-alert'" />Aadhaar card {{ $kycAadhaar ? 'on file' : 'missing' }}</li>
                 <li class="{{ $hasIdProof ? 'is-ok' : 'is-missing' }}"><x-icon :name="$hasIdProof ? 'badge-check' : 'triangle-alert'" />ID proof {{ $hasIdProof ? 'uploaded' : 'not uploaded' }}</li>
             </ul>
             <x-customer-photo :customer="$customer" />
@@ -41,7 +41,7 @@
                 @if($customer->address)<div class="is-span"><dt>Address</dt><dd>{{ $customer->address }}</dd></div>@endif
                 @if($customer->email)<div><dt>Email</dt><dd>{{ $customer->email }}</dd></div>@endif
                 <div><dt>PAN</dt><dd>{{ $pan ?? '—' }}</dd></div>
-                <div><dt>Aadhaar (masked)</dt><dd>{{ $kycAadhaar ?? '—' }}</dd></div>
+                <div><dt>Aadhaar card (masked)</dt><dd>{{ $kycAadhaar ?? '—' }}</dd></div>
                 @if($customer->notes)<div class="is-span"><dt>Notes</dt><dd>{{ $customer->notes }}</dd></div>@endif
             </dl>
         </section>
@@ -51,7 +51,7 @@
             <h2 id="dd-sum-h" class="dd-sr">Loan summary</h2>
             <div class="dd-total">
                 <span class="dd-fig-label">Outstanding</span>
-                <span class="dd-total-value">{{ $rupee($outstanding) }}</span>
+                <span class="dd-total-value"><span class="dh-money">{{ $rupee($outstanding) }}</span></span>
             </div>
             <dl class="dd-figs">
                 @foreach($counts as $label => $key)
@@ -112,8 +112,8 @@
                                 <x-dhiran.sno :rows="$loanList" :n="$loop->iteration" />
                                 <td data-cell="title" data-label="Loan #" class="strong"><a href="{{ route('dhiran.show', $loan) }}">{{ $loan->loan_number }}</a></td>
                                 <td data-label="Status"><x-dhiran.status :value="$loan->status" /></td>
-                                <td data-label="Principal" class="num">{{ $rupee($loan->principal_amount) }}</td>
-                                <td data-label="Outstanding" class="num strong">{{ $rupee($loan->totalOutstanding()) }}</td>
+                                <td data-label="Principal" class="num"><span class="dh-money">{{ $rupee($loan->principal_amount) }}</span></td>
+                                <td data-label="Outstanding" class="num strong"><span class="dh-money">{{ $rupee($loan->totalOutstanding()) }}</span></td>
                                 <td data-label="Created">{{ $loan->loan_date?->format('d M Y') }}</td>
                                 <td data-label="Maturity">{{ $loan->maturity_date?->format('d M Y') }}</td>
                                 <td data-cell="act" data-label="Open"><a href="{{ route('dhiran.show', $loan) }}" class="dd-tlink dd-tlink--link">View loan <span class="dd-sr">{{ $loan->loan_number }}</span></a></td>
@@ -178,10 +178,10 @@
                                 <td data-label="Date">{{ optional($p->payment_date)->format('d M Y') ?? $p->created_at->format('d M Y') }}</td>
                                 <td data-label="Loan">@if($p->loan)<a href="{{ route('dhiran.show', $p->loan) }}">{{ $p->loan->loan_number }}</a>@else — @endif</td>
                                 <td data-cell="title" data-label="Type" class="strong">{{ ucwords(str_replace('_', ' ', $p->type)) }}</td>
-                                <td data-label="Principal" class="num">{{ $rupee($p->principal_component) }}</td>
-                                <td data-label="Interest" class="num">{{ $rupee($p->interest_component) }}</td>
-                                <td data-label="Penalty" class="num">{{ $rupee($p->penalty_component) }}</td>
-                                <td data-cell="amount" data-label="Total" class="num strong">{{ $rupee($p->amount) }}</td>
+                                <td data-label="Principal" class="num"><span class="dh-money">{{ $rupee($p->principal_component) }}</span></td>
+                                <td data-label="Interest" class="num"><span class="dh-money">{{ $rupee($p->interest_component) }}</span></td>
+                                <td data-label="Penalty" class="num"><span class="dh-money">{{ $rupee($p->penalty_component) }}</span></td>
+                                <td data-cell="amount" data-label="Total" class="num strong"><span class="dh-money">{{ $rupee($p->amount) }}</span></td>
                                 <td data-cell="act" data-label="Receipt">@if($p->loan)<a href="{{ route('dhiran.payment-receipt', [$p->loan, $p]) }}" class="dd-tlink">Receipt</a>@endif</td>
                             </tr>
                         @endforeach

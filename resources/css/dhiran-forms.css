@@ -21,7 +21,7 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 .dh-app .fm-flow li {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1); min-height: 56px; min-width: 0; padding: var(--sp-2) var(--sp-1);
     border: 1px solid var(--dh-line); border-radius: var(--r-sm); background: var(--dh-card); color: var(--dh-ink-soft);
-    font-size: 0.8125rem; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; overflow-wrap: anywhere;
+    font-size: var(--fs-sm); font-weight: 600; line-height: 1.2; text-align: center; text-decoration-line: none; overflow-wrap: anywhere;
 }
 .dh-app .fm-flow li[aria-current="step"] { border-color: var(--kh-ink-edge); background: var(--dh-icon-soft); color: var(--dh-ink); }
 .dh-app .fm-num {
@@ -106,11 +106,11 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 .dh-app .fm-alert-title { margin: 0; font-weight: 600; }
 .dh-app .fm-alert ul { margin: var(--sp-1) 0 0; padding-left: var(--sp-4); }
 .dh-app .fm-alert li { overflow-wrap: anywhere; }
-.dh-app .fm-alert a { display: inline-flex; align-items: center; min-height: var(--tap); padding: var(--sp-1) 0; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.dh-app .fm-alert a { display: inline-flex; align-items: center; min-height: var(--tap); padding: var(--sp-1) 0; color: inherit; font-weight: 600; text-decoration-line: underline; }
 .dh-app .fm-alert--inline { margin: 0 0 var(--sp-4); font-weight: 600; }
 
 /* ---- Buttons in forms: touch size, wrap-safe ---- */
-.dh-app :is(.fm-page, .fm-dialog) .btn { min-height: var(--fl-ctl-h); padding: 0 var(--fl-btn-px); font-size: var(--fl-fs-body); line-height: 1.2; text-align: center; }
+.dh-app :is(.fm-page, .fm-dialog) .btn { min-height: var(--fl-ctl-h); max-width: 100%; padding: var(--sp-2) var(--fl-btn-px); font-size: var(--fl-fs-body); line-height: 1.2; text-align: center; }
 .dh-app .fm-add-item, .dh-app .fm-add-borrower { width: 100%; }
 .dh-app .fm-add-item { border-style: solid; border-width: 1px; }
 @media (min-width: 640px) { .dh-app .fm-add-item, .dh-app .fm-add-borrower { width: auto; justify-self: start; } }
@@ -135,7 +135,7 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 .dh-app .fm-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3) var(--sp-5); margin: 0; }
 @media (min-width: 480px) { .dh-app .fm-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dh-app .fm-facts .fm-wide { grid-column: 1 / -1; } }
 .dh-app .fm-facts > div { min-width: 0; }
-.dh-app .fm-facts dt { font-size: 0.8125rem; color: var(--dh-muted); }
+.dh-app .fm-facts dt { font-size: var(--fs-sm); color: var(--dh-muted); }
 .dh-app .fm-facts dd { margin: 0; font-size: var(--fl-fs-body); font-weight: 600; color: var(--dh-ink); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
 /* ---- Pledged item (one repeater unit) ---- */
@@ -157,29 +157,26 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 .dh-app .fm-sum .fm-sum-main dt { color: var(--dh-ink); font-weight: 600; }
 .dh-app .fm-sum .fm-sum-main dd { font-size: var(--fl-fs-h2); }
 @media (min-width: 640px) {
-    .dh-app .fm-readout { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--sp-2); }
+    .dh-app .fm-readout { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22ch), 1fr)); gap: var(--sp-2); }
     .dh-app .fm-readout > div { display: block; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--dh-line); border-radius: var(--r-sm); background: var(--dh-card); }
     .dh-app .fm-readout > div:first-child { border-top: 1px solid var(--dh-line); }
-    .dh-app .fm-readout dt { font-size: 0.8125rem; }
+    .dh-app .fm-readout dt { font-size: var(--fs-sm); }
     .dh-app .fm-readout dd { margin-top: 2px; font-size: var(--fl-fs-body); text-align: left; }
 }
 
 /* ---- Bottom bar: the figures that matter and the way to finish, always in reach ---- */
 .dh-app .fm-bar {
     position: sticky; bottom: 0; z-index: 6; display: grid; gap: var(--sp-2); min-width: 0;
-    margin-inline: calc(var(--dh-pad) * -1); padding: var(--sp-2) var(--dh-pad); padding-bottom: calc(var(--sp-2) + env(safe-area-inset-bottom, 0px));
+    margin-inline: 0; padding: var(--sp-2) var(--sp-3); padding-bottom: calc(var(--sp-2) + env(safe-area-inset-bottom, 0px));
     background: var(--dh-card); border-top: 1px solid var(--dh-line); box-shadow: 0 -6px 16px color-mix(in srgb, var(--dh-shadow-tint) 8%, transparent);
 }
-.dh-app .fm-bar-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; min-width: 0; }
-.dh-app .fm-bar-figs > div { min-width: 0; }
+.dh-app .fm-bar-figs { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); margin: 0; min-width: 0; }
+.dh-app .fm-bar-figs > div { flex: 1 0 auto; min-width: 0; width: max-content; max-width: 100%; }
 .dh-app .fm-bar-figs dt { font-size: 0.75rem; line-height: 1.2; color: var(--dh-muted); }
 .dh-app .fm-bar-figs dd { margin: 0; font-size: var(--fl-fs-body); font-weight: 600; color: var(--dh-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-@media (max-width: 419.98px) {
-    .dh-app .fm-bar-figs dd { white-space: nowrap; font-size: clamp(0.75rem, 3.6vw, 0.9375rem); }
-}
 .dh-app .fm-bar-text { margin: 0; font-size: var(--fl-fs-body); color: var(--dh-ink-soft); min-width: 0; overflow-wrap: anywhere; }
 .dh-app .fm-bar-text strong { color: var(--dh-ink); }
-.dh-app .fm-bar-acts { display: flex; gap: var(--sp-2); min-width: 0; }
+.dh-app .fm-bar-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); min-width: 0; }
 .dh-app .fm-bar-acts .btn-primary { flex: 1 1 auto; }
 .dh-app .fm-bar-acts form { flex: 1 1 auto; display: flex; margin: 0; }
 .dh-app .fm-bar-acts form .btn { flex: 1 1 auto; }
@@ -202,7 +199,7 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 .fm-dialog-head p { margin: var(--sp-1) 0 0; font-size: var(--fl-fs-body); color: var(--dh-muted); }
 .dh-app .fm-dialog .fm-dialog-x { flex: none; width: var(--tap); min-width: var(--tap); height: var(--tap); padding: 0; }
 .fm-dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-4); }
-.fm-dialog-foot { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); padding-bottom: calc(var(--sp-3) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--dh-line); background: var(--dh-card); }
+.fm-dialog-foot { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); padding-bottom: calc(var(--sp-3) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--dh-line); background: var(--dh-card); }
 .fm-cam .fm-dialog-foot { display: flex; flex-wrap: wrap; }
 .fm-cam .fm-dialog-foot > .btn { flex: 1 1 8rem; }
 .fm-cam .fm-dialog-foot > .btn-primary { flex: 2 1 11rem; }
@@ -231,7 +228,7 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 .dh-app .fm-cols dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--sp-6); margin: var(--sp-2) 0 0; }
 @media (min-width: 720px) { .dh-app .fm-cols dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .dh-app .fm-cols dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--dh-line-soft); min-width: 0; }
-.dh-app .fm-cols dt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem; color: var(--dh-ink-soft); overflow-wrap: anywhere; }
+.dh-app .fm-cols dt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-sm); color: var(--dh-ink-soft); overflow-wrap: anywhere; }
 .dh-app .fm-cols dd { margin: 0; font-size: 0.875rem; color: var(--dh-muted); text-align: right; overflow-wrap: anywhere; min-width: 0; }
 
 /* Review table: the shared dh-stack table (ledger skin, cards below 560px). Only the Check cell is ours. */
@@ -337,7 +334,7 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 
 /* Pledged item card: responsive container grid inside .fm-main so 1100px laptops with sidebar + aside don't squish into 4 cramped columns. */
 .dh-app .fm-item .fm-irow .fm-label,
-.dh-app .fm-item .fm-irow .fm-readout--stat dt { display: block; margin: 0 0 var(--sp-2); font-size: clamp(0.75rem, 0.714rem + 0.179vw, 0.875rem); font-weight: 600; line-height: 1.3; color: var(--dh-muted); white-space: normal; }
+.dh-app .fm-item .fm-irow .fm-readout--stat dt { display: block; margin: 0 0 var(--sp-2); font-size: var(--fs-sm); font-weight: 600; line-height: 1.3; color: var(--dh-muted); white-space: normal; }
 .dh-app .fm-item .fm-irow .fm-readout--stat dd { display: flex; align-items: center; min-height: var(--fl-ctl-h); padding: 0 var(--sp-3); margin: 0; border-radius: var(--r-sm); background: var(--kh-wash, #f4f5f8); font-weight: 600; font-variant-numeric: tabular-nums; }
 .dh-app .fm-item .fm-irow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-4); align-items: end; }
 .dh-app .fm-item .fm-irow > .fm-field, .dh-app .fm-item .fm-irow > .fm-w-xs, .dh-app .fm-item .fm-irow > .fm-w-sm,
@@ -387,7 +384,7 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 .dh-app .fm-head-switch { margin-left: auto; }
 
 /* Labels: quiet, one weight, never shouting; controls keep their 3:1 edge (the only line that matters) */
-.dh-app .dhiran-create-form .fm-label { margin-bottom: 6px; font-size: clamp(0.75rem, 0.714rem + 0.179vw, 0.875rem); font-weight: 500; color: var(--dh-ink-soft); }
+.dh-app .dhiran-create-form .fm-label { margin-bottom: 6px; font-size: var(--fs-sm); font-weight: 500; color: var(--dh-ink-soft); }
 .dh-app .dhiran-create-form .fm-control { border-radius: var(--r-md, 6px); }
 .dh-app .dhiran-create-form select.fm-control:not([multiple]) { padding-right: 52px; text-overflow: ellipsis; }
 .dh-app .dhiran-create-form .fm-control:hover:not(:focus) { border-color: var(--kh-ink-edge, var(--kh-field-edge)); }
@@ -408,9 +405,9 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 .dh-app .fm-item .fm-irow .fm-readout--stat dd { background: var(--dh-muted-surface); border-radius: var(--r-md, 6px); }
 
 /* Loan terms: the principal leads, the rest follow in a tidy grid */
-.dh-app #principal_amount { font-size: clamp(1rem, 0.946rem + 0.268vw, 1.1875rem); font-weight: 600; }
+.dh-app #principal_amount { font-size: var(--fl-fs-h2); font-weight: 600; }
 .dh-app .fm-ltv > div { padding-top: var(--sp-1); }
-.dh-app .fm-limit { margin: 6px 0 0; font-size: clamp(0.75rem, 0.714rem + 0.179vw, 0.875rem); color: var(--dh-muted); }
+.dh-app .fm-limit { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--dh-muted); }
 
 /* Summary panel */
 .dh-app .fm-aside-card { display: grid; gap: var(--sp-4); padding: var(--sp-5); background: var(--dh-card); border-radius: var(--dh-card-radius); box-shadow: var(--elev-1); min-width: 0; }
@@ -427,11 +424,11 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
     .dh-app .fm-aside-acts { display: none; }                          /* the sticky bar carries Cancel + Create loan below 1100px */
 }
 
-/* Sticky bar: quieter and flush full-bleed across the bottom below 1100px */
+/* Sticky bar stays within the form, with room for full amounts below 1100px. */
 .dh-app .dhiran-create-form .fm-bar { border-top: 0; box-shadow: 0 -8px 20px color-mix(in srgb, var(--dh-shadow-tint) 10%, transparent); }
 @media (max-width: 1099.98px) {
     .dh-app .dhiran-create-form .fm-bar {
-        margin-inline: calc(var(--dh-pad) * -1);
+        margin-inline: 0;
         padding: var(--sp-2) var(--dh-pad);
         padding-bottom: calc(var(--sp-2) + env(safe-area-inset-bottom, 0px));
         border: 0; border-top: 1px solid var(--dh-line); border-radius: 0;
@@ -480,17 +477,17 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 
 /* Max-loan area under the principal: lead figure, two supporting figures and a thin usage meter */
 .dh-app .fm-limitbox { display: grid; gap: var(--sp-3); padding: var(--sp-4); margin-top: var(--sp-2); background: var(--dh-muted-surface); border-radius: var(--r-md, 6px); max-width: 36rem; }
-.dh-app .fm-limitbox-figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-4); margin: 0; }
+.dh-app .fm-limitbox-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22ch), 1fr)); gap: var(--sp-3) var(--sp-4); margin: 0; }
 .dh-app .fm-limitbox-figs > div { min-width: 0; }
 .dh-app .fm-limitbox-lead { grid-column: 1 / -1; }
-.dh-app .fm-limitbox-figs dt { margin: 0 0 2px; font-size: clamp(0.75rem, 0.714rem + 0.179vw, 0.875rem); font-weight: 500; color: var(--dh-muted); }
+.dh-app .fm-limitbox-figs dt { margin: 0 0 2px; font-size: var(--fs-sm); font-weight: 500; color: var(--dh-muted); }
 .dh-app .fm-limitbox-figs dd { margin: 0; font-size: var(--fl-fs-body); font-weight: 600; color: var(--dh-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.dh-app .fm-limitbox-lead dd { font-size: clamp(1.125rem, 0.98rem + 0.714vw, 1.625rem); line-height: 1.2; }
+.dh-app .fm-limitbox-lead dd { font-size: var(--fl-fs-h2); line-height: 1.2; }
 .dh-app .fm-meter { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--dh-ink) 12%, transparent); overflow: hidden; }
 .dh-app .fm-meter > span { display: block; width: 100%; height: 100%; border-radius: 3px; background: var(--dh-accent); transform: scaleX(var(--used, 0)); transform-origin: left center; transition: transform 150ms ease-out; }
 .dh-app .fm-limitbox.is-over .fm-meter > span { background: var(--dh-danger); }
 .dh-app .fm-limitbox.is-over .fm-limitbox-figs > div:last-child dt, .dh-app .fm-limitbox.is-over .fm-limitbox-figs > div:last-child dd { color: var(--dh-danger); }
-@media (min-width: 560px) { .dh-app .fm-limitbox-figs { grid-template-columns: 1.4fr 1fr 1fr; } .dh-app .fm-limitbox-lead { grid-column: auto; } }
+
 @media (prefers-reduced-motion: reduce) { .dh-app .fm-meter > span { transition: none; } }
 
 /* Phones: "Add another item" is a plain plus button in the heading row (the words stay for screen readers) */
@@ -498,3 +495,6 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
     .dh-app #fm-step-items > .fm-card-head .fm-add-item { width: 44px; min-width: 44px; padding: 0; justify-content: center; }
     .dh-app #fm-step-items > .fm-card-head .fm-add-item .fm-add-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+
+/* Currency readouts need two field columns; short weights can share a column. */
+.dh-app .fm-item .fm-irow .fm-readout--stat > div:has(.dh-money) { grid-column: span 2; }

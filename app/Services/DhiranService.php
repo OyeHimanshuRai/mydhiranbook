@@ -186,51 +186,10 @@ class DhiranService
             $totalCollateral  = 0.0;
 
             foreach ($items as $item) {
-                $grossWeight     = (float) ($item['gross_weight'] ?? 0);
-                $stoneWeight     = (float) ($item['stone_weight'] ?? 0);
-                $ratePerGram     = (float) ($item['rate_per_gram_at_pledge'] ?? 0);
-                $pledgeMetal     = (string) ($item['metal_type'] ?? 'gold');
-
-                // Valuation mode:
-                //  - 'appraised' : operator enters the market value directly (any
-                //    item, and mandatory for 'other' collateral — diamonds,
-                //    platinum, watches — which has no purity/fine-weight).
-                //  - 'metal'     : gold/silver valued from fine weight × rate.
-                $isOther    = $pledgeMetal === 'other';
-                $valueMode  = $isOther ? 'appraised' : (string) ($item['value_mode'] ?? 'metal');
-
-                $netMetalWeight = max(0.0, $grossWeight - $stoneWeight);
-
-                if ($valueMode === 'appraised') {
-                    // The typed market value is authoritative, but gold/silver still get their fine weight (net x purity); 'other' has none.
-                    $purity      = $isOther ? 0.0 : (float) ($item['purity'] ?? 0);
-                    $fineWeight  = $isOther ? 0.0 : $netMetalWeight * (\App\Services\MetalRegistry::fineWeightMultiplier($pledgeMetal, $purity) ?? 0.0);
-                    $marketValue = round((float) ($item['market_value'] ?? 0), 2);
-                    if ($marketValue <= 0) {
-                        throw new \LogicException('An appraised market value is required for manually-valued collateral.');
-                    }
-                } else {
-                    // Metal-melt valuation for gold/silver via the single authority.
-                    $purity          = (float) $item['purity'];
-                    $fineMultiplier  = \App\Services\MetalRegistry::fineWeightMultiplier($pledgeMetal, $purity);
-                    if ($fineMultiplier === null) {
-                        throw new \LogicException("Cannot derive fine weight for '{$pledgeMetal}' at purity {$purity}: purity must be above 0 and at most 24 karat (gold) or 1000 fineness (silver).");
-                    }
-                    $fineWeight  = $netMetalWeight * $fineMultiplier;
-                    $marketValue = round($fineWeight * $ratePerGram, 2);
-                }
-
-                $totalFineWeight += $fineWeight;
-                $totalCollateral += $marketValue;
-
-                $computedItems[] = array_merge($item, [
-                    'metal_type'             => $pledgeMetal,
-                    'purity'                 => $purity,
-                    'net_metal_weight'       => round($netMetalWeight, 6),
-                    'fine_weight'            => round($fineWeight, 6),
-                    'market_value'           => $marketValue,
-                    // loan_value will be set after LTV is determined
-                ]);
+                $valuation = \App\Services\Dhiran\DhiranCollateral::value($item);
+                $totalFineWeight += $valuation['fine'];
+                $totalCollateral += $valuation['item']['market_value'];
+                $computedItems[] = $valuation['item'];
             }
 
             // ── Tiered LTV from settings ─────────────────────
@@ -671,7 +630,7 @@ class DhiranService
      * daily and compound: an installment clears every bit of unpaid interest, so for a compound loan nothing is unpaid at an anniversary
      * (DhiranLoan::booted() also drops interest_capitalised to the interest still owed, i.e. 0) and no interest is charged on interest.
      */
-    private function coverInterest(float $rateMonthly, Carbon $from, Carbon $to, float $principal): float
+    public function coverInterest(float $rateMonthly, Carbon $from, Carbon $to, float $principal): float
     {
         return $from->gte($to) ? 0.0 : $principal * ($rateMonthly / 100 / 30) * $from->diffInDays($to);
     }
@@ -2060,6 +2019,7 @@ class DhiranService
             ->get();
 
         $count = 0;
+        $failed = 0;
 
         foreach ($loans as $loan) {
             // One bad loan must not abort the rest of the shop's batch.
@@ -2067,8 +2027,13 @@ class DhiranService
                 $this->accrueInterest($loan);
                 $count++;
             } catch (\Throwable $e) {
-                \Log::error("dhiran accrueInterestBatch: loan #{$loan->id} failed", ['exception' => $e]);
+                $failed++;
+                \Illuminate\Support\Facades\Log::error("dhiran accrueInterestBatch: loan #{$loan->id} failed", ['exception' => $e]);
             }
+        }
+
+        if ($failed > 0) {
+            throw new \App\Support\IncompleteInterestAccrual($failed, $count);
         }
 
         return $count;

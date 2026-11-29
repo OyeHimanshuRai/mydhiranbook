@@ -8,7 +8,7 @@
     $paymentDate = $payment->payment_date ? \Illuminate\Support\Carbon::parse($payment->payment_date)->format('d M Y') : '-';
     $paymentTime = ($payment->created_at ?? now())->format('h:i A');
     $receiptNo = 'DPR-' . str_pad((string) $payment->id, 5, '0', STR_PAD_LEFT);
-    $n = fn ($v) => number_format((float) $v, 2);
+    $n = fn ($v) => \App\Support\IndianNumber::format($v, 2);
     $payout = $payment->type === 'disbursement'; // money went OUT to the borrower: the slip must not say it was received
     $hasFee = (float) ($payment->processing_fee_component ?? 0) > 0;
     $balance = (float) $payment->outstanding_principal_after + (float) $payment->outstanding_interest_after + (float) $payment->outstanding_penalty_after;
@@ -63,11 +63,11 @@
         <section class="rc-sec">
             <h2 class="rc-sec-title">Amount</h2>
             <dl class="rc-rows">
-                @if($show('principal_component'))<div class="rc-row"><dt>Principal Component</dt><dd>{{ $n($payment->principal_component) }}</dd></div>@endif
-                @if($show('interest_component'))<div class="rc-row"><dt>Interest Component</dt><dd>{{ $n($payment->interest_component) }}</dd></div>@endif
-                @if($show('penalty_component'))<div class="rc-row"><dt>Penalty Component</dt><dd>{{ $n($payment->penalty_component) }}</dd></div>@endif
-                @if($show('fee_component') && $hasFee)<div class="rc-row"><dt>Processing Fee</dt><dd>{{ $n($payment->processing_fee_component) }}</dd></div>@endif
-                @if($show('amount_paid'))<div class="rc-row rc-strong"><dt>{{ $payout ? 'Amount Paid Out' : 'Amount Paid' }}</dt><dd>{{ $n($payment->amount) }}</dd></div>@endif
+                @if($show('principal_component'))<div class="rc-row"><dt>Principal Component</dt><dd><span class="dh-money">{{ $n($payment->principal_component) }}</span></dd></div>@endif
+                @if($show('interest_component'))<div class="rc-row"><dt>Interest Component</dt><dd><span class="dh-money">{{ $n($payment->interest_component) }}</span></dd></div>@endif
+                @if($show('penalty_component'))<div class="rc-row"><dt>Penalty Component</dt><dd><span class="dh-money">{{ $n($payment->penalty_component) }}</span></dd></div>@endif
+                @if($show('fee_component') && $hasFee)<div class="rc-row"><dt>Processing Fee</dt><dd><span class="dh-money">{{ $n($payment->processing_fee_component) }}</span></dd></div>@endif
+                @if($show('amount_paid'))<div class="rc-row rc-strong"><dt>{{ $payout ? 'Amount Paid Out' : 'Amount Paid' }}</dt><dd><span class="dh-money">{{ $n($payment->amount) }}</span></dd></div>@endif
             </dl>
         </section>
         @endif
@@ -76,10 +76,10 @@
         <section class="rc-sec">
             <h2 class="rc-sec-title">{{ $payout ? 'Balance After Payout' : 'Balance After Payment' }}</h2>
             <dl class="rc-rows">
-                @if($show('balance_principal'))<div class="rc-row"><dt>Outstanding Principal After</dt><dd>{{ $n($payment->outstanding_principal_after) }}</dd></div>@endif
-                @if($show('balance_interest'))<div class="rc-row"><dt>Outstanding Interest After</dt><dd>{{ $n($payment->outstanding_interest_after) }}</dd></div>@endif
-                @if($show('balance_penalty'))<div class="rc-row"><dt>Outstanding Penalty After</dt><dd>{{ $n($payment->outstanding_penalty_after) }}</dd></div>@endif
-                @if($show('balance_total'))<div class="rc-row rc-strong"><dt>Total Balance After Payment</dt><dd>{{ $n($balance) }}</dd></div>@endif
+                @if($show('balance_principal'))<div class="rc-row"><dt>Outstanding Principal After</dt><dd><span class="dh-money">{{ $n($payment->outstanding_principal_after) }}</span></dd></div>@endif
+                @if($show('balance_interest'))<div class="rc-row"><dt>Outstanding Interest After</dt><dd><span class="dh-money">{{ $n($payment->outstanding_interest_after) }}</span></dd></div>@endif
+                @if($show('balance_penalty'))<div class="rc-row"><dt>Outstanding Penalty After</dt><dd><span class="dh-money">{{ $n($payment->outstanding_penalty_after) }}</span></dd></div>@endif
+                @if($show('balance_total'))<div class="rc-row rc-strong"><dt>Total Balance After Payment</dt><dd><span class="dh-money">{{ $n($balance) }}</span></dd></div>@endif
             </dl>
         </section>
         @endif

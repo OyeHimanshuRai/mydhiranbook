@@ -24,6 +24,13 @@ class PlatformAdminTest extends TestCase
         $code=app(TotpService::class)->computeCode($admin->two_factor_secret,(int)floor(time()/30));
         $this->post('/admin/mfa',['code'=>$code])->assertRedirect('/admin');
     }
+    public function test_typing_an_admin_url_as_a_guest_never_opens_the_panel(): void
+    {
+        foreach (['/admin', '/admin/shops', '/admin/requests', '/admin/plans', '/admin/accounts', '/admin/audit'] as $url) {
+            $this->get($url)->assertRedirect('/admin/login');
+        }
+        $this->assertGuest('platform_admin');
+    }
     public function test_admin_password_mfa_dashboard_and_local_shop_subscription_management(): void
     {
         $admin=$this->admin(); $shop=Shop::create(['name'=>'Synthetic Tenant']);

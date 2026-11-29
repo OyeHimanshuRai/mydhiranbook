@@ -14,19 +14,19 @@ import { initializeListWorkspaces } from './list-workspace';
 import { initMobileHeaderActionFabs, cleanupMobileHeaderActionFabs } from './mobile-header-actions';
 import { initializeSectionSwitch } from './section-switch';
 import './settings-pane';
-import { initializeReportScreens } from './report-screen';
+import { createServerPreview } from './server-preview';
+window.createServerPreview = createServerPreview;
 import { initializeReportExports } from './report-export';
 import { initializeSettingsWorkspace, placeSettingsToast } from './settings-workspace';
 import { initializeSettingsUnsavedChanges } from './settings-unsaved';
 import { configureDialogDatePicker } from './date-picker-dialog';
 import { extractConfirmMessage } from './confirm-message';
-import './ux/index.js'; // command palette, shortcuts, autosave, inline validation, recovery, skeletons, bulk select
+import './ux/index.js'; // command palette, shortcuts, autosave, inline validation, recovery, skeletons
 
 loadWhen('[data-customer-photo], [data-customer-avatar]', () => window.loadPhotoTools().then((m) => m.initializeCustomerPhotos()));
 initializeRowActionLabels();
 initializeListWorkspaces();
 initializeSectionSwitch();
-initializeReportScreens();
 initializeReportExports();
 initializeSettingsWorkspace();
 initializeSettingsUnsavedChanges();

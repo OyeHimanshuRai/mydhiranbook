@@ -1,6 +1,6 @@
 # Deployment guide
 
-> **READ BEFORE DEPLOYING THE TRUSTED_PROXIES CHANGE.** From this release, production refuses to boot (`Dhiran runtime target refused: set TRUSTED_PROXIES ...`) when `TRUSTED_PROXIES` is empty or `*`, unless `DIRECT_EXPOSURE=true` is also set. The live server (nginx on the same host, no `TRUSTED_PROXIES` today) will go DOWN on the first request after `php artisan config:cache` if its `.env` is not changed first. **Before pulling this code on the live server, edit its `.env`: add `TRUSTED_PROXIES=127.0.0.1` (nginx talks to PHP-FPM from the same host), or, only if nothing at all sits in front of the app, `DIRECT_EXPOSURE=true`. Then deploy, rebuild the caches, and check `curl -sI https://mydhiranbook.shop/up`.** Never set `TRUSTED_PROXIES=*`: any visitor could then forge their IP address and the https scheme.
+> **Production proxy configuration:** Production refuses to boot when `TRUSTED_PROXIES` is empty or `*`, unless `DIRECT_EXPOSURE=true` declares direct exposure. With nginx on the same host, set `TRUSTED_PROXIES=127.0.0.1` before rebuilding configuration caches. Never trust all proxy addresses: that permits forged client IP and scheme headers.
 
 Dhiran is a Laravel 12 app (PHP 8.4, PostgreSQL 16). Everything below was checked against the code in this repository. Items the code does not provide are marked `GAP:`.
 
@@ -152,16 +152,18 @@ chmod -R u+rwX,g+rwX storage bootstrap/cache
 
 - Seeder class is `Database\Seeders\PlanSeeder` (also what `DatabaseSeeder` calls). It defines `dhiran_monthly` and `dhiran_yearly`. Do not run `DemoSeeder` in production: it creates demo owners and a synthetic admin (`admin@dhiran.test`).
 - `storage:link` is not needed: `config/filesystems.php` has only the private `local` disk (`storage/app/private`) and `links` is empty. Uploads are served through controllers.
-- `route:cache` was not run here; `routes/web.php` uses controller routes only (no closures found by a text search), but run it once and check `php artisan route:list` on the server.
+- Route caching and the full `php artisan optimize` sequence were verified on both live releases. After route changes, rebuild caches in the inactive release and verify its routes before switching traffic.
 - Logs: daily files `storage/logs/dhiran-YYYY-MM-DD.log`, 14 days kept (config/logging.php, level debug); no logrotate needed.
 
 ### Cron
 
 ```
-* * * * * cd /var/www/dhiran && php artisan schedule:run >> /dev/null 2>&1
+* * * * * www-data /usr/bin/flock -n /var/www/mydhiranbook/storage/framework/scheduler.lock /usr/bin/php8.4 /var/www/mydhiranbook-current/artisan schedule:run >> /var/www/mydhiranbook/storage/logs/scheduler.log 2>&1
 ```
 
-Scheduled in `routes/console.php`, all `withoutOverlapping()`:
+Install this entry in the system cron file (it includes the service account). Output is retained privately and rotated daily.
+
+Scheduled in `routes/console.php`, daily tasks use `withoutOverlapping()`; a separate scheduler heartbeat runs every minute:
 - `dhiran:accrue-interest` daily
 - `dhiran:forfeiture-check` daily
 - `subscription:check-expiry` daily (active -> grace -> expired bookkeeping)
@@ -233,17 +235,15 @@ find /var/backups/dhiran -type f -mtime +30 -delete
 
 ## 9. Upgrade and rollback
 
-Upgrade:
+The live MyDhiranBook host now uses two separate PHP-FPM web environments and complete immutable releases. The current procedure is documented in [the operations runbook](operations-runbook.md). The older single-directory maintenance deployment must not be used on this host.
 
 ```bash
-php artisan down
-git pull        # or deploy the new release
-composer install --no-dev --optimize-autoloader
-pg_dump -Fc ... > pre-upgrade.dump
-php artisan migrate --force
-php artisan optimize
-sudo systemctl restart dhiran-queue
-php artisan up
+bash /opt/mydhiranbook-operations/release.sh deploy RELEASE_ID
+bash /opt/mydhiranbook-operations/release.sh rollback
 ```
 
-Rollback: put the app down, restore the previous code and `composer install`, then if the release included migrations restore `pre-upgrade.dump` (migrations are not assumed to have working `down()` methods; this was not checked) and rebuild the caches. Never delete shop data: the product has no automatic data deletion.
+Stage a checked release with dependencies and assets before deployment. The script verifies an encrypted backup by restoring into an isolated database, checks the inactive environment, switches nginx and the worker release, then checks the public website. Any failure restores the previous traffic/worker release and verifies recovery. Two running releases remain available. Pending migrations require an explicit checksum allowlist and compatibility with both versions.
+
+Automatic code rollback never restores an old production database or discards writes accepted after deployment. A destructive schema change requires a separate expand/contract plan. Real disaster recovery must reconcile writes since the backup recovery point before deliberately changing database targets.
+
+The independent host monitor runs every minute and alerts the configured owner on failures/recoveries. Daily encrypted backups include a real isolated restore rehearsal. External uptime monitoring and off-site copies still require the owner's service accounts/destination; local timers are not proof those external protections exist.

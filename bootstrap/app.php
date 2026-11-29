@@ -13,6 +13,22 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(App\Http\Middleware\EnsureShopExists::class, App\Http\Middleware\EnsureDhiranEmailVerified::class);
         $middleware->alias(['shop' => App\Http\Middleware\UseShop::class, 'admin.session'=>App\Http\Middleware\AdminSession::class, 'dhiran.verified'=>App\Http\Middleware\EnsureDhiranEmailVerified::class,'shop.exists'=>App\Http\Middleware\EnsureShopExists::class,'dhiran.enabled'=>App\Http\Middleware\EnsureDhiranEnabled::class,'report.password'=>App\Http\Middleware\ConfirmReportPassword::class]);
     })->withExceptions(function (Illuminate\Foundation\Configuration\Exceptions $exceptions) {
+        $exceptions->respond(function ($response, $exception, $request) {
+            if ($exception instanceof \Illuminate\Validation\ValidationException && $response->isRedirection() && $request->hasSession()) {
+                $old = $request->session()->getOldInput();
+                foreach (array_keys($exception->errors()) as $field) {
+                    // A rejected array cannot be redisplayed in a text/number control; keep the other fields and item rows.
+                    if (is_array(\Illuminate\Support\Arr::get($old, $field))) {
+                        \Illuminate\Support\Arr::forget($old, $field);
+                    }
+                }
+                if (isset($exception->errors()['idempotency_key']) || isset($exception->errors()['input'])) {
+                    $old = []; // These failures happen before the form's own fields have been validated.
+                }
+                $request->session()->flashInput($old);
+            }
+            return $response;
+        });
         // JSON clients get a fixed sentence per status, never the text an abort() or exception carried (it can name SQL, hosts or paths).
         $generic = [401 => 'Please sign in.', 403 => 'You do not have access.', 404 => 'Not found.', 405 => 'Method not allowed.', 419 => 'This page expired. Refresh and try again.', 429 => 'Too many requests. Wait a minute and try again.', 500 => 'Something went wrong on our side.', 503 => 'We are updating. Try again in a few minutes.'];
         $exceptions->render(function (Illuminate\Database\Eloquent\ModelNotFoundException $e, Illuminate\Http\Request $r) use ($generic) {

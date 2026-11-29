@@ -3,27 +3,30 @@
    Never size a control with font-size: use --fl-ctl-h (min-height) and --fl-btn-px (padding). */
 :root {
     /* type: clamp(min @320px, preferred, max @1440px); metadata never below 12px */
-    --fl-fs-body: clamp(0.875rem, 0.82rem + 0.28vw, 1rem);        /* 14 -> 16 */
-    --fl-fs-cell: clamp(0.8125rem, 0.777rem + 0.179vw, 0.9375rem); /* 13 -> 15 table cells */
+    --fl-fs-body: 1rem;                                           /* 16: body, fields, controls */
+    --fl-fs-cell: 0.875rem;                                       /* 14: desktop table cells */
     --fl-fs-meta: 0.75rem;                                         /* 12 floor: labels, hints, badges */
     --fl-fs-h1: clamp(1.25rem, 1.107rem + 0.714vw, 1.75rem);      /* 20 -> 28 page title */
     --fl-fs-h2: clamp(1rem, 0.929rem + 0.357vw, 1.25rem);         /* 16 -> 20 section; figures */
     --fl-fs-h3: clamp(0.875rem, 0.839rem + 0.179vw, 1rem);        /* 14 -> 16 */
     /* the one type scale (owner 2026-11-22): meta floor 12px; nothing smaller anywhere */
     --fs-meta: 0.75rem;                                           /* 12: caps labels, captions */
-    --fs-sm: clamp(0.8125rem, 0.777rem + 0.179vw, 0.875rem);      /* 13 -> 14 hints, secondary text */
-    --fs-base: var(--fl-fs-body);                                 /* 14 -> 16 body, fields, buttons */
+    --fs-sm: 0.875rem;                                           /* 14: labels, secondary text */
+    --fs-base: var(--fl-fs-body);                                 /* 16 body, fields, buttons */
     --fs-md: clamp(1rem, 0.964rem + 0.179vw, 1.0625rem);          /* 16 -> 17 */
     --fs-lg: clamp(1.125rem, 1.054rem + 0.357vw, 1.25rem);        /* 18 -> 20 */
     --fs-h2: var(--fl-fs-h2);                                     /* 16 -> 20 section headings */
     --fs-h1: var(--fl-fs-h1);                                     /* 20 -> 28 page title */
-    --fs-figure: clamp(1.25rem, 1.036rem + 1.071vw, 2rem);        /* 20 -> 32 key money figures */
+    --fs-figure: clamp(1.25rem, 1rem + 1vw, 1.75rem);             /* 20 -> 28: full money figures */
     --fl-lh-body: 1.45;
     --fl-lh-head: 1.2;
     /* space */
     --fl-gutter: clamp(0.75rem, 0.4rem + 2vw, 2rem);              /* page edge: 12px at 320 */
     --fl-card-pad: clamp(0.75rem, 0.5rem + 1.2vw, 1.25rem);
     --fl-gap: clamp(0.5rem, 0.3rem + 1vw, 1rem);
+    /* Compact label/value rows on phones; controls retain their separate tap size. */
+    --fl-record-py: 2px;
+    --fl-record-gap: var(--sp-2, .5rem);
     /* controls: 44px up to tablet width, a compact 40px on desktop */
     --fl-ctl-h: 44px;
     --fl-btn-px: clamp(0.75rem, 0.5rem + 1.2vw, 1.25rem);
@@ -34,4 +37,13 @@
 /* iOS zooms the page when a field under 16px gets focus. */
 @media (max-width: 767.98px) {
     .dh-app :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) { font-size: 16px; }
+}
+
+/* Amounts are one readable unit. Containers wrap around them; digits never split. */
+.dh-money {
+    display: inline-block;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+    font-variant-numeric: lining-nums tabular-nums;
 }

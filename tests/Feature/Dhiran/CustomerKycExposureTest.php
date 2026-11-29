@@ -79,7 +79,7 @@ class CustomerKycExposureTest extends TestCase
 
         $this->visit($user, "/dhiran/borrowers/{$c->id}/kyc")
             ->assertOk()
-            ->assertExactJson(['pan' => 'QWERT9876Z', 'id_number' => 'ID-SECRET-77', 'has_id_proof' => false]) // the flag says only whether a proof exists, never its content
+            ->assertExactJson(['pan' => 'QWERT9876Z', 'id_number' => 'ID-SECRET-77', 'has_id_proof' => false, 'loan_aadhaar' => '']) // the flag says only whether a proof exists, never its content
             ->assertHeader('Cache-Control', 'no-store, private');
     }
 

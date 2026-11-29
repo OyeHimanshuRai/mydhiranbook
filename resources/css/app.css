@@ -416,6 +416,19 @@ body {
 #global-toast[data-tone="success"] { background: var(--kh-ok); }
 #global-toast[data-tone="warning"] { background: var(--kh-warn-solid); }
 #global-toast[data-tone="error"] { background: var(--kh-err); }
+/* A confirmed action lands, settles, then stays readable. */
+.dh-app #global-toast[data-tone="success"]::before {
+    content: ""; flex: none; width: 24px; height: 24px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .dh-app #global-toast[data-tone="success"].is-visible { animation: dh-toast-confirm 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+}
+@keyframes dh-toast-confirm {
+    0% { transform: translateY(8px) scale(.98); }
+    65% { transform: translateY(-3px) scale(1.015); }
+    100% { transform: translateY(0) scale(1); }
+}
 @media (prefers-reduced-motion: reduce) { .global-toast { transition: none; } }
 
 @keyframes jf-spin {
@@ -661,7 +674,7 @@ body {
     border: 1px solid rgba(20, 33, 61, 0.14);
     background: rgba(255, 255, 255, 0.98);
     color: var(--kh-ink);
-    text-decoration: none;
+    text-decoration-line: none;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.01em;

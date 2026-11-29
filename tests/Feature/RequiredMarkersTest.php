@@ -252,7 +252,7 @@ class RequiredMarkersTest extends TestCase
         foreach (['First name', 'Mobile number'] as $label) {
             $this->assertStringContainsString(self::STAR, $this->labelOf($html, $label));
         }
-        foreach (['Last name', 'PAN', 'ID number', 'State code', 'Address', 'Notes'] as $label) {
+        foreach (['Last name', 'PAN', 'Aadhaar card', 'State code', 'Address', 'Notes'] as $label) {
             $this->assertStringNotContainsString('ui-req', $this->labelOf($html, $label), "$label has no star");
         }
         $this->assertMatchesRegularExpression('~id="bc-first_name"[^>]*aria-required="true"~', $html);

@@ -100,7 +100,8 @@ class AdvanceInterestFormTest extends TestCase
         $this->assertStringContainsString('First month now', $html);
         $this->assertStringContainsString('<input type="hidden" name="advance_interest_months" value="0"', $html, 'switched off posts a plain 0');
         $this->assertStringContainsString('Next installment due', $html);
-        $this->assertStringContainsString("serverToday: '2026-11-24'", $html);
+        $this->assertStringContainsString('/dhiran/preview', $html);
+        $this->assertStringNotContainsString('monthsFromToday(', $html);
         $this->assertStringContainsString('Cash to hand over', $html);
         $this->assertStringContainsString('advance_months_choice: 2,', $html, 'the shop default months are preselected');
         $this->assertStringContainsString('advance_on: true,', $html, 'the switch starts on when the shop allows it');

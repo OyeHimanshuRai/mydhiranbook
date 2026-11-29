@@ -537,7 +537,7 @@ class DhiranLifecycleUiTest extends TestCase
             (float) $s->default_ltv_ratio, (int) $s->forfeiture_notice_days, $s->loan_number_prefix, $s->processing_fee_type]);
 
         $create = $as(fn ($t) => $t->get('http://127.0.0.1:8787/dhiran/create'))->assertOk()->getContent();
-        foreach (['interest_rate_monthly: 2.5', 'tenure_months: 9', 'ltvPercent: 70', 'penalty_rate_monthly: 1'] as $default) {
+        foreach (['interest_rate_monthly: 2.5', 'tenure_months: 9', 'penalty_rate_monthly: 1'] as $default) {
             $this->assertStringContainsString($default, $create, "New Loan ignores the shop's {$default}");
         }
     }

@@ -11,7 +11,7 @@
         <div class="tag-line"><span>Borrower</span><b>{{ $loan->customer->name ?? '---' }}</b></div>
         <div class="tag-line"><span>Date</span><b>{{ $loan->loan_date?->format('d M Y') }}</b></div>
         <div class="tag-line"><span>Maturity</span><b>{{ $loan->maturity_date?->format('d M Y') }}</b></div>
-        <div class="tag-line"><span>Principal</span><b>₹{{ number_format($loan->principal_amount, 2) }}</b></div>
+        <div class="tag-line"><span>Principal</span><b>₹{{ \App\Support\IndianNumber::format($loan->principal_amount, 2) }}</b></div>
         @forelse($items as $n => $item)
             <div class="tag-item">
                 {{ $n + 1 }}. {{ $item->description }}

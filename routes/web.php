@@ -86,3 +86,12 @@ Route::middleware('shop')->group(function () {
     Route::delete('/staff/{staff}',[\App\Http\Controllers\StaffController::class,'destroy'])->middleware('can:staff.manage')->name('staff.destroy');
     Route::patch('/staff/{staff}/reactivate',[\App\Http\Controllers\StaffController::class,'reactivate'])->middleware('can:staff.manage')->name('staff.reactivate');
 });
+
+Route::get('/sitemap.xml', \App\Http\Controllers\SitemapController::class);
+Route::get('/robots.txt', function () {
+    $rules = "User-agent: *\nAllow: /\n";
+    foreach (['/admin', '/dhiran', '/settings', '/staff', '/subscription', '/onboarding', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/pending', '/access-ended', '/account-blocked', '/up'] as $path) {
+        $rules .= "Disallow: {$path}\n";
+    }
+    return response($rules.'Sitemap: '.rtrim(config('app.url'), '/')."/sitemap.xml\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+});

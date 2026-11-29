@@ -50,10 +50,10 @@
                                 </td>
                                 <td data-label="Customer" class="dh-clip font-medium text-slate-700" title="{{ $payment->loan?->customer?->name ?? '-' }}">{{ $payment->loan?->customer?->name ?? '-' }}</td>
                                 <x-dhiran.mobile-cell :number="$payment->loan?->customer?->mobile" />
-                                <td data-label="Amount" class="whitespace-nowrap text-right font-semibold">{{ \App\Support\IndianNumber::rupee((float) $payment->amount, 2) }}</td>
-                                <td data-label="Interest" class="whitespace-nowrap text-right">{{ \App\Support\IndianNumber::rupee((float) $payment->interest_component, 2) }}</td>
-                                <td data-label="Penalty" class="whitespace-nowrap text-right">{{ \App\Support\IndianNumber::rupee((float) $payment->penalty_component, 2) }}</td>
-                                <td data-label="Principal" class="whitespace-nowrap text-right">{{ \App\Support\IndianNumber::rupee((float) $payment->principal_component, 2) }}</td>
+                                <td data-label="Amount" class="whitespace-nowrap text-right font-semibold"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $payment->amount, 2) }}</span></td>
+                                <td data-label="Interest" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $payment->interest_component, 2) }}</span></td>
+                                <td data-label="Penalty" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $payment->penalty_component, 2) }}</span></td>
+                                <td data-label="Principal" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $payment->principal_component, 2) }}</span></td>
                             </tr>
                         @empty
                             <tr>
@@ -71,10 +71,10 @@
                             <td data-low="1"></td>
                             <td colspan="3">Totals ({{ $payments->total() }} payments)</td>
                             <td data-low="2"></td>
-                            <td class="text-right">{{ \App\Support\IndianNumber::rupee($footer['amount'], 2) }}</td>
-                            <td class="text-right">{{ \App\Support\IndianNumber::rupee($footer['interest'], 2) }}</td>
-                            <td class="text-right">{{ \App\Support\IndianNumber::rupee($footer['penalty'], 2) }}</td>
-                            <td class="text-right">{{ \App\Support\IndianNumber::rupee($footer['principal'], 2) }}</td>
+                            <td class="text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee($footer['amount'], 2) }}</span></td>
+                            <td class="text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee($footer['interest'], 2) }}</span></td>
+                            <td class="text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee($footer['penalty'], 2) }}</span></td>
+                            <td class="text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee($footer['principal'], 2) }}</span></td>
                         </tr>
                     </tfoot>
                     @endif

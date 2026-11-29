@@ -13,23 +13,33 @@
     .rc-sec { margin-bottom: 14px; break-inside: avoid; }
     .rc-sec-title { margin: 0 0 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #555; border-bottom: 1px solid #bbb; padding-bottom: 3px; }
     .rc-rows { margin: 0; }
-    .rc-row { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; border-bottom: 1px dotted #ccc; break-inside: avoid; }
+    .rc-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 16px; padding: 4px 0; border-bottom: 1px dotted #ccc; break-inside: avoid; }
     .rc-row dt { color: #444; margin: 0; }
-    .rc-row dd { margin: 0; font-weight: 600; text-align: right; }
+    .rc-row dd { margin: 0 0 0 auto; font-weight: 600; text-align: right; }
     .rc-cols { column-count: 2; column-gap: 24px; }
     .rc-row.rc-strong { border-bottom: 1px solid #111; border-top: 1px solid #111; font-size: 14px; }
     .rc-row.rc-strong dt, .rc-row.rc-strong dd { color: #111; font-weight: 700; }
+    @media screen { .rc-table-wrap { max-width: 100%; overflow-x: auto; margin-bottom: 14px; } .rc-table-wrap .rc-table { margin-bottom: 0; } }
     .rc-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
     .rc-table th, .rc-table td { border: 1px solid #888; padding: 5px 7px; text-align: left; vertical-align: top; }
     .rc-table th { background: #f0f0f0; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
     .rc-table tfoot td { font-weight: 700; background: #fafafa; }
     .rc-table .r { text-align: right; } .rc-table .c { text-align: center; }
+    .dh-money { display: inline-block; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
     .rc-item-meta { color: #555; font-size: 11px; display: block; }
-    .rc-summary { margin: 0 0 14px auto; width: 60%; min-width: 240px; }
+    .rc-summary { margin: 0 0 14px auto; width: 100%; min-width: 0; }
     .rc-terms { white-space: pre-line; font-size: 11px; color: #333; }
     .rc-sigs { display: flex; gap: 40px; margin-top: 44px; }
     .rc-sig { flex: 1; border-top: 1px solid #111; padding-top: 5px; text-align: center; font-size: 12px; }
     .rc-foot { margin-top: 16px; text-align: center; font-size: 10px; color: #666; }
+    .rc-head-with-photo { display: grid; grid-template-columns: minmax(0, 1fr) 24mm; align-items: start; gap: 6mm; break-inside: avoid; }
+    .rc-customer-photo { display: block; width: 24mm; height: 30mm; object-fit: contain; border: 1px solid #bbb; }
+    .rc-item-photos { margin-top: 18px; }
+    .rc-item-photos > h2 { break-after: avoid; }
+    .rc-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4mm; }
+    .rc-item-photo { margin: 0; padding: 2mm; border: 1px solid #bbb; break-inside: avoid; }
+    .rc-item-photo img { display: block; width: 100%; height: 30mm; object-fit: contain; }
+    .rc-item-photo figcaption { margin-top: 2mm; font-size: 10px; color: #444; overflow-wrap: anywhere; }
     @media print {
         body.rc-body { background: #fff; }
         .rc-bar { display: none; }

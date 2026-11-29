@@ -88,7 +88,11 @@ class AuthController
         $this->audit->log(null,'admin.recovery_requested',request:$r);
         return back()->with('success','If this admin account exists, a recovery link has been delivered to the local mail log.');
     }
-    public function resetForm(Request $r,string $token) { return view('admin.reset',['token'=>$token,'email'=>$r->query('email')]); }
+    public function resetForm(Request $r,string $token)
+    {
+        $data=$r->validate(['email'=>'nullable|string|email|max:190']);
+        return view('admin.reset',['token'=>$token,'email'=>$data['email']??null]);
+    }
     public function reset(Request $r)
     {
         $r->validate(['email'=>'required|email','token'=>'required|string','password'=>['required','confirmed',PasswordRule::min(12)]]);

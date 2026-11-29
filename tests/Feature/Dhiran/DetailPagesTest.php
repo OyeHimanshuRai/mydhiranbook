@@ -74,6 +74,68 @@ class DetailPagesTest extends TestCase
         });
     }
 
+    public function test_large_amounts_keep_every_rupee_and_paise_on_financial_pages(): void
+    {
+        [$shop, $owner] = $this->shopWithOwner('9390002091');
+        $loan = $this->loan($shop, $owner);
+        $this->actingAs($owner);
+        view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+
+        TenantContext::runFor($shop->id, function () use ($loan) {
+            foreach (['100-crore' => '1000000000.25', 'maximum' => '999999999999.99'] as $case => $amount) {
+                $loan->forceFill(['principal_amount' => $amount, 'outstanding_principal' => $amount,
+                    'outstanding_interest' => 0, 'outstanding_penalty' => 0])->save();
+                $loan->items()->update(['market_value' => $amount, 'loan_value' => $amount]);
+                $before = $loan->fresh()->getRawOriginal();
+                $expected = \App\Support\IndianNumber::rupee($amount);
+                $controller = app(DhiranController::class);
+                foreach (['loans', 'borrowers', 'reportActive'] as $method) {
+                    $request = Request::create('/dhiran/' . $method, 'GET');
+                    $this->app->instance('request', $request);
+                    $html = $controller->{$method}($request)->render();
+                    $this->assertStringContainsString($expected, $html, $case . ': ' . $method);
+                    $this->assertStringNotContainsString('1.00B', $html);
+                    $this->exportTypographyEvidence($case . '-' . $method, $html);
+                }
+                $detail = $controller->show($loan->fresh());
+                // Stress the payment display in memory; its append-only ledger stays untouched.
+                $detail->getData()['loan']->payments->each(fn ($payment) => $payment->forceFill(['amount' => $amount, 'principal_component' => $amount]));
+                $html = $detail->render();
+                $this->assertStringContainsString($expected, $html);
+                $this->exportTypographyEvidence($case . '-detail', $html);
+                $html = $controller->borrowerProfile($loan->customer)->render();
+                $this->assertStringContainsString($expected, $html);
+                $this->exportTypographyEvidence($case . '-profile', $html);
+                $html = $controller->receipt($loan->fresh())->render();
+                $this->assertStringContainsString($expected, strip_tags($html));
+                $this->exportTypographyEvidence($case . '-receipt', $html);
+                $html = $controller->create(Request::create('/dhiran/create', 'GET'))->render();
+                $this->exportTypographyEvidence($case . '-create', $html);
+                $this->assertSame($before, $loan->fresh()->getRawOriginal(), 'Reading a formatted amount never changes the ledger');
+            }
+        });
+    }
+
+    public function test_report_totals_keep_negative_sign_and_paise_with_indian_grouping(): void
+    {
+        foreach (['0.00' => '₹0.00', '-1000000000.25' => '-₹1,00,00,00,000.25', '0.01' => '₹0.01'] as $amount => $expected) {
+            $html = \Illuminate\Support\Facades\Blade::render('<x-dhiran.stat money label="Closing balance" :value="$value" />', [
+                'value' => \App\Support\IndianNumber::format($amount, 2),
+            ]);
+            $this->assertStringContainsString($expected, strip_tags($html));
+            $this->exportTypographyEvidence('total-' . $amount, $html);
+        }
+    }
+
+    /** Optional browser evidence uses isolated test records and the actual rendered templates. */
+    private function exportTypographyEvidence(string $name, string $html): void
+    {
+        if ($directory = getenv('DHIRAN_TYPOGRAPHY_EVIDENCE_DIR')) {
+            if (! is_dir($directory)) { mkdir($directory, 0755, true); }
+            file_put_contents($directory . '/' . $name . '.html', $html);
+        }
+    }
+
     public function test_active_loan_keeps_its_main_actions_in_view_and_the_rest_under_more_actions(): void
     {
         [$shop, $owner] = $this->shopWithOwner('9390002001');
@@ -148,7 +210,7 @@ class DetailPagesTest extends TestCase
             $this->assertStringNotContainsString('overflow-x-auto', $source, $view);
             $this->assertDoesNotMatchRegularExpression('/min-w-\[\d+px\]/', $source, $view);
         }
-        $this->assertStringContainsString('@container dd (max-width: 859.98px)', file_get_contents(resource_path('css/dhiran-detail.css')));
+        $this->assertStringContainsString('@container dd (max-width: 1279.98px)', file_get_contents(resource_path('css/dhiran-detail.css')));
     }
 
     public function test_customer_profile_renders_its_sections(): void

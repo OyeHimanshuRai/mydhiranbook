@@ -79,11 +79,11 @@
                                 </td>
                                 <td data-label="Source" data-low="1" class="whitespace-nowrap">{{ ucfirst(str_replace('_', ' ', $entry->source_type ?? '-')) }}</td>
                                 <td data-label="Amount" class="whitespace-nowrap text-right font-semibold {{ $entry->type === 'in' ? 'text-green-600' : 'text-red-600' }}">
-                                    {{ $entry->type === 'in' ? '+' : '-' }}₹{{ \App\Support\IndianNumber::format((float) $entry->amount, 2) }}
+                                    <span class="dh-money">{{ $entry->type === 'in' ? '+' : '-' }}₹{{ \App\Support\IndianNumber::format((float) $entry->amount, 2) }}</span>
                                 </td>
                                 <td data-label="Method" class="whitespace-nowrap">{{ \App\Models\Dhiran\DhiranPayment::methodLabel($entry->payment_method) }}</td>
                                 <td data-label="Description" data-low="1" class="dh-clip dh-clip--wide" title="{{ $entry->description ?? '-' }}">{{ $entry->description ?? '-' }}</td>
-                                <td data-label="Running Balance" class="whitespace-nowrap text-right font-medium {{ $runningBalance >= 0 ? '' : 'text-red-600' }}" data-running-balance>{{ $showRunning ? \App\Support\IndianNumber::rupee($runningBalance, 2) : '—' }}</td>
+                                <td data-label="Running Balance" class="whitespace-nowrap text-right font-medium {{ $runningBalance >= 0 ? '' : 'text-red-600' }}" data-running-balance><span class="dh-money">{{ $showRunning ? \App\Support\IndianNumber::rupee($runningBalance, 2) : '—' }}</span></td>
                             </tr>
                         @empty
                             <tr>
@@ -101,10 +101,10 @@
                             <td data-low="1"></td>
                             <td colspan="3">Period totals ({{ $entries->total() }} entries)</td>
                             <td data-low="1"></td>
-                            <td class="text-right">Net: {{ \App\Support\IndianNumber::rupee($totals['net'], 2) }}</td>
+                            <td class="text-right">Net: <span class="dh-money">{{ \App\Support\IndianNumber::rupee($totals['net'], 2) }}</span></td>
                             <td></td>
                             <td data-low="1"></td>
-                            <td class="text-right {{ $totals['closing'] >= 0 ? '' : 'text-red-600' }}">Closing: {{ \App\Support\IndianNumber::rupee($totals['closing'], 2) }}</td>
+                            <td class="text-right {{ $totals['closing'] >= 0 ? '' : 'text-red-600' }}">Closing: <span class="dh-money">{{ \App\Support\IndianNumber::rupee($totals['closing'], 2) }}</span></td>
                         </tr>
                     </tfoot>
                     @endif

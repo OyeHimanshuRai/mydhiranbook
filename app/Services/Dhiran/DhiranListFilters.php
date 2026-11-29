@@ -36,7 +36,7 @@ final class DhiranListFilters
     /** Where a loan stands before forfeiture: soon = the forfeiture point (maturity + grace) is within 30 days, notice = notice due now, ready = the notice deadline has come. */
     public const FORFEIT = ['soon' => 'Forfeiture within 30 days', 'notice' => 'Forfeiture notice due', 'ready' => 'Ready to forfeit'];
     public const CASH_TYPES = ['in' => 'Money in', 'out' => 'Money out'];
-    public const PER_PAGE = [20, 50, 100];
+    public const PER_PAGE = [10, 20, 50, 100];
 
     /** Rows per page from ?per_page; anything not offered falls back to the default (never "everything"). */
     public static function perPage(Request $request, int $default = 20): int

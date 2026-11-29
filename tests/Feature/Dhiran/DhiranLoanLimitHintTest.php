@@ -50,9 +50,9 @@ class DhiranLoanLimitHintTest extends TestCase
             return app(DhiranController::class)->create($req)->render();
         });
 
-        foreach (['ltvPercent: 75', 'highValueLtv: 65', 'highValueThreshold: 200000', 'minLoan: 5000', 'maxLoan: 900000'] as $seed) {
-            $this->assertStringContainsString($seed, $html);
-        }
+        $this->assertStringContainsString('/dhiran/preview', $html);
+        $this->assertStringNotContainsString('itemsLoanValueAt(', $html);
+        $this->assertStringNotContainsString('Math.round(', $html);
         $this->assertMatchesRegularExpression('/data-principal-limit[^>]*x-text="principalHint"/', $html);
         $this->assertStringContainsString('get maxPrincipal()', $html);
     }

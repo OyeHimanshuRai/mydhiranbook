@@ -33,8 +33,11 @@
          @turbo:before-cache.window="document.body.classList.remove('dh-modal-open')"
          @pageshow.window="submitting = false">
 
-        <form method="POST" action="{{ route('dhiran.store') }}" enctype="multipart/form-data" id="fm-form" class="fm-page dhiran-create-form" data-autosave="new-loan" data-autosave-label="loan" @submit="prepareSubmit($event)" @turbo:submit-end="if (!$event.detail.success) submitting = false" data-turbo-frame="_top">
-            @csrf <x-dhiran.once />
+        <form method="POST" action="{{ route('dhiran.store') }}" enctype="multipart/form-data" id="fm-form" class="fm-page dhiran-create-form" data-autosave="new-loan" data-autosave-label="loan" @input="schedulePreview()" @change="schedulePreview()" @submit="prepareSubmit($event)" @turbo:submit-end="if (!$event.detail.success) submitting = false" data-turbo-frame="_top">
+            @csrf
+            <input type="hidden" name="apply_gold_rate" :value="applyGoldRatePending ? '1' : '0'">
+            <input type="hidden" name="previous_gold_rate" :value="lastGoldRate">
+            <x-dhiran.once />
 
             @if($errors->any())
                 <div class="fm-alert" role="alert" tabindex="-1" x-init="$nextTick(() => $el.focus())">
@@ -244,8 +247,8 @@
                                 </div>
                                 {{-- Net = gross - stone; fine (pure metal) = net x purity (gold / silver only). Worked out as you type, same rule as the server, whether the value is melt or appraised. --}}
                                 <dl class="fm-readout fm-readout--stat fm-span" aria-live="polite">
-                                    <div><dt>Net weight</dt><dd x-text="item.net_metal_weight.toFixed(3) + ' g'"></dd></div>
-                                    <div x-show="item.metal_type !== 'other'"><dt>Fine (pure metal) weight</dt><dd x-text="item.fine_weight.toFixed(3) + ' g'"></dd></div>
+                                    <div><dt>Net weight</dt><dd x-text="previewState === 'ready' ? item.net_metal_weight.toFixed(3) + ' g' : '—'"></dd></div>
+                                    <div x-show="item.metal_type !== 'other'"><dt>Fine (pure metal) weight</dt><dd x-text="previewState === 'ready' ? item.fine_weight.toFixed(3) + ' g' : '—'"></dd></div>
                                 </dl>
                             </div>
                             <p class="fm-error" role="alert" x-show="stoneTooHeavy(item)" x-cloak><x-icon name="circle-alert" size="16" /><span>Stone weight must be less than the gross weight.</span></p>
@@ -253,8 +256,8 @@
                             {{-- What the item is worth, worked out as you type; the photo of this item (saved with the loan as item_photo evidence, so activation needs no second trip) sits at the end of the row. --}}
                             <div class="fm-row fm-irow fm-item-foot">
                                 <dl class="fm-readout fm-readout--stat fm-span" aria-live="polite">
-                                    <div><dt>Market value</dt><dd x-text="'{{ $sym }}' + money(item.market_value)"></dd></div>
-                                    <div><dt>Loan value</dt><dd x-text="'{{ $sym }}' + money(item.loan_value)"></dd></div>
+                                    <div><dt>Market value</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(item.preview_market_value)"></dd></div>
+                                    <div><dt>Loan value</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(item.loan_value)"></dd></div>
                                 </dl>
                                 <div class="fm-field fm-span fm-foot-end">
                                     <span class="fm-label">Photo of this item</span>
@@ -282,10 +285,6 @@
                                     <input type="file" class="fm-sr" tabindex="-1" aria-hidden="true" :id="'it-photo-submit-' + index" :name="'items['+index+'][photo]'">
                                 </div>
                             </div>
-                            <input type="hidden" :name="'items['+index+'][loan_value]'" :value="item.loan_value">
-                            {{-- Hidden carriers so server always gets net/fine even when the weights are hidden (0 for appraised/other). --}}
-                            <input type="hidden" :name="'items['+index+'][net_metal_weight]'" :value="item.net_metal_weight">
-                            <input type="hidden" :name="'items['+index+'][fine_weight]'" :value="item.fine_weight">
                         </fieldset>
                     </template>
                 </div>
@@ -325,19 +324,19 @@
                                 <p class="fm-error" id="err-principal_amount" role="alert"><x-icon name="circle-alert" size="16" />{{ $message }}</p>
                             @enderror
                             {{-- What can be lent: the limit, what the items are worth, what is still free, and how much of the limit this principal uses. --}}
-                            <div class="fm-limitbox" :class="{ 'is-over': maxPrincipal > 0 && (Number(principal_amount) || 0) > maxPrincipal }">
+                            <div class="fm-limitbox" :class="{ 'is-over': previewState === 'ready' && preview.overLimit }">
                                 <dl class="fm-limitbox-figs">
-                                    <div class="fm-limitbox-lead"><dt x-text="'Max loan at ' + ltvPercent + '% LTV'">Max loan</dt><dd x-text="'{{ $sym }}' + money(maxPrincipal)"></dd></div>
-                                    <div><dt>Items' market value</dt><dd x-text="'{{ $sym }}' + money(totalMarketValue)"></dd></div>
+                                    <div class="fm-limitbox-lead"><dt>Maximum principal</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(maxPrincipal)"></dd></div>
+                                    <div><dt>Items' market value</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(totalMarketValue)"></dd></div>
                                     <div>
-                                        <dt x-text="(Number(principal_amount) || 0) > maxPrincipal && maxPrincipal > 0 ? 'Over the limit by' : 'Still available'">Still available</dt>
-                                        <dd x-text="'{{ $sym }}' + money(Math.abs(maxPrincipal - (Number(principal_amount) || 0)))"></dd>
+                                        <dt x-text="preview.overLimit ? 'Over the limit by' : 'Still available'">Still available</dt>
+                                        <dd class="dh-money" x-text="'{{ $sym }}' + money(preview.limitDifference)"></dd>
                                     </div>
                                 </dl>
                                 <div class="fm-meter" role="meter" aria-label="Principal against the maximum loan" aria-valuemin="0" aria-valuemax="100"
-                                     :aria-valuenow="maxPrincipal > 0 ? Math.min(100, Math.round((Number(principal_amount) || 0) / maxPrincipal * 100)) : 0"
-                                     :aria-valuetext="maxPrincipal > 0 ? Math.round((Number(principal_amount) || 0) / maxPrincipal * 100) + '% of the maximum loan used' : 'No items added yet'">
-                                    <span :style="'--used:' + (maxPrincipal > 0 ? Math.min(1, (Number(principal_amount) || 0) / maxPrincipal) : 0)"></span>
+                                     :aria-valuenow="preview.limitPercent || 0"
+                                     :aria-valuetext="preview.limitLabel || 'Updating amounts'">
+                                    <span :style="'--used:' + (preview.limitRatio || 0)"></span>
                                 </div>
                             </div>
                     </div>
@@ -452,7 +451,7 @@
                 <header class="fm-card-head">
                     <div>
                         <h2 class="fm-title" id="fm-h-kyc">KYC &amp; notes</h2>
-                        <p class="fm-desc">PAN and ID number come from the borrower's saved profile. Add the ID proof and PAN card photos here.</p>
+                        <p class="fm-desc">PAN and Aadhaar card come from the borrower's saved profile. Add the ID proof and PAN card photos here.</p>
                     </div>
                 </header>
                 <div class="fm-card-body">
@@ -460,7 +459,7 @@
                     <input type="hidden" name="aadhaar" x-model="loanAadhaar">
                     <dl class="fm-facts">
                         <div><dt>PAN</dt><dd x-text="loanPan ? loanPan : (selectedCustomer ? 'Not added' : 'Choose a borrower first')"></dd></div>
-                        <div><dt>ID number</dt><dd x-text="loanAadhaar ? loanAadhaar : (selectedCustomer ? 'Not added' : 'Choose a borrower first')"></dd></div>
+                        <div><dt>Aadhaar card</dt><dd x-text="loanAadhaar ? loanAadhaar : (selectedCustomer ? 'Not added' : 'Choose a borrower first')"></dd></div>
                     </dl>
                     @error('pan')
                         <p class="fm-error" role="alert"><x-icon name="circle-alert" size="16" />{{ $message }}</p>
@@ -515,24 +514,24 @@
             <aside class="fm-aside" aria-labelledby="fm-h-summary">
                 <div class="fm-aside-card">
                     <h2 class="fm-aside-title" id="fm-h-summary">Loan summary</h2>
-                    <dl class="fm-sum" aria-live="polite">
-                        <div><dt>Total market value</dt><dd x-text="'{{ $sym }}' + money(totalMarketValue)"></dd></div>
-                        <div><dt>Total loan value (from items)</dt><dd x-text="'{{ $sym }}' + money(totalLoanValue)"></dd></div>
-                        <div class="fm-sum-main"><dt>Principal amount</dt><dd x-text="'{{ $sym }}' + money((principal_amount || 0))"></dd></div>
-                        <div><dt>Monthly interest (approx.)</dt><dd x-text="'{{ $sym }}' + money(monthlyInterest)"></dd></div>
+                    <p class="fm-note" role="status" x-show="previewState !== 'ready'" x-text="previewState === 'failed' ? 'Live amounts are unavailable. Saving will validate and calculate everything on the server.' : 'Updating amounts…'"></p>
+                    <dl class="fm-sum" aria-live="polite" :aria-busy="previewState === 'loading'">
+                        <div><dt>Total market value</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(totalMarketValue)"></dd></div>
+                        <div><dt>Total loan value (from items)</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(totalLoanValue)"></dd></div>
+                        <div class="fm-sum-main"><dt>Principal amount</dt><dd class="dh-money" x-text="'{{ $sym }}' + money((principal_amount || 0))"></dd></div>
+                        <div><dt>Monthly interest (approx.)</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(monthlyInterest)"></dd></div>
                         <div>
                             <dt>Processing fee</dt>
-                            <dd x-text="'{{ $sym }}' + money(processingFee)"></dd>
-                            <input type="hidden" name="processing_fee" :value="processingFee">
+                            <dd class="dh-money" x-text="'{{ $sym }}' + money(processingFee)"></dd>
                         </div>
                         @if($settings->advance_interest_enabled)
                         <div x-show="advanceInterest > 0" x-cloak>
                             <dt>Interest taken now</dt>
-                            <dd x-text="'{{ $sym }}' + money(advanceInterest)"></dd>
+                            <dd class="dh-money" x-text="'{{ $sym }}' + money(advanceInterest)"></dd>
                         </div>
                         <div class="fm-sum-main" x-show="advanceInterest > 0" x-cloak>
                             <dt>Cash to hand over</dt>
-                            <dd x-text="'{{ $sym }}' + money((Number(principal_amount) || 0) - advanceInterest - processingFee)"></dd>
+                            <dd class="dh-money" x-text="'{{ $sym }}' + money(preview.cashToHandOver)"></dd>
                         </div>
                         <div x-show="advanceInterest > 0" x-cloak>
                             <dt>Next installment due</dt>
@@ -553,9 +552,9 @@
             {{-- Always in reach: the three figures that matter and the way to finish. --}}
             <div class="fm-bar" role="region" aria-label="Loan totals and create">
                 <dl class="fm-bar-figs">
-                    <div><dt>Principal</dt><dd x-text="'{{ $sym }}' + money((principal_amount || 0))"></dd></div>
-                    <div><dt>Max loan</dt><dd x-text="'{{ $sym }}' + money(maxPrincipal)"></dd></div>
-                    <div><dt>Items total</dt><dd x-text="'{{ $sym }}' + money(totalMarketValue)"></dd></div>
+                    <div><dt>Principal</dt><dd class="dh-money" x-text="'{{ $sym }}' + money((principal_amount || 0))"></dd></div>
+                    <div><dt>Max loan</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(maxPrincipal)"></dd></div>
+                    <div><dt>Items total</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(totalMarketValue)"></dd></div>
                 </dl>
                 <div class="fm-bar-acts">
                     <a href="{{ route('dhiran.loans') }}" class="btn btn-secondary">Cancel</a>
@@ -636,7 +635,7 @@
                             <input type="text" id="nb-pan" class="fm-control" placeholder="ABCDE1234F" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" x-model="nb.pan" @input="nb.pan = nb.pan.toUpperCase()">
                         </div>
                         <div class="fm-field fm-w-lg">
-                            <label class="fm-label" for="nb-id_number">ID number</label>
+                            <label class="fm-label" for="nb-id_number">Aadhaar card</label>
                             <input type="text" id="nb-id_number" class="fm-control" autocomplete="off" x-model="nb.id_number">
                         </div>
                         <div class="fm-field fm-w-xs">
@@ -740,7 +739,8 @@
                 loanPan: {{ Illuminate\Support\Js::from(old('pan', '')) }},
                 loanAadhaar: {{ Illuminate\Support\Js::from(old('aadhaar', '')) }},
                 goldRateOnDate: {{ old('gold_rate_on_date', 0) }},
-                lastGoldRate: {{ old('gold_rate_on_date', 0) }},
+                lastGoldRate: {{ old('previous_gold_rate', old('gold_rate_on_date', 0)) }},
+                applyGoldRatePending: {{ old('apply_gold_rate') ? 'true' : 'false' }},
                 principal_amount: {{ old('principal_amount', 0) }},
                 interest_rate_monthly: {{ old('interest_rate_monthly', $defaults['interest_rate_monthly'] ?? 1.5) }},
                 interest_type: '{{ old('interest_type', $defaults['interest_type'] ?? 'flat') }}',
@@ -750,13 +750,21 @@
                 get advanceMonths() { return this.advance_on ? (Number(this.advance_months_choice) || 0) : 0; },
                 tenure_months: {{ old('tenure_months', $defaults['tenure_months'] ?? 6) }},
                 penalty_rate_monthly: {{ old('penalty_rate_monthly', $defaults['penalty_rate_monthly'] ?? 2) }},
-                processingFeePercent: {{ $defaults['processing_fee_percent'] ?? 0 }},
-                processingFeeFlat: {{ $defaults['processing_fee_flat'] ?? 0 }},
-                ltvPercent: {{ $defaults['ltv_percent'] ?? 75 }},
-                highValueLtv: {{ $defaults['high_value_ltv'] ?? 75 }},
-                highValueThreshold: {{ $defaults['high_value_threshold'] ?? 250000 }},
-                minLoan: {{ $defaults['min_loan'] ?? 0 }},
-                maxLoan: {{ $defaults['max_loan'] ?? 0 }},
+                preview: {},
+                previewState: 'loading',
+                previewRequest: null,
+                newItemDefaults: {{ Illuminate\Support\Js::from([
+                    'description' => '', 'metal_type' => 'gold', 'value_mode' => 'metal', 'gross_weight' => 0,
+                    'stone_weight' => 0, 'purity' => 22, 'purityPick' => '22', 'huid' => '',
+                    'rate_per_gram_at_pledge' => 0, 'net_metal_weight' => 0, 'fine_weight' => 0,
+                    'market_value' => 0, 'preview_market_value' => 0, 'loan_value' => 0,
+                    'photoFile' => null, 'photoUrl' => '', 'photoError' => '', 'photoBusy' => false,
+                ]) }},
+                metalDefaults: {{ Illuminate\Support\Js::from([
+                    'gold' => ['purity' => 22, 'purityPick' => '22'],
+                    'silver' => ['purity' => 925, 'purityPick' => '925'],
+                    'other' => ['purity' => '', 'purityPick' => '', 'value_mode' => 'appraised'],
+                ]) }},
 
                 // Standard purities per metal with the server's own multiplier (MetalRegistry::purityPresetTable).
                 purityTable: {{ Illuminate\Support\Js::from(\App\Services\MetalRegistry::purityPresetTable()) }},
@@ -776,78 +784,67 @@
                     'photoFile' => null, 'photoUrl' => '', 'photoError' => '', 'photoBusy' => false, // a chosen photo cannot be refilled after a refusal: choose again
                 ])) }},
 
-                get totalMarketValue() {
-                    return this.items.reduce((sum, i) => sum + (i.market_value || 0), 0);
-                },
-                get totalLoanValue() {
-                    return this.items.reduce((sum, i) => sum + (i.loan_value || 0), 0);
-                },
-                // Step marks for the strip at the top: a hint of progress, never a gate (the server still validates).
+                get totalMarketValue() { return this.preview.totalMarketValue ?? 0; },
+                get totalLoanValue() { return this.preview.totalLoanValue ?? 0; },
+                get maxPrincipal() { return this.preview.maxPrincipal ?? 0; },
+                get principalProblem() { return this.previewState === 'ready' && (this.preview.principalProblem ?? false); },
+                get principalHint() { return this.previewState === 'ready' ? (this.preview.principalHint || '') : (this.previewState === 'failed' ? 'Live limit unavailable. Saving will check the current limit.' : 'Updating lending limit…'); },
+                get monthlyInterest() { return this.preview.monthlyInterest ?? 0; },
+                get advanceDays() { return this.preview.advanceDays ?? 0; },
+                get advanceInterest() { return this.preview.advanceInterest ?? 0; },
+                get nextInstallmentLabel() { return this.previewState === 'ready' ? (this.preview.nextInstallmentLabel || '') : '—'; },
+                get processingFee() { return this.preview.processingFee ?? 0; },
+                get itemsDone() { return this.previewState === 'ready' && (this.preview.itemsDone ?? false); },
+                get termsDone() { return this.previewState === 'ready' && (this.preview.termsDone ?? false); },
                 get customerDone() { return !!this.selectedCustomer; },
-                get itemsDone() { return this.items.length > 0 && this.items.every(i => (i.description || '').trim() && (i.market_value || 0) > 0); },
-                get termsDone() { return (Number(this.principal_amount) || 0) > 0 && (Number(this.interest_rate_monthly) || 0) > 0 && (Number(this.tenure_months) || 0) > 0 && !this.principalProblem; },
-                // Largest principal the server will accept (mirrors DhiranService::createLoan): the items' market
-                // value at the LTV for the principal's tier (each item rounded to paise), never above the shop's
-                // maximum. A principal at or over the high-value threshold gets the (usually lower) high-value LTV.
-                itemsLoanValueAt(ltv) {
-                    return this.items.reduce((sum, i) => sum + Math.round((i.market_value || 0) * ltv) / 100, 0);
+                schedulePreview() {
+                    if (!this.previewRequest) return;
+                    this.previewRequest.schedule();
                 },
-                get maxPrincipal() {
-                    const T = this.highValueThreshold, low = this.itemsLoanValueAt(this.ltvPercent), high = this.itemsLoanValueAt(this.highValueLtv);
-                    const best = T <= 0 ? high : (high >= T ? Math.max(high, Math.min(low, T - 0.01)) : Math.min(low, T - 0.01));
-                    return Math.max(0, this.maxLoan > 0 ? Math.min(best, this.maxLoan) : best);
+                previewPayload() {
+                    return {
+                        principal_amount: this.principal_amount,
+                        interest_rate_monthly: this.interest_rate_monthly,
+                        tenure_months: this.tenure_months,
+                        advance_interest_months: this.advanceMonths,
+                        apply_gold_rate: this.applyGoldRatePending, gold_rate_on_date: this.goldRateOnDate, previous_gold_rate: this.lastGoldRate,
+                        items: this.items.map(item => ({
+                            description: item.description, metal_type: item.metal_type, value_mode: item.value_mode,
+                            gross_weight: item.gross_weight, stone_weight: item.stone_weight, purity: item.purity,
+                            purityPick: item.purityPick, rate_per_gram_at_pledge: item.rate_per_gram_at_pledge,
+                            market_value: item.market_value,
+                        })),
+                    };
                 },
-                get principalProblem() {
-                    const p = Number(this.principal_amount) || 0;
-                    if (p <= 0 || this.totalMarketValue <= 0) return false;
-                    return p > this.maxPrincipal + 0.001 || p < this.minLoan;
-                },
-                get principalHint() {
-                    if (this.totalMarketValue <= 0) return 'Add the pledged items to see how much can be lent.';
-                    const p = Number(this.principal_amount) || 0, sym = '{{ $currencySymbol ?? '₹' }}';
-                    if (p > 0 && p < this.minLoan) return 'The smallest loan is ' + sym + this.money(this.minLoan) + '.';
-                    if (p > this.maxPrincipal + 0.001) return 'Too high: these items allow up to ' + sym + this.money(this.maxPrincipal) + '.';
-                    return 'Up to ' + sym + this.money(this.maxPrincipal) + ' against these items.';
-                },
-                get monthlyInterest() {
-                    return (this.principal_amount || 0) * (this.interest_rate_monthly || 0) / 100;
-                },
-                // Advance interest counts the real days of the first N months from today (the server's date, so both agree):
-                // principal x rate / 100 / 30 per day, to the paisa.
-                serverToday: '{{ today()->toDateString() }}',
-                monthsFromToday(k) {
-                    const [y, m, d] = this.serverToday.split('-').map(Number);
-                    const first = new Date(Date.UTC(y, m - 1 + k, 1));
-                    const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-                    return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(d, last)));
-                },
-                get advanceDays() {
-                    const n = this.advanceMonths;
-                    if (!n) return 0;
-                    const [y, m, d] = this.serverToday.split('-').map(Number);
-                    return Math.round((this.monthsFromToday(n) - new Date(Date.UTC(y, m - 1, d))) / 86400000);
-                },
-                get advanceInterest() {
-                    return Math.round((Number(this.principal_amount) || 0) * (Number(this.interest_rate_monthly) || 0) * this.advanceDays / 30) / 100;
-                },
-                get nextInstallmentLabel() {
-                    const n = this.advanceMonths;
-                    return n ? this.monthsFromToday(n).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
-                },
-                get processingFee() {
-                    // The shop's fee is either a % of the loan or a fixed amount (Dhiran settings).
-                    return (Number(this.principal_amount) || 0) * (this.processingFeePercent || 0) / 100 + (this.processingFeeFlat || 0);
-                },
+                destroy() { this.previewRequest?.destroy(); this.borrowerSearch?.cancel(); },
                 // Rupees as the rest of the app shows them (₹44,000.00); Number() also covers a value typed as text.
                 money(v) {
+                    if (this.previewState !== 'ready') return '—';
                     return (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 },
 
                 init() {
-                    this.items.forEach((it, i) => {
-                        it.purityPick = this.purityPickFor(it);
-                        this.recalcItem(i);
+                    this.items.forEach(it => { it.purityPick = this.purityPickFor(it); });
+                    this.previewRequest = window.createServerPreview({
+                        url: '{{ route('dhiran.preview') }}',
+                        payload: () => this.previewPayload(),
+                        onState: state => { this.previewState = state; },
+                        onResult: result => {
+                            this.preview = result;
+                            result.items.forEach((values, index) => {
+                                const item = this.items[index];
+                                item.net_metal_weight = values.net_metal_weight;
+                                item.fine_weight = values.fine_weight;
+                                item.preview_market_value = values.market_value;
+                                item.loan_value = values.loan_value;
+                                item.purity_note = values.purity_note;
+                                item.stone_too_heavy = values.stone_too_heavy;
+                                item.rate_per_gram_at_pledge = values.rate_per_gram_at_pledge;
+                            });
+                            if (result.goldRateApplied) { this.lastGoldRate = result.goldRate; this.applyGoldRatePending = false; }
+                        },
                     });
+                    this.schedulePreview();
                     // If a borrower was preselected (?customer_id= from the borrower
                     // profile/list), show their name in the picker on load.
                     if (this.preselected) this.selectCustomer(this.preselected, true);
@@ -901,11 +898,6 @@
                     if (this.nbState === 'open') this.nbState = 'closed'; // never mid-save: the answer would land unseen
                 },
 
-                aadhaarCandidate(customer) {
-                    const id = (customer && customer.id_number ? customer.id_number : '').trim();
-                    return /^[0-9Xx\- ]{4,20}$/.test(id) ? id : '';
-                },
-
                 async selectCustomer(customer, keepExistingKyc = false) {
                     customer.photoUrl = customer.photo_url || customer.photoUrl || '';
                     this.selectedCustomer = customer;
@@ -923,9 +915,10 @@
                         this.selectedCustomer.pan = kyc.pan || '';
                         this.selectedCustomer.id_number = kyc.id_number || '';
                         this.selectedCustomer.hasIdProof = !!kyc.has_id_proof;
+                        this.selectedCustomer.loan_aadhaar = kyc.loan_aadhaar || '';
                     } catch (e) { return; }
                     if (!keepExistingKyc || !this.loanPan) this.loanPan = this.selectedCustomer.pan;
-                    if (!keepExistingKyc || !this.loanAadhaar) this.loanAadhaar = this.aadhaarCandidate(this.selectedCustomer);
+                    if (!keepExistingKyc || !this.loanAadhaar) this.loanAadhaar = this.selectedCustomer.loan_aadhaar || '';
                 },
 
                 // Names the field a refusal is about, puts the cursor there and says so (aria-invalid).
@@ -939,8 +932,6 @@
                 async saveBorrower() {
                     this.nbError = '';
                     this.nbField = '';
-                    if (!this.nb.first_name.trim()) { this.nbRefuse('First name is required.', 'first_name'); return; }
-                    if (!/^[0-9]{10}$/.test(this.nb.mobile.trim())) { this.nbRefuse('Enter a valid 10-digit mobile number.', 'mobile'); return; }
                     if (this.nbState !== 'open') return; // one save at a time
                     this.nbState = 'saving';
                     try {
@@ -987,12 +978,8 @@
                 },
 
                 addItem() {
-                    this.items.push({
-                        description: '', metal_type: 'gold', value_mode: 'metal', gross_weight: 0, stone_weight: 0, purity: 22, purityPick: '22',
-                        rate_per_gram_at_pledge: this.goldRateOnDate || 0, huid: '',
-                        net_metal_weight: 0, fine_weight: 0, market_value: 0, loan_value: 0,
-                        photoFile: null, photoUrl: '', photoError: '', photoBusy: false
-                    });
+                    this.items.push({ ...this.newItemDefaults, rate_per_gram_at_pledge: this.goldRateOnDate || 0 });
+                    this.schedulePreview();
                 },
 
                 // An item's photo is held on the item itself (not in a file input), so it follows the item when others are removed.
@@ -1070,8 +1057,7 @@
                     return this.itemErrors[index] || '';
                 },
 
-                // ── Weights and purity. Mirrors App\Services\MetalRegistry (netWeight, fineWeightMultiplier, purityInRange);
-                // the server is the authority and recomputes everything. Gold purity = karat, silver = fineness.
+                // Purity choices are server-provided. All weights, values and purity hints come from the preview endpoint.
                 purityOptions(metal) {
                     return this.purityTable[metal] || [];
                 },
@@ -1079,33 +1065,8 @@
                     if (item.metal_type === 'other') return '';
                     return this.purityOptions(item.metal_type).some(o => o.value === Number(item.purity)) ? String(Number(item.purity)) : 'other';
                 },
-                purityOk(metal, p) {
-                    const [lo, hi] = metal === 'silver' ? [100, 999.99] : [1, 24];
-                    return p >= lo && p <= hi && Math.abs(Math.round(p * 100) / 100 - p) < 1e-9;
-                },
-                // Share of pure metal. Standard purities use the server's multiplier; "Other" = karat / 24 (gold) or fineness / 1000 (silver).
-                fineMultiplier(metal, purity) {
-                    const p = Number(purity);
-                    const preset = this.purityOptions(metal).find(o => o.value === p);
-                    if (preset) return preset.multiplier;
-                    return this.purityOk(metal, p) ? p / (metal === 'silver' ? 1000 : 24) : 0;
-                },
-                purityNote(item) {
-                    if (item.metal_type === 'other' || item.purity === '' || item.purity === null) return item.purityPick === 'other' ? 'Enter the purity.' : '';
-                    const m = this.fineMultiplier(item.metal_type, item.purity);
-                    if (!m) return item.metal_type === 'silver' ? 'Silver purity is 100 to 999.99.' : 'Gold purity is 1 to 24 karat.';
-                    return (item.metal_type === 'silver' ? item.purity : item.purity + 'K') + ' = ' + (m * 100).toFixed(2) + ' % pure';
-                },
-                // PHP round(x, 6). Identical for every standard purity; a custom fractional purity can differ by 0.000001 g at an exact tie (not shown, the server recomputes).
-                round6(v) {
-                    return Math.round(v * 1e6) / 1e6;
-                },
-                netWeight(item) {
-                    return this.round6(Math.max(0, (Number(item.gross_weight) || 0) - (Number(item.stone_weight) || 0)));
-                },
-                stoneTooHeavy(item) {
-                    return (Number(item.gross_weight) || 0) > 0 && this.netWeight(item) <= 0;
-                },
+                purityNote(item) { return this.previewState === 'ready' ? (item.purity_note || '') : ''; },
+                stoneTooHeavy(item) { return this.previewState === 'ready' && item.stone_too_heavy; },
 
                 pickPurity(index, value) {
                     const item = this.items[index];
@@ -1118,15 +1079,7 @@
                 // A new metal gets a valid default purity (gold 22K, silver 925), never the old metal's value.
                 onMetalChange(index) {
                     const item = this.items[index];
-                    if (item.metal_type === 'other') {
-                        // Other = always appraised; clear metal-only fields.
-                        item.value_mode = 'appraised';
-                        item.purity = '';
-                        item.purityPick = '';
-                    } else {
-                        item.purity = item.metal_type === 'silver' ? 925 : 22;
-                        item.purityPick = String(item.purity);
-                    }
+                    Object.assign(item, this.metalDefaults[item.metal_type]);
                     this.recalcItem(index);
                 },
 
@@ -1134,6 +1087,7 @@
                     if (this.items.length > 1) {
                         if (this.items[index].photoUrl) URL.revokeObjectURL(this.items[index].photoUrl);
                         this.items.splice(index, 1);
+                        this.schedulePreview();
                     }
                 },
 
@@ -1146,38 +1100,16 @@
 
                 // "Gold rate today" fills each gold item's rate that is empty or still the previous rate; a rate typed per item is kept.
                 applyGoldRate() {
-                    const prev = this.lastGoldRate;
-                    this.items.forEach((it, i) => {
-                        if (it.metal_type === 'gold' && (!it.rate_per_gram_at_pledge || it.rate_per_gram_at_pledge === prev)) { it.rate_per_gram_at_pledge = this.goldRateOnDate || 0; }
-                        this.recalcItem(i);
-                    });
-                    this.lastGoldRate = this.goldRateOnDate || 0;
+                    this.applyGoldRatePending = true;
+                    this.schedulePreview();
                 },
 
-                recalcItem(index) {
-                    let item = this.items[index];
-                    const appraised = item.metal_type === 'other' || item.value_mode === 'appraised';
-                    // Net and fine weight are worked out for every item; 'other' has no purity, so no fine weight.
-                    item.net_metal_weight = this.netWeight(item);
-                    // Fine weight is stored to 6 places; the value is worked from the unrounded figure, as the server does.
-                    const fine = item.metal_type === 'other' ? 0 : item.net_metal_weight * this.fineMultiplier(item.metal_type, item.purity);
-                    item.fine_weight = this.round6(fine);
-                    if (appraised) {
-                        // The typed market value is authoritative.
-                        item.market_value = Number(item.market_value) || 0;
-                    } else {
-                        const rate = item.rate_per_gram_at_pledge || 0; // the server values an item only from its own rate
-                        item.market_value = fine * rate;
-                    }
-                    item.loan_value = item.market_value * (this.ltvPercent / 100);
-                },
+                recalcItem() { this.schedulePreview(); },
 
                 prepareSubmit(e) {
                     if (this.submitting) { e.preventDefault(); return; } // one tap = one loan; the key below also guards it server-side
                     // a photo still being shrunk would be left out: wait for it (one tap = one loan, so the person taps again)
                     if (this.items.some(i => i.photoBusy) || Object.values(this.docs).some(d => d.busy)) { e.preventDefault(); window.showToast?.('A photo is still being prepared. Try again in a moment.'); return; }
-                    // Recalculate all items before submit
-                    this.items.forEach((_, i) => this.recalcItem(i));
                     // each item's own photo goes into the file input named for its position, so the server pairs them right
                     this.docDefs.forEach(d => {
                         const el = document.getElementById('doc-submit-' + d.key);

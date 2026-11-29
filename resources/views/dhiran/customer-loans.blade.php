@@ -49,7 +49,7 @@
                     </div>
                     <div>
                         <p class="text-[11px] uppercase tracking-[0.18em] text-slate-500">Total Borrowed</p>
-                        <p class="text-2xl font-semibold text-slate-900">{{ $currencySymbol ?? '₹' }}{{ number_format($stats['total_borrowed'] ?? 0, 2) }}</p>
+                        <p class="text-2xl font-semibold text-slate-900"><span class="dh-money">{{ $currencySymbol ?? '₹' }}{{ \App\Support\IndianNumber::format($stats['total_borrowed'] ?? 0, 2) }}</span></p>
                     </div>
                 </div>
             </div>
@@ -60,7 +60,7 @@
                     </div>
                     <div>
                         <p class="text-[11px] uppercase tracking-[0.18em] text-slate-500">Total Interest Paid</p>
-                        <p class="text-2xl font-semibold text-slate-900">{{ $currencySymbol ?? '₹' }}{{ number_format($stats['total_interest_paid'] ?? 0, 2) }}</p>
+                        <p class="text-2xl font-semibold text-slate-900"><span class="dh-money">{{ $currencySymbol ?? '₹' }}{{ \App\Support\IndianNumber::format($stats['total_interest_paid'] ?? 0, 2) }}</span></p>
                     </div>
                 </div>
             </div>
@@ -90,8 +90,8 @@
                                     <a href="{{ route('dhiran.show', $loan) }}" class="font-mono font-medium text-slate-700 hover:text-[var(--kh-ink-2)]">{{ $loan->loan_number }}</a>
                                 </td>
                                 <td data-label="Date" class="px-4 py-4 whitespace-nowrap text-sm text-slate-500">{{ $loan->loan_date->format('d M Y') }}</td>
-                                <td data-label="Principal" class="px-4 py-4 whitespace-nowrap text-sm text-right text-slate-700">{{ $currencySymbol ?? '₹' }}{{ number_format($loan->principal_amount, 2) }}</td>
-                                <td data-label="Outstanding" class="px-4 py-4 whitespace-nowrap text-sm text-right font-medium text-slate-800">{{ $currencySymbol ?? '₹' }}{{ number_format($loan->total_outstanding, 2) }}</td>
+                                <td data-label="Principal" class="px-4 py-4 whitespace-nowrap text-sm text-right text-slate-700"><span class="dh-money">{{ $currencySymbol ?? '₹' }}{{ \App\Support\IndianNumber::format($loan->principal_amount, 2) }}</span></td>
+                                <td data-label="Outstanding" class="px-4 py-4 whitespace-nowrap text-sm text-right font-medium text-slate-800"><span class="dh-money">{{ $currencySymbol ?? '₹' }}{{ \App\Support\IndianNumber::format($loan->total_outstanding, 2) }}</span></td>
                                 <td data-label="Rate" class="px-4 py-4 whitespace-nowrap text-sm text-right text-slate-600">{{ $loan->interest_rate_monthly }}%/mo</td>
                                 <td data-label="Status" class="px-4 py-4 whitespace-nowrap text-center">
                                     <x-dhiran.status :value="$loan->status" />

@@ -23,7 +23,11 @@ class PasswordResetController extends Controller
         return back()->with('success', 'If that email has an account, a reset link is on its way.');
     }
 
-    public function resetForm(Request $r, string $token) { return view('auth.reset-password', ['token' => $token, 'email' => $r->query('email')]); }
+    public function resetForm(Request $r, string $token)
+    {
+        $data = $r->validate(['email' => 'nullable|string|email|max:190']);
+        return view('auth.reset-password', ['token' => $token, 'email' => $data['email'] ?? null]);
+    }
 
     public function reset(Request $r)
     {

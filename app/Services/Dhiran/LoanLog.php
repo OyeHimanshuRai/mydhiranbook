@@ -31,7 +31,7 @@ final class LoanLog
         'interest_rate_monthly' => 'Interest rate (%/month)', 'interest_type' => 'Interest type', 'penalty_rate_monthly' => 'Penalty rate (%/month)',
         'grace_period_days' => 'Grace period (days)', 'min_lock_months' => 'Lock period (months)', 'min_interest_months' => 'Minimum interest (months)',
         'closure_notes' => 'Closure notes', 'forfeiture_notice_sent_at' => 'Forfeiture notice sent', 'forfeiture_deadline' => 'Forfeiture deadline',
-        'forfeited_at' => 'Forfeited on', 'kyc_pan' => 'PAN', 'kyc_aadhaar' => 'ID number', 'kyc_photo_path' => 'KYC photo',
+        'forfeited_at' => 'Forfeited on', 'kyc_pan' => 'PAN', 'kyc_aadhaar' => 'Aadhaar card', 'kyc_photo_path' => 'KYC photo',
         'processing_fee' => 'Processing fee', 'ltv_ratio_applied' => 'Loan-to-value applied', 'description' => 'Description', 'gross_weight' => 'Gross weight',
         'stone_weight' => 'Stone weight', 'net_metal_weight' => 'Net weight', 'purity' => 'Purity', 'metal_type' => 'Metal', 'huid' => 'HUID',
         'market_value' => 'Market value', 'loan_value' => 'Loan value', 'fine_weight' => 'Fine weight',

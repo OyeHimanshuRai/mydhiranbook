@@ -5,14 +5,14 @@ export function toastSettings(durationOrTone = 4000, duration) {
     if (typeof durationOrTone === 'number') return { tone: null, duration: durationOrTone };
     return {
         tone: typeof durationOrTone === 'string' && durationOrTone ? durationOrTone : null,
-        duration: typeof duration === 'number' ? duration : 4000,
+        duration: typeof duration === 'number' ? duration : durationOrTone === 'success' ? 5000 : 4000,
     };
 }
 
 // The layouts put each session flash in a meta tag. A warning tells the user what to do
 // next (no return policy yet, for one), so it stays up twice as long as a confirmation.
 const FLASHES = [
-    ['flash-success', 'success', 4000],
+    ['flash-success', 'success', 5000],
     ['flash-error', 'error', 8000],
     ['flash-warning', 'warning', 8000],
 ];

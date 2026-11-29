@@ -9,3 +9,5 @@
 !/storage/.gitignore
 /.phpunit.cache/
 /public/hot
+
+__pycache__/

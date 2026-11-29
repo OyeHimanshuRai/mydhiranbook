@@ -31,7 +31,8 @@ class DhiranOldLoanController extends Controller implements \Illuminate\Routing\
 
     public function index(Request $request)
     {
-        $evidence = (string) $request->query('evidence', '');
+        $input = $request->validate(['evidence' => 'nullable|string|in:missing,done']);
+        $evidence = $input['evidence'] ?? '';
         $query = DhiranLoan::where('shop_id', auth()->user()->shop_id)->whereRaw('brought_forward is true') // PostgreSQL: no 1 for a boolean
             ->select('dhiran_loans.*')->selectRaw(self::evidenceSql() . ' as evidence_ok');
         if (in_array($evidence, ['missing', 'done'], true)) {
@@ -59,7 +60,7 @@ class DhiranOldLoanController extends Controller implements \Illuminate\Routing\
     public function store(Request $request)
     {
         $shopId = (int) auth()->user()->shop_id;
-        $data = $request->validate(DhiranOldLoans::rules((array) $request->input('items', []), $shopId));
+        $data = $request->validate(DhiranOldLoans::rules((array) $request->input('items', []), $shopId), [], ['borrower.id_number' => 'Aadhaar card']);
         if ($itemErrors = DhiranCollateral::errors($data['items'])) {
             throw ValidationException::withMessages($itemErrors);
         }

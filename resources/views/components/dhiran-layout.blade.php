@@ -7,7 +7,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     {{-- Alpine-rendered pages are not snapshot-safe: restoring a Turbo snapshot re-ran x-for clones without their scope. --}}
     <meta name="turbo-cache-control" content="no-cache">
-    {{-- Scope for browser-side drafts: one shop + one user, never shared (resources/js/ux/autosave.js). --}}
+    {{-- Drafts are stored on the server and scoped there by shop + user. --}}
+    <meta name="ux-drafts-url" content="{{ url('/dhiran/drafts') }}">
     <meta name="ux-scope" content="{{ auth()->user() ? substr(sha1(auth()->id().'|'.auth()->user()->shop_id.'|'.config('app.key')), 0, 16) : '' }}">
     <title>{{ $title ?? 'MyDhiranBook' }}</title>
     @include('partials.favicon')
@@ -89,7 +90,7 @@
                         <x-icon name="chart-no-axes-column" />
                         <span class="dh-nav-text">Reports</span>
                     </a>
-                    <a href="{{ route('dhiran.settings') }}" class="dh-nav-link {{ request()->routeIs('dhiran.settings*') ? 'active' : '' }}" @if(request()->routeIs('dhiran.settings*')) aria-current="page" @endif @click="show = false">
+                    <a href="{{ route('dhiran.settings') }}" class="dh-nav-link dh-nav-bottom {{ request()->routeIs('dhiran.settings*') ? 'active' : '' }}" @if(request()->routeIs('dhiran.settings*')) aria-current="page" @endif @click="show = false">
                         <x-icon name="settings" />
                         <span class="dh-nav-text">Settings</span>
                     </a>
@@ -103,7 +104,6 @@
             </nav>
 
             <div class="dh-foot">
-                @if((bool) auth()->user()?->shop_id)<x-dhiran.access-chip />@endif
                 <div class="dh-foot-user">{{ auth()->user()->name ?? \App\Support\Mobile::forDisplay(auth()->user()?->mobile_number) }}</div>
                 <div class="dh-foot-shop">{{ auth()->user()->shop?->name ?? 'MyDhiranBook account' }}</div>
                 <form method="POST" action="{{ route('logout') }}" data-turbo-frame="_top" data-confirm-message="Sign out of MyDhiranBook?">

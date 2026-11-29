@@ -11,7 +11,7 @@ use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Sidebar access chip (outline states by days left) and the staff / pledged-item usage meters. */
+/** Access dates stay on the access page; the sidebar has no badge. Staff / pledged-item usage meters remain. */
 class AccessChipTest extends TestCase
 {
     use RefreshDatabase;
@@ -27,23 +27,20 @@ class AccessChipTest extends TestCase
         return self::userWithRole($shop, ['name' => 'O', 'email' => "chip$n@example.test", 'password' => 'Chip-pass-12345']);
     }
 
-    public function test_far_away_end_shows_date_and_days_left_without_icon_and_links_to_the_access_page(): void
+    public function test_sidebar_has_no_access_badge_and_the_access_page_still_shows_the_term(): void
     {
         $owner = $this->owner(312);
         $res = $this->actingAs($owner)->get('/dhiran/loans')->assertOk();
-        $res->assertSee('Access until '.today()->addDays(312)->format('j M Y'))->assertSee('312 days left')
-            ->assertSee('dh-access dh-access--ok', false)->assertSee('href="'.route('subscription.status').'"', false);
-        $this->assertStringNotContainsString('dh-access--warn', $res->getContent());
+        $res->assertDontSee('Access until')->assertDontSee('312 days left')->assertDontSee('class="dh-access ', false);
+        $this->get(route('subscription.status'))->assertOk()->assertSee('Access until')->assertSee(today()->addDays(312)->format('d M Y'));
     }
 
-    public function test_each_state_has_its_own_class_and_wording(): void
+    public function test_sidebar_has_no_access_badge_even_when_the_term_is_ending(): void
     {
-        $this->actingAs($this->owner(45))->get('/dhiran/loans')->assertSee('dh-access--soon', false)->assertSee('45 days left');
-        $this->actingAs($this->owner(30))->get('/dhiran/loans')->assertSee('dh-access--warn', false)->assertSee('30 days left');
-        $this->actingAs($this->owner(8))->get('/dhiran/loans')->assertSee('dh-access--warn', false);
-        $this->actingAs($this->owner(7))->get('/dhiran/loans')->assertSee('dh-access--danger', false)->assertSee('Ends in 7 days');
-        $this->actingAs($this->owner(1))->get('/dhiran/loans')->assertSee('Ends in 1 day')->assertDontSee('Ends in 1 days');
-        $this->actingAs($this->owner(0))->get('/dhiran/loans')->assertSee('Ends today');
+        foreach ([45, 30, 8, 7, 1, 0] as $days) {
+            $this->actingAs($this->owner($days))->get('/dhiran/loans')->assertOk()
+                ->assertDontSee('class="dh-access ', false)->assertDontSee('Access until')->assertDontSee('Ends today');
+        }
     }
 
     public function test_no_term_renders_no_chip(): void
