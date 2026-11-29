@@ -6,6 +6,21 @@
 <div><dt>Active staff (limit {{ $shop->staffLimit() === -1 ? 'none' : $shop->staffLimit() }})</dt><dd>{{ $staff }}</dd></div>
 <div><dt>Plan</dt><dd>{{ $current?->plan?->code ?? 'No plan' }}</dd></div><div><dt>Status</dt><dd>{{ $current?->status ?? '—' }} · access {{ $shop->hasEdition('dhiran') ? 'yes' : 'no' }}</dd></div>
 <div><dt>Referred by</dt><dd>@include('admin._referrer')</dd></div><div><dt>Referred</dt><dd>{{ $shop->approvedReferralCount() }} approved {{ \Illuminate\Support\Str::plural('shop',$shop->approvedReferralCount()) }}</dd></div><div><dt>Ends</dt><dd>{{ $current?->ends_at?->format('d M Y') ?? '—' }}</dd></div><div><dt>Grace ends</dt><dd>{{ $current?->grace_ends_at?->format('d M Y') ?? '—' }}</dd></div></dl></div></section>
+@if($u->isSuperAdmin())
+<section class="adm-panel"><div class="adm-panel-head"><h2>Reset owner password</h2><p>For the account used to create this shop and sign in as its owner. Staff logins, roles and shop data stay unchanged.</p></div><div class="adm-panel-body">
+@if($resetOwner)
+<p>Owner login: <strong>{{ $resetOwner->email ?: $resetOwner->mobile_number }}</strong>. Reset only after verifying the owner's request. Existing owner sessions and reset links will stop working.</p>
+<form action="/admin/shops/{{ $shop->id }}/owner-password" method="post" data-once>@csrf<input type="hidden" name="_form" value="owner-password"><div class="adm-grid">
+@include('admin._field',['name'=>'password','label'=>'New owner password','type'=>'password','form'=>'owner-password','req'=>true,'help'=>'At least 12 characters. Share it securely with the owner.','attrs'=>['required'=>'required','minlength'=>'12','autocomplete'=>'new-password']])
+@include('admin._field',['name'=>'password_confirmation','label'=>'Confirm new owner password','type'=>'password','form'=>'owner-password','attrs'=>['required'=>'required','minlength'=>'12','autocomplete'=>'new-password']])
+@include('admin._field',['name'=>'current_password','label'=>'Your admin password','type'=>'password','form'=>'owner-password','req'=>true,'attrs'=>['required'=>'required','autocomplete'=>'current-password']])
+@include('admin._field',['name'=>'reason','label'=>'Reason for reset','form'=>'owner-password','req'=>true,'attrs'=>['required'=>'required','maxlength'=>'500']])
+</div><div class="adm-actions"><button class="adm-btn" type="submit">Reset owner password</button></div></form>
+@else
+<p>A single owner login could not be identified. Password reset is unavailable until this shop's owner account is checked.</p>
+@endif
+</div></section>
+@endif
 @if($u->hasPermission('can_suspend_shop'))<section class="adm-panel {{ $suspending ? 'adm-panel--danger' : '' }}"><div class="adm-panel-head"><h2>{{ $suspending ? 'Suspend shop' : 'Activate shop' }}</h2><p>{{ $suspending ? 'The owner and staff are locked out of this shop until it is activated again. Data is kept.' : 'Restores access for the owner and staff.' }}</p></div><div class="adm-panel-body"><form action="/admin/shops/{{ $shop->id }}" method="post">@csrf @method('PATCH')<input type="hidden" name="_form" value="status"><input type="hidden" name="status" value="{{ $suspending ? 'suspended' : 'active' }}">
 @include('admin._field',['name'=>'reason','label'=>'Reason','form'=>'status','attrs'=>['required'=>'required','maxlength'=>'500']])
 <div class="adm-actions"><button class="adm-btn {{ $suspending ? 'adm-btn--danger' : '' }}">{{ $suspending ? 'Suspend' : 'Activate' }}</button></div></form></div></section>@endif

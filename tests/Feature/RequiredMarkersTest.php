@@ -354,7 +354,14 @@ class RequiredMarkersTest extends TestCase
         $this->assertStringNotContainsString(self::LEGEND, $reset);
         $this->assertStringNotContainsString('ui-req', $this->labelOf($reset, 'Confirm password'));
         foreach (['/admin/shops/' . $this->shop->id] as $path) {
-            $this->assertStringNotContainsString('ui-req', $this->visible($this->get($path)->assertOk()->getContent()), $path);
+            $html = $this->visible($this->get($path)->assertOk()->getContent());
+            foreach (['password', 'current_password', 'reason'] as $name) {
+                $this->assertMatchesRegularExpression('~<label for="owner-password-' . $name . '">[^<]+<span class="ui-req"~', $html);
+                $this->assertStringContainsString('aria-required="true"', $this->tagOf($html, 'owner-password-' . $name));
+            }
+            $this->assertStringNotContainsString('ui-req', $this->labelOf($html, 'Confirm new owner password'));
+            $otherForms = preg_replace('~<form[^>]*action="[^"]*/owner-password".*?</form>~s', '', $html);
+            $this->assertStringNotContainsString('ui-req', $otherForms, $path);
         }
     }
 

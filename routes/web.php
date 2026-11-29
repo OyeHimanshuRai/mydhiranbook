@@ -57,6 +57,7 @@ Route::prefix('admin')->group(function() {
         Route::get('/',[Platform::class,'dashboard']); Route::get('/audit',[Platform::class,'audit']);
         Route::get('/requests',[AdminShops::class,'requests']); Route::post('/requests/{shop}/approve',[AdminShops::class,'approve']); Route::post('/requests/{shop}/reject',[AdminShops::class,'reject']); Route::post('/shops/{shop}/extend',[AdminShops::class,'extend']);
         Route::get('/shops',[AdminShops::class,'index']); Route::get('/shops/{shop}',[AdminShops::class,'show']); Route::patch('/shops/{shop}',[AdminShops::class,'update']);
+        Route::post('/shops/{shop}/owner-password',[AdminShops::class,'resetOwnerPassword'])->middleware('throttle:5,1');
         Route::post('/shops/{shop}/subscription',[AdminBilling::class,'updateShopSubscription']); Route::post('/shops/{shop}/subscription/terminate',[AdminBilling::class,'terminateShopSubscription']);
         Route::get('/plans',[AdminPlans::class,'index']); Route::patch('/plans/{plan}',[AdminPlans::class,'update']);
         Route::get('/accounts',[Platform::class,'admins']); Route::post('/accounts',[Platform::class,'storeAdmin']); Route::patch('/accounts/{admin}',[Platform::class,'updateAdmin']);
