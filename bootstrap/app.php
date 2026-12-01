@@ -48,7 +48,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             if ($e instanceof Illuminate\Auth\Access\AuthorizationException) { return $m('forbidden', 'You do not have access.', 403); }
             if ($e instanceof Illuminate\Database\Eloquent\ModelNotFoundException) { return $m('not_found', 'Not found.', 404); }
             if ($e instanceof Illuminate\Http\Exceptions\ThrottleRequestsException) { return $m('rate_limited', 'Too many requests. Try again shortly.', 429); }
-            if ($e instanceof LogicException) { return $m('business_rule', $e->getMessage(), 422); } // the services' own rule messages (never SQL: those are QueryExceptions)
+            if ($e instanceof App\Support\BusinessRule) { return $m('business_rule', $e->getMessage(), 422); } // only the loan engine's own rule sentences, wrapped by the controllers (never a framework LogicException or SQL text)
             if ($e instanceof Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 $status = $e->getStatusCode();
                 return $m($status === 404 ? 'not_found' : ($status === 403 ? 'forbidden' : ($status === 405 ? 'method_not_allowed' : 'request_failed')), [403 => 'You do not have access.', 404 => 'Not found.', 405 => 'Method not allowed.'][$status] ?? 'Request failed.', $status);

@@ -18,7 +18,12 @@ class LoanDetailController
 
     public function show(Request $request, DhiranLoan $loan)
     {
-        $user = $request->user();
+        return MobileApi::ok($this->payload($loan, $request->user()));
+    }
+
+    /** The loan as the app shows it. Also what every write endpoint returns, so the app never has to work out the new state itself. */
+    public function payload(DhiranLoan $loan, \App\Models\User $user): array
+    {
         abort_unless((int) $loan->shop_id === (int) $user->shop_id, 404); // binding already runs in the shop's tenant context; this is the second lock
 
         // Paid in advance: the server works out the next installment first (it brings the interest up to date), so the money below is current.
@@ -32,7 +37,7 @@ class LoanDetailController
         $evidence = $this->service->evidenceStatus($loan);
         $actions = self::actions($loan, $payments->isEmpty(), $evidence['ok'], fn (string $p) => $user->can($p));
 
-        return MobileApi::ok([
+        return [
             'loan' => [
                 'id' => $loan->id,
                 'number' => $loan->loan_number,
@@ -68,7 +73,7 @@ class LoanDetailController
             ] + self::money(['amount' => $installment['amount']]) : null,
             'actions' => $actions,
             'activity' => $user->can('dhiran.audit') ? $this->activity($loan) : null, // null = not allowed to read it (an empty list = nothing logged)
-        ]);
+        ];
     }
 
     /** The buttons the web loan page shows for this loan and this user (show.blade.php), as keys. The app never works this out itself. */
@@ -85,6 +90,7 @@ class LoanDetailController
             'activate' => $pending && $create && $evidenceOk,
             'cancel' => ($pending || $removableOld) && $create,
             'pay_interest' => $pay,
+            'pay_installment' => $pay && ($due = $loan->nextInstallmentDue()) && $due->lte(today()->addDays(7)), // the web enables its button from 7 days before the due date
             'repay' => $pay,
             'release_item' => $active && $can('dhiran.release'),
             'renew' => $active && $can('dhiran.renew'),
@@ -124,7 +130,7 @@ class LoanDetailController
         ] + self::money(['market_value' => $i->market_value, 'loan_value' => $i->loan_value]);
     }
 
-    private static function payment(DhiranPayment $p): array
+    public static function payment(DhiranPayment $p): array
     {
         $release = str_starts_with((string) $p->notes, 'Item release payment:'); // the web shows these as "Item Release"
         return [

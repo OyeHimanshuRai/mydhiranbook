@@ -26,6 +26,12 @@ class UseShopApi
                     : MobileApi::error('account_inactive', 'This account is switched off.', 403),
             };
         }
-        return TenantContext::runFor((int) $user->shop_id, fn () => $next($request));
+        return TenantContext::runFor((int) $user->shop_id, function () use ($request, $next, $user) {
+            // The web's dhiran.enabled gate: Pledge Loans must have been set up for the shop (else the web dashboard offers activation).
+            if (! \App\Models\Dhiran\DhiranSettings::getForShop((int) $user->shop_id)->is_enabled) {
+                return MobileApi::error('module_disabled', 'Pledge Loans is not set up for this shop yet. Open the website to activate it.', 403);
+            }
+            return $next($request);
+        });
     }
 }

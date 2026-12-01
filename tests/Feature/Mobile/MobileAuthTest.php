@@ -22,6 +22,7 @@ class MobileAuthTest extends TestCase
     {
         parent::setUp();
         $this->shop = self::createDhiranShop(['name' => 'Mobile Co']);
+        \App\Models\Dhiran\DhiranSettings::getForShop($this->shop->id)->update(['is_enabled' => true]);
         $this->owner = self::userWithRole($this->shop, ['name' => 'O', 'email' => 'm@x.test', 'mobile_number' => '9000000701', 'password' => self::PASS, 'email_verified_at' => now()]);
     }
 
@@ -88,6 +89,15 @@ class MobileAuthTest extends TestCase
         config(['mobile.min_app_version' => '2.0.0']);
         $this->api('GET', '/me', $c, ['X-App-Version' => '1.9.0'])->assertStatus(426)->assertJsonPath('errors.0.code', 'app_update_required');
         $this->api('GET', '/me', $c, ['X-App-Version' => '2.0.0'])->assertOk();
+    }
+
+    public function test_a_shop_without_pledge_loans_set_up_gets_module_disabled_but_me_still_answers(): void
+    {
+        $token = $this->token();
+        \App\Models\Dhiran\DhiranSettings::getForShop($this->shop->id)->update(['is_enabled' => false]);
+        $this->api('GET', '/ping', $token)->assertStatus(403)->assertJsonPath('errors.0.code', 'module_disabled');
+        $this->api('GET', '/loans', $token)->assertStatus(403)->assertJsonPath('errors.0.code', 'module_disabled');
+        $this->api('GET', '/me', $token)->assertOk();
     }
 
     public function test_signing_in_again_on_a_phone_replaces_its_old_session(): void

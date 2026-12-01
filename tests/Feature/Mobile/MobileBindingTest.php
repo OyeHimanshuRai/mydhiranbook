@@ -17,6 +17,7 @@ class MobileBindingTest extends TestCase
             ->prefix('api/mobile/v1')->get('/_bind/{loan}', fn (\App\Models\Dhiran\DhiranLoan $loan) => \App\Support\MobileApi::ok(['id' => $loan->id]));
         $mine = self::createDhiranShop(['name' => 'Bind A']);
         $theirs = self::createDhiranShop(['name' => 'Bind B']);
+        foreach ([$mine, $theirs] as $shop) { \App\Models\Dhiran\DhiranSettings::getForShop($shop->id)->update(['is_enabled' => true]); }
         self::userWithRole($mine, ['name' => 'O', 'email' => 'b@x.test', 'password' => 'Synthetic-pass-12345', 'email_verified_at' => now()]);
         $make = fn ($shop) => \App\Support\TenantContext::runFor($shop->id, fn () => app(\App\Services\DhiranService::class)->createLoan($shop,
             \App\Models\Customer::create(['first_name' => 'X', 'mobile' => '90000009' . random_int(10, 99)]),

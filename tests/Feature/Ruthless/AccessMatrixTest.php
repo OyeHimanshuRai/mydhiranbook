@@ -137,7 +137,7 @@ class AccessMatrixTest extends AdminTestCase
         $out = [];
         foreach (Route::getRoutes()->getRoutes() as $r) {
             $uri = $r->uri();
-            if ($uri === 'up' || str_starts_with($uri, 'storage')) { continue; }
+            if ($uri === 'up' || str_starts_with($uri, 'storage') || str_starts_with($uri, 'api/mobile/')) { continue; } // the phone API uses tokens, not this web session: tests/Feature/Mobile covers its 401/403/404
             $out[] = ['methods' => array_values(array_diff($r->methods(), ['HEAD'])), 'uri' => $uri, 'name' => $r->getName(),
                 'mw' => array_values(array_filter($r->gatherMiddleware(), 'is_string')), 'params' => $r->parameterNames()];
         }
