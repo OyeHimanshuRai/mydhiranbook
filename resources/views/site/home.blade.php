@@ -6,6 +6,9 @@
 @push('styles')
 @vite('resources/css/landing.css')
 @endpush
+@push('styles')
+<noscript><style>.hl-laptop-fallback { opacity: 1 !important; animation: none !important; }</style></noscript>
+@endpush
 
 @section('content')
 <section class="hl-hero" data-laptop-hero aria-labelledby="hl-title">
