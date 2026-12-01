@@ -53,6 +53,27 @@ final class LoginCap
         Cookie::queue(Cookie::make("known_{$scope}", implode(',', $tokens), 60 * 24 * 365, null, null, null, true, false, 'lax'));
     }
 
+    /**
+     * The phone-app twin of the known-device cookie: the app keeps a device token (an HMAC of the account, its device id and its password
+     * hash) and presents it at sign-in. It skips only the per-account cap; the per-IP and per-account+IP minute limits still apply, and a
+     * password change voids the token.
+     */
+    public static function mobileToken(\App\Models\User $user, string $deviceId): string
+    {
+        return substr(hash_hmac('sha256', 'mobile|' . $user->id . '|' . $deviceId . '|' . $user->password, (string) config('app.key')), 0, 40);
+    }
+
+    /** @param \Closure():?\App\Models\User $user looked up only when the cap is reached */
+    public static function checkMobile(string $scope, string $identity, \Closure $user, string $deviceId, ?string $presented): void
+    {
+        $key = self::key($scope, $identity);
+        if (! RateLimiter::tooManyAttempts($key, self::MAX)) { return; }
+        $u = $user();
+        if ($u && $presented && hash_equals(self::mobileToken($u, $deviceId), $presented)) { return; }
+        $minutes = max(1, (int) ceil(RateLimiter::availableIn($key) / 60));
+        throw ValidationException::withMessages(['identity' => "Too many failed sign-ins for this account. Try again in {$minutes} minutes, sign in from a device you have used before, or reset your password."]);
+    }
+
     /** A password reset proves the owner holds the email: lift the cap so they can sign in from a new device straight away. */
     public static function clear(string $scope, ?string ...$identities): void
     {

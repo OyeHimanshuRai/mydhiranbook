@@ -2,7 +2,10 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Middleware;
 $app = Application::configure(basePath: dirname(__DIR__))
-    ->withRouting(web: __DIR__.'/../routes/web.php', commands: __DIR__.'/../routes/console.php', health: '/up')
+    ->withRouting(web: __DIR__.'/../routes/web.php', commands: __DIR__.'/../routes/console.php', health: '/up', then: function () {
+        // Phone app API: stateless (tokens, no cookies, no CSRF), always JSON.
+        Illuminate\Support\Facades\Route::middleware(['api', App\Http\Middleware\Mobile\ForceJson::class])->prefix('api/mobile/v1')->group(base_path('routes/mobile_v1.php'));
+    })
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->replace(Illuminate\Http\Middleware\TrustProxies::class, App\Http\Middleware\TrustProxies::class); // TRUSTED_PROXIES via config('app.trusted_proxies')
         $middleware->append(App\Http\Middleware\SecurityHeaders::class);
@@ -28,6 +31,26 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 $request->session()->flashInput($old);
             }
             return $response;
+        });
+        // Mobile API: every failure is an envelope error with a stable code (the app switches on the code, never on the text).
+        $exceptions->render(function (Throwable $e, Illuminate\Http\Request $r) {
+            if (! $r->is('api/mobile/*')) { return null; }
+            $m = fn (string $code, string $text, int $status, ?string $field = null) => App\Support\MobileApi::error($code, $text, $status, $field);
+            if ($e instanceof Illuminate\Validation\ValidationException) {
+                $errors = [];
+                foreach ($e->errors() as $field => $messages) { foreach ($messages as $text) { $errors[] = ['code' => 'validation_failed', 'field' => $field, 'message' => $text]; } }
+                return App\Support\MobileApi::errors($errors, 422);
+            }
+            if ($e instanceof Illuminate\Auth\AuthenticationException) { return $m('unauthenticated', 'Please sign in.', 401); }
+            if ($e instanceof Illuminate\Auth\Access\AuthorizationException) { return $m('forbidden', 'You do not have access.', 403); }
+            if ($e instanceof Illuminate\Database\Eloquent\ModelNotFoundException) { return $m('not_found', 'Not found.', 404); }
+            if ($e instanceof Illuminate\Http\Exceptions\ThrottleRequestsException) { return $m('rate_limited', 'Too many requests. Try again shortly.', 429); }
+            if ($e instanceof LogicException) { return $m('business_rule', $e->getMessage(), 422); } // the services' own rule messages (never SQL: those are QueryExceptions)
+            if ($e instanceof Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                $status = $e->getStatusCode();
+                return $m($status === 404 ? 'not_found' : ($status === 403 ? 'forbidden' : ($status === 405 ? 'method_not_allowed' : 'request_failed')), [403 => 'You do not have access.', 404 => 'Not found.', 405 => 'Method not allowed.'][$status] ?? 'Request failed.', $status);
+            }
+            return null; // anything else is a real server error: the default handler logs it and answers a generic 500
         });
         // JSON clients get a fixed sentence per status, never the text an abort() or exception carried (it can name SQL, hosts or paths).
         $generic = [401 => 'Please sign in.', 403 => 'You do not have access.', 404 => 'Not found.', 405 => 'Method not allowed.', 419 => 'This page expired. Refresh and try again.', 429 => 'Too many requests. Wait a minute and try again.', 500 => 'Something went wrong on our side.', 503 => 'We are updating. Try again in a few minutes.'];

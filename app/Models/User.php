@@ -2,9 +2,10 @@
 namespace App\Models;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
-    use Notifiable;
+    use Notifiable, HasApiTokens;
     protected $fillable = ['name', 'email', 'password', 'shop_id', 'role', 'is_active','mobile_number','role_id','realm','email_verified_at','first_name','last_name','terms_accepted_at'];
     protected $attributes = ['is_active'=>true];
     protected $hidden = ['password', 'remember_token', 'email_verify_otp'];
