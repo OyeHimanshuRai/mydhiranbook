@@ -68,6 +68,6 @@ export type LoanPayment = {
 
 /** Human labels for the server-allowed action keys. */
 export const ACTION_LABELS: Record<string, string> = {
-  pay_interest: 'Pay interest', repay: 'Repay', renew: 'Renew', release_item: 'Release item', pre_close: 'Pre-close',
-  cancel: 'Cancel loan', activate: 'Activate', send_notice: 'Send notice', forfeit: 'Forfeit',
+  pay_interest: 'Pay interest', repay: 'Repay principal', renew: 'Renew', release_item: 'Release item', pre_close: 'Pre-close',
+  pay_installment: 'Collect installment', cancel: 'Cancel loan', activate: 'Activate', send_notice: 'Send notice', forfeit: 'Forfeit',
 };

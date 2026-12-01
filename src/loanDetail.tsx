@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatDate } from './LoanCard';
+import { isPaymentKind, PaymentKind } from './payments/types';
 import { color, font, radius, space, touch } from './theme';
 import { ACTION_LABELS, LoanDetail, LoanItem, LoanPayment } from './types/loan';
 
@@ -172,14 +173,30 @@ export function ActivityCard({ activity }: { activity: NonNullable<LoanDetail['a
   );
 }
 
-/** Server-allowed actions as disabled buttons: write actions arrive in a later release; the app never decides them itself. */
-export function ActionsCard({ actions }: { actions: string[] }) {
+/** Renders only what the server lists in `actions` (the app never decides availability). Payment keys are live, the rest are disabled. */
+export function ActionsCard({ actions, onAction }: { actions: string[]; onAction: (kind: PaymentKind) => void }) {
   if (actions.length === 0) return null;
+  let soon = false;
   return (
     <Card title="Actions">
       <View style={s.actions}>
         {actions.map((a) => {
           const label = ACTION_LABELS[a] ?? a.replace(/_/g, ' ');
+          if (isPaymentKind(a)) {
+            const close = a === 'pre_close';
+            return (
+              <Pressable
+                key={a}
+                style={({ pressed }) => [s.actionBtn, s.actionLive, close && s.actionClose, pressed && s.pressed]}
+                onPress={() => onAction(a)}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+              >
+                <Text style={[s.actionText, { color: close ? color.danger : color.onCloth }]}>{label}</Text>
+              </Pressable>
+            );
+          }
+          soon = true;
           return (
             <View key={a} style={s.actionBtn} accessible accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${label}, coming soon`}>
               <Text style={s.actionText}>{label}</Text>
@@ -187,7 +204,7 @@ export function ActionsCard({ actions }: { actions: string[] }) {
           );
         })}
       </View>
-      <Text style={s.muted}>Coming soon</Text>
+      {soon ? <Text style={s.muted}>Other actions: coming soon</Text> : null}
     </Card>
   );
 }
@@ -218,4 +235,6 @@ const s = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   actionBtn: { minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: '#ece7e1', justifyContent: 'center', opacity: 0.6 },
   actionText: { color: color.soft, fontSize: font.body, fontWeight: '700' },
+  actionLive: { opacity: 1, backgroundColor: color.cloth },
+  actionClose: { backgroundColor: color.card, borderWidth: 1, borderColor: color.danger },
 });

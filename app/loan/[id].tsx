@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { ActionsCard, ActivityCard, BalanceCard, CustomerCard, EvidenceCard, InstallmentCard, ItemsCard, PaymentsCard, TermsCard } from '../../src/loanDetail';
+import { PaymentSheet } from '../../src/payments/PaymentSheet';
+import { PaymentKind } from '../../src/payments/types';
 import { color, font, radius, space, toneFor, touch } from '../../src/theme';
 import { LoanDetail } from '../../src/types/loan';
 
@@ -16,6 +18,7 @@ export default function LoanDetailScreen() {
   const insets = useSafeAreaInsets();
   const { signOut } = useAuth();
   const [pulling, setPulling] = useState(false);
+  const [payKind, setPayKind] = useState<PaymentKind | null>(null);
 
   const q = useQuery({
     queryKey: ['loan', id],
@@ -60,7 +63,7 @@ export default function LoanDetailScreen() {
         <PaymentsCard payments={d.payments} />
         <EvidenceCard evidence={d.evidence} />
         {d.activity ? <ActivityCard activity={d.activity} /> : null}
-        <ActionsCard actions={d.actions} />
+        <ActionsCard actions={d.actions} onAction={setPayKind} />
       </>
     );
   }
@@ -78,6 +81,7 @@ export default function LoanDetailScreen() {
       >
         {body}
       </ScrollView>
+      {payKind && id && d ? <PaymentSheet kind={payKind} loanId={id} detail={d} onClose={() => setPayKind(null)} /> : null}
     </View>
   );
 }
