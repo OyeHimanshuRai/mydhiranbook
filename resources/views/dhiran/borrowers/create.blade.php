@@ -80,7 +80,7 @@
             </section>
 
             <div class="fm-bar" role="region" aria-label="Save this customer">
-                <p class="fm-bar-text">{{ $editing ? 'Changes are recorded in the activity log.' : 'You can start a loan for them right after.' }}</p>
+                <p class="fm-bar-text">{{ $editing ? 'Every change is saved with who made it.' : 'You can start a loan for them right after.' }}</p>
                 <div class="fm-bar-acts">
                     <a href="{{ $editing ? route('dhiran.borrowers.show', $customer) : route('dhiran.borrowers.index') }}" class="btn btn-secondary">Cancel</a>
                     <button type="submit" class="btn btn-primary" :disabled="busy" :aria-busy="busy.toString()"><x-icon name="save" size="16" /> <span x-text="busy ? 'Saving…' : '{{ $editing ? 'Save changes' : 'Save customer' }}'">{{ $editing ? 'Save changes' : 'Save customer' }}</span></button>

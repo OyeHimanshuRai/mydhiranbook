@@ -77,6 +77,15 @@ class CustomerEditTest extends TestCase
         $this->assertSame($loan->customer_id, $fresh->customer_id);
     }
 
+    public function test_a_number_saved_in_the_old_spelling_is_not_logged_as_changed_by_an_address_only_edit(): void
+    {
+        \Illuminate\Support\Facades\DB::table('customers')->where('id', $this->customer->id)->update(['mobile' => '+91 90000 00601']);
+        $this->submitEdit(['first_name' => 'Wrong', 'last_name' => 'Name', 'mobile' => '+91 90000 00601', 'address' => 'Moved'])->assertSessionHasNoErrors();
+        $audit = AuditLog::withoutGlobalScopes()->where('action', 'customer_updated')->sole();
+        $this->assertStringContainsString('address', $audit->description);
+        $this->assertStringNotContainsString('mobile', $audit->description);
+    }
+
     public function test_a_typed_id_number_replaces_the_stored_one(): void
     {
         $this->submitEdit(['first_name' => 'Wrong', 'mobile' => '9000000601', 'id_number' => '5555 6666 7777'])->assertSessionHasNoErrors();

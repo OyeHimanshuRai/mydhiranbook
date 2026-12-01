@@ -213,7 +213,9 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $label = ['first_name' => 'name', 'last_name' => 'name', 'mobile' => 'mobile', 'address' => 'address', 'notes' => 'notes', 'pan' => 'PAN', 'id_number' => 'ID number'];
         $changed = [];
         foreach ($new as $field => $value) {
-            if ((string) $customer->{$field} !== (string) $value) { $changed[$label[$field]] = true; }
+            // a number saved before canonicalising ('+91 98123 00099') is the same number as its canonical spelling: not a change
+            $current = $field === 'mobile' ? Customer::storableMobile($customer->mobile) : (string) $customer->{$field};
+            if ($current !== (string) $value) { $changed[$label[$field]] = true; }
         }
         if ((string) $customer->state_code !== (string) $state) { $changed['state'] = true; }
         $changed = array_keys($changed);
