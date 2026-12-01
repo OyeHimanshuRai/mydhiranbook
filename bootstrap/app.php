@@ -14,6 +14,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(Illuminate\Routing\Middleware\SubstituteBindings::class, App\Http\Middleware\UseShop::class);
         $middleware->prependToPriorityList(App\Http\Middleware\UseShop::class, App\Http\Middleware\EnsureShopExists::class);
         $middleware->prependToPriorityList(App\Http\Middleware\EnsureShopExists::class, App\Http\Middleware\EnsureDhiranEmailVerified::class);
+        // Phone API: tenant context (UseShopApi) must exist before route-model binding runs, exactly as for the web (UseShop above).
+        $middleware->prependToPriorityList(Illuminate\Routing\Middleware\SubstituteBindings::class, App\Http\Middleware\Mobile\UseShopApi::class);
+        $middleware->prependToPriorityList(App\Http\Middleware\Mobile\UseShopApi::class, App\Http\Middleware\Mobile\MobileSession::class);
         $middleware->alias(['shop' => App\Http\Middleware\UseShop::class, 'admin.session'=>App\Http\Middleware\AdminSession::class, 'dhiran.verified'=>App\Http\Middleware\EnsureDhiranEmailVerified::class,'shop.exists'=>App\Http\Middleware\EnsureShopExists::class,'dhiran.enabled'=>App\Http\Middleware\EnsureDhiranEnabled::class,'report.password'=>App\Http\Middleware\ConfirmReportPassword::class]);
     })->withExceptions(function (Illuminate\Foundation\Configuration\Exceptions $exceptions) {
         $exceptions->respond(function ($response, $exception, $request) {
@@ -50,7 +53,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 $status = $e->getStatusCode();
                 return $m($status === 404 ? 'not_found' : ($status === 403 ? 'forbidden' : ($status === 405 ? 'method_not_allowed' : 'request_failed')), [403 => 'You do not have access.', 404 => 'Not found.', 405 => 'Method not allowed.'][$status] ?? 'Request failed.', $status);
             }
-            return null; // anything else is a real server error: the default handler logs it and answers a generic 500
+            // anything else is a real server error: still reported (logs, alerts) by the handler, but the app only ever sees this fixed sentence, never SQL, paths or class names
+            return $m('server_error', 'Something went wrong on our side. Try again.', 500);
         });
         // JSON clients get a fixed sentence per status, never the text an abort() or exception carried (it can name SQL, hosts or paths).
         $generic = [401 => 'Please sign in.', 403 => 'You do not have access.', 404 => 'Not found.', 405 => 'Method not allowed.', 419 => 'This page expired. Refresh and try again.', 429 => 'Too many requests. Wait a minute and try again.', 500 => 'Something went wrong on our side.', 503 => 'We are updating. Try again in a few minutes.'];

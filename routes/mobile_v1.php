@@ -16,5 +16,9 @@ Route::middleware(['auth:sanctum', MobileSession::class, 'throttle:120,1,mobile-
     // Shop open for business: tenant context + the same access rules as the web. Module routes go here.
     Route::middleware(UseShopApi::class)->group(function () {
         Route::get('/ping', fn () => \App\Support\MobileApi::ok(['pong' => true]));
+
+        // One file per module (routes/mobile/*.php) so modules are built and reviewed apart. Every route inside is already behind
+        // sanctum + MobileSession + UseShopApi; each must still add its own can:dhiran.* middleware.
+        foreach (['loans', 'customers', 'notices'] as $module) { require __DIR__ . "/mobile/{$module}.php"; }
     });
 });
