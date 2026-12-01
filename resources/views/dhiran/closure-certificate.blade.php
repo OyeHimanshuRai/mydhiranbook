@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Closure Certificate - {{ $loan->loan_number }}</title>
-    @vite(['resources/css/dhiran-documents.css'])
+    @unless($mobile ?? false)@vite(['resources/css/dhiran-documents.css'])@endunless{!! ($mobile ?? false) ? '<style>' . \Illuminate\Support\Facades\Vite::content('resources/css/dhiran-documents.css') . '</style>' : '' !!}
 </head>
 <body class="dh-doc-body dh-doc-closure-certificate">
     @php
@@ -169,10 +169,10 @@
             </div>
         </div>
 
-        <div class="actions">
+        @unless($mobile ?? false)<div class="actions">
             <button type="button" class="btn" onclick="window.print()">Print</button>
             @unless($sample ?? false)<a class="btn" href="{{ route('dhiran.show', $loan) }}">Back to Loan</a>@endunless
-        </div>
+        </div>@endunless
     </div>
 </body>
 </html>

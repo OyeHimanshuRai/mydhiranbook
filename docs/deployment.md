@@ -169,6 +169,7 @@ Scheduled in `routes/console.php`, daily tasks use `withoutOverlapping()`; a sep
 - `subscription:check-expiry` daily (active -> grace -> expired bookkeeping)
 - `dhiran:purge-old-loan-uploads` daily
 - `dhiran:prune-idempotency-keys` daily
+- `dhiran:push-notices` daily 08:30 (phone-app push; sends nothing until a device registers a push token)
 
 ### Queue worker
 

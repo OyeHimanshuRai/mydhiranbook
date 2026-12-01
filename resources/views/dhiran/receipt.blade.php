@@ -32,9 +32,9 @@
 </head>
 <body class="rc-body dh-doc-pledge-receipt">
     @if($sample ?? false) @include('dhiran._sample-banner') @endif
-    <div class="rc-bar receipt-no-print">
+    @unless($mobile ?? false)<div class="rc-bar receipt-no-print">
         <button type="button" class="rc-btn receipt-print-btn" onclick="window.print()"><x-icon name="printer" /> Print Receipt</button>
-    </div>
+    </div>@endunless
 
     <div class="receipt-container">
         @if($any('shop_name', 'shop_address', 'shop_phone', 'title') || $customerPhotoUrl)
@@ -67,7 +67,7 @@
                 @if($show('customer_name'))<div class="rc-row"><dt>Customer</dt><dd>{{ $loan->customer->name ?? '---' }}</dd></div>@endif
                 @if($show('customer_mobile'))<div class="rc-row"><dt>Contact</dt><dd>{{ \App\Support\Mobile::forDisplay($loan->customer?->mobile) ?: '---' }}</dd></div>@endif
                 @if($show('kyc_aadhaar') && $loan->kyc_aadhaar)<div class="rc-row"><dt>Aadhaar card</dt><dd>{{ $loan->kyc_aadhaar }}</dd></div>@endif
-                @if($show('kyc_pan') && $loan->kyc_pan)<div class="rc-row"><dt>PAN</dt><dd>{{ $loan->kyc_pan }}</dd></div>@endif
+                @if($show('kyc_pan') && $loan->kyc_pan)<div class="rc-row"><dt>PAN</dt><dd>{{ ($mobile ?? false) ? '******' . substr($loan->kyc_pan, -4) : $loan->kyc_pan }}</dd></div>@endif
             </dl>
         </section>
         @endif

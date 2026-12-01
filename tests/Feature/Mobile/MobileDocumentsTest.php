@@ -1,0 +1,199 @@
+<?php
+
+namespace Tests\Feature\Mobile;
+
+use App\Models\Customer;
+use App\Models\Dhiran\DhiranLoan;
+use App\Models\Dhiran\DhiranPayment;
+use App\Models\Dhiran\LoanEvent;
+use App\Models\Role;
+use App\Models\Shop;
+use App\Models\User;
+use App\Services\DhiranService;
+use App\Support\TenantContext;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Receipts and certificates for the phone: the web's own printable pages, served as self-contained HTML (no print script, no form token, no web links needed). */
+class MobileDocumentsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PASS = 'Synthetic-pass-12345';
+    private Shop $shop;
+    private string $token;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->shop = self::createDhiranShop(['name' => 'Doc Co']);
+        \App\Models\Dhiran\DhiranSettings::getForShop($this->shop->id)->update(['is_enabled' => true]);
+        self::userWithRole($this->shop, ['name' => 'O', 'email' => 'd@x.test', 'password' => self::PASS, 'email_verified_at' => now()]);
+        $this->token = $this->login('d@x.test');
+    }
+
+    private function login(string $email, string $device = 'device-aaaaaaaa'): string
+    {
+        return $this->postJson('/api/mobile/v1/auth/login', ['identity' => $email, 'password' => self::PASS, 'device_id' => $device, 'platform' => 'android'])->assertOk()->json('data.token');
+    }
+
+    private function loan(?Shop $shop = null, string $mobile = '9000000801', array $over = []): DhiranLoan
+    {
+        $shop ??= $this->shop;
+        return TenantContext::runFor($shop->id, function () use ($shop, $mobile, $over) {
+            $c = Customer::create(['first_name' => 'Doc', 'last_name' => 'Test', 'mobile' => $mobile]);
+            $loan = app(DhiranService::class)->createLoan($shop, $c, [['description' => 'Chain', 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 50, 'rate_per_gram_at_pledge' => 6000]],
+                ['principal_amount' => 50000, 'gold_rate_on_date' => 6000, 'interest_rate_monthly' => 2, 'interest_type' => 'flat', 'tenure_months' => 6, 'min_lock_months' => 0]);
+            $loan->forceFill($over + ['status' => 'active', 'outstanding_interest' => 500, 'min_lock_months' => 0])->saveQuietly();
+            return $loan->fresh();
+        });
+    }
+
+    private function pay(DhiranLoan $loan): DhiranPayment
+    {
+        return TenantContext::runFor($loan->shop_id, fn () => app(DhiranService::class)->recordInterestPayment(DhiranLoan::findOrFail($loan->id), 200, 'cash'));
+    }
+
+    private function act(string $path, ?string $token = null)
+    {
+        $this->app['auth']->forgetGuards();
+        return $this->withHeaders(['Authorization' => 'Bearer ' . ($token ?? $this->token)])->json('GET', "/api/mobile/v1$path");
+    }
+
+    private function printLines(DhiranLoan $loan): int
+    {
+        return LoanEvent::withoutGlobalScopes()->where('dhiran_loan_id', $loan->id)->where('event', 'document.printed')->count();
+    }
+
+    private function assertSelfContained($r): void
+    {
+        $r->assertOk()->assertHeader('Content-Type', 'text/html; charset=utf-8');
+        $this->assertStringContainsString('no-store', (string) $r->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', (string) $r->headers->get('Cache-Control'));
+        $html = $r->getContent();
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringNotContainsString('window.print', $html);
+        $this->assertStringNotContainsString('_token', $html);
+        $this->assertStringNotContainsString('<link', $html);
+        $this->assertStringNotContainsString($this->token, $html);
+    }
+
+    private function keys(array $docs): array
+    {
+        return collect($docs)->mapWithKeys(fn ($d) => [$d['key'] . ($d['payment_id'] ?? '') => $d['available']])->all();
+    }
+
+    public function test_list_shows_what_the_web_buttons_show_and_why_the_rest_is_not_available(): void
+    {
+        $active = $this->loan();
+        $docs = $this->act("/loans/{$active->id}/documents")->assertOk()->json('data.documents');
+        // the opening payout is a payment too, so its receipt is listed (as on the web); only the loan-level documents are pinned here
+        $this->assertSame(['pledge_receipt' => true, 'item_tag' => true, 'closure_certificate' => false, 'forfeiture_notice' => false], array_diff_key($this->keys($docs), array_flip(preg_grep('/^payment_receipt/', array_keys($this->keys($docs))))));
+        $this->assertSame('Loan is not closed', collect($docs)->firstWhere('key', 'closure_certificate')['reason']);
+        $this->assertArrayNotHasKey('reason', collect($docs)->firstWhere('key', 'pledge_receipt'));
+
+        $payment = $this->pay($active);
+        $withNotice = $this->loan(null, '9000000802', ['forfeiture_notice_sent_at' => now()]);
+        $closed = $this->loan(null, '9000000803', ['status' => 'closed']);
+
+        $docs = $this->act("/loans/{$active->id}/documents")->json('data.documents');
+        $this->assertTrue($this->keys($docs)['payment_receipt' . $payment->id]);
+        $this->assertContains($payment->id, collect($docs)->where('key', 'payment_receipt')->pluck('payment_id')->all());
+
+        $this->assertTrue($this->keys($this->act("/loans/{$withNotice->id}/documents")->json('data.documents'))['forfeiture_notice']);
+        $this->assertTrue($this->keys($this->act("/loans/{$closed->id}/documents")->json('data.documents'))['closure_certificate']);
+    }
+
+    public function test_pledge_receipt_is_the_web_page_as_self_contained_html_and_writes_the_print_line(): void
+    {
+        $loan = $this->loan();
+        $before = $this->printLines($loan);
+        $r = $this->act("/loans/{$loan->id}/documents/pledge_receipt");
+        $this->assertSelfContained($r);
+        $this->assertStringContainsString($loan->loan_number, $r->getContent());
+        $this->assertStringContainsString('Doc Co', $r->getContent());
+        $this->assertSame($before + 1, $this->printLines($loan));
+    }
+
+    public function test_payment_receipt_item_tag_closure_certificate_and_notice_render_and_log(): void
+    {
+        $loan = $this->loan();
+        $payment = $this->pay($loan);
+        $before = $this->printLines($loan);
+
+        $r = $this->act("/loans/{$loan->id}/documents/payment_receipt/{$payment->id}");
+        $this->assertSelfContained($r);
+        $this->assertStringContainsString($loan->loan_number, $r->getContent());
+
+        $tag = $this->act("/loans/{$loan->id}/documents/item_tag?w=80");
+        $this->assertSelfContained($tag);
+        $this->assertStringContainsString($loan->loan_number, $tag->getContent());
+        $this->assertSame($before + 2, $this->printLines($loan));
+
+        $closed = $this->loan(null, '9000000804', ['status' => 'closed']);
+        $cert = $this->act("/loans/{$closed->id}/documents/closure_certificate");
+        $this->assertSelfContained($cert);
+        $this->assertStringContainsString('<style>', $cert->getContent()); // the stylesheet is inlined
+
+        $noticed = $this->loan(null, '9000000805', ['forfeiture_notice_sent_at' => now()]);
+        $notice = $this->act("/loans/{$noticed->id}/documents/forfeiture_notice");
+        $this->assertSelfContained($notice);
+        $this->assertStringNotContainsString('notice-editor', $notice->getContent()); // no edit form (and its token) in the app copy
+        $this->assertSame(1, $this->printLines($noticed));
+    }
+
+    public function test_documents_that_are_not_available_yet_are_refused_with_the_envelope(): void
+    {
+        $active = $this->loan();
+        $this->act("/loans/{$active->id}/documents/closure_certificate")->assertStatus(422);
+        $this->act("/loans/{$active->id}/documents/forfeiture_notice")->assertStatus(422)->assertJsonPath('errors.0.code', 'business_rule');
+    }
+
+    public function test_bad_input_is_422_and_unknown_document_is_404(): void
+    {
+        $loan = $this->loan();
+        $this->act("/loans/{$loan->id}/documents/item_tag?w=99")->assertStatus(422);
+        $this->act("/loans/{$loan->id}/documents/item_tag?w[]=1")->assertStatus(422);
+        $this->act("/loans/{$loan->id}/documents/nonsense")->assertStatus(404);
+        $this->act("/loans/{$loan->id}/documents/payment_receipt/abc")->assertStatus(404);
+    }
+
+    public function test_another_loans_payment_and_another_shops_loan_are_not_found(): void
+    {
+        $a = $this->loan();
+        $b = $this->loan(null, '9000000806');
+        $paymentOfB = $this->pay($b);
+        $before = $this->printLines($a);
+        $this->act("/loans/{$a->id}/documents/payment_receipt/{$paymentOfB->id}")->assertStatus(404)->assertJsonPath('errors.0.code', 'not_found');
+
+        $stranger = self::createDhiranShop(['name' => 'Other Doc Co']);
+        $theirs = $this->loan($stranger, '9000000899');
+        $theirPayment = $this->pay($theirs);
+        $this->act("/loans/{$theirs->id}/documents")->assertStatus(404);
+        $this->act("/loans/{$theirs->id}/documents/pledge_receipt")->assertStatus(404);
+        $this->act("/loans/{$theirs->id}/documents/payment_receipt/{$theirPayment->id}")->assertStatus(404);
+        $this->act("/loans/{$a->id}/documents/payment_receipt/{$theirPayment->id}")->assertStatus(404);
+        $this->assertSame($before, $this->printLines($a));
+        $this->assertSame(0, $this->printLines($theirs));
+    }
+
+    public function test_no_token_is_401_and_no_view_permission_is_403_without_a_log_line(): void
+    {
+        $loan = $this->loan();
+        $payment = $this->pay($loan);
+        $before = $this->printLines($loan);
+
+        $role = new Role(); $role->forceFill(['name' => 'no_perms_test', 'display_name' => 'None', 'shop_id' => $this->shop->id])->save();
+        User::create(['mobile_number' => '9000000811', 'email' => 'n@x.test', 'password' => self::PASS, 'realm' => 'dhiran', 'is_active' => true, 'email_verified_at' => now(), 'shop_id' => $this->shop->id, 'role_id' => $role->id]);
+        $none = $this->login('n@x.test', 'device-bbbbbbbb');
+        foreach (["/loans/{$loan->id}/documents", "/loans/{$loan->id}/documents/pledge_receipt", "/loans/{$loan->id}/documents/item_tag", "/loans/{$loan->id}/documents/payment_receipt/{$payment->id}"] as $path) {
+            $this->act($path, $none)->assertStatus(403)->assertJsonPath('errors.0.code', 'forbidden');
+        }
+        $this->assertSame($before, $this->printLines($loan));
+
+        $this->app['auth']->forgetGuards();
+        $this->withoutHeader('Authorization')->json('GET', "/api/mobile/v1/loans/{$loan->id}/documents/pledge_receipt")->assertStatus(401);
+        $this->app['auth']->forgetGuards();
+        $this->withoutHeader('Authorization')->json('GET', "/api/mobile/v1/loans/{$loan->id}/documents")->assertStatus(401);
+    }
+}

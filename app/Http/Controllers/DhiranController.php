@@ -9,6 +9,7 @@ use App\Models\Dhiran\DhiranPayment;
 use App\Models\Dhiran\DhiranSettings;
 use App\Rules\IndianMobileRule;
 use Illuminate\Support\Facades\DB;
+use App\Services\Dhiran\CustomerWrites;
 use App\Services\DhiranService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -156,29 +157,6 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         ])->header('Cache-Control', 'no-store, private');
     }
 
-    /**
-     * Create a borrower inline from the Dhiran New Loan page. Strictly scoped to
-     * the current Dhiran shop: shop_id is NEVER taken from the request — it is set
-     * by the Customer model's BelongsToShop hook from the tenant context (and we
-     * pass the authenticated shop_id explicitly as belt-and-suspenders). A mobile
-     * already used in THIS shop returns that existing customer instead of creating
-     * a duplicate (the (shop_id, mobile) unique index also enforces this at the DB).
-     */
-    /** The customer fields, shared by "add" and "edit" so the two cannot drift. */
-    private static function customerRules(): array
-    {
-        return [
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name'  => ['nullable', 'string', 'max:255'],
-            'mobile'     => ['required', 'string', new IndianMobileRule()],
-            'address'    => ['nullable', 'string', 'max:500'],
-            'state_code' => ['nullable', 'string', 'max:5'], // customers.state_code is varchar(5): a 6-digit PIN code typed here used to be a 500
-            'pan'        => ['nullable', new \App\Rules\PanFormatRule],
-            'id_number'  => ['nullable', 'string', 'max:50'],
-            'notes'      => ['nullable', 'string', 'max:1000'],
-        ];
-    }
-
     /** The edit page: the add-customer form filled in (the stored ID number is never printed back). */
     public function editCustomer(Customer $customer)
     {
@@ -197,67 +175,38 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
     {
         abort_unless((int) $customer->shop_id === (int) auth()->user()->shop_id, 404);
         abort_unless(DhiranSettings::getForShop($customer->shop_id)->is_enabled, 403, 'Pledge Loans is not enabled.');
-        $data = $request->validate(self::customerRules(), [], ['id_number' => 'Aadhaar card']);
-
-        $other = Customer::resolveByMobile($data['mobile']);
-        $taken = fn () => \Illuminate\Validation\ValidationException::withMessages(['mobile' => 'Another customer of your shop already has this mobile number.']);
-        if ($other && (int) $other->id !== (int) $customer->id) { throw $taken(); }
-
-        $new = [
-            'first_name' => $data['first_name'], 'last_name' => $data['last_name'] ?? null, 'mobile' => Customer::storableMobile($data['mobile']),
-            'address' => $data['address'] ?? null, 'notes' => $data['notes'] ?? null,
-            'pan' => filled($data['pan'] ?? null) ? strtoupper(trim($data['pan'])) : null,
-            'id_number' => filled($data['id_number'] ?? null) ? $data['id_number'] : $customer->id_number,
-        ];
-        $state = $data['state_code'] ?? null;
-        $label = ['first_name' => 'name', 'last_name' => 'name', 'mobile' => 'mobile', 'address' => 'address', 'notes' => 'notes', 'pan' => 'PAN', 'id_number' => 'ID number'];
-        $changed = [];
-        foreach ($new as $field => $value) {
-            // a number saved before canonicalising ('+91 98123 00099') is the same number as its canonical spelling: not a change
-            $current = $field === 'mobile' ? Customer::storableMobile($customer->mobile) : (string) $customer->{$field};
-            if ($current !== (string) $value) { $changed[$label[$field]] = true; }
-        }
-        if ((string) $customer->state_code !== (string) $state) { $changed['state'] = true; }
-        $changed = array_keys($changed);
+        $data = $request->validate(CustomerWrites::rules(), [], CustomerWrites::attributes());
+        $changed = app(CustomerWrites::class)->update($customer, $data, auth()->id(), request()->ip());
         if (! $changed) {
             return redirect()->route('dhiran.borrowers.show', $customer)->with('success', 'Nothing was changed.');
-        }
-
-        $before = ['name' => $customer->name, 'mobile' => $customer->mobile, 'address' => $customer->address];
-        try {
-            DB::transaction(function () use ($customer, $new, $state, $changed, $before) {
-                $customer->fill($new)->save();
-                $customer->forceFill(['state_code' => $state])->save(); // not mass-assignable, as on create
-                \App\Models\AuditLog::create([
-                    'shop_id' => $customer->shop_id, 'user_id' => auth()->id(), 'action' => 'customer_updated', 'model_type' => 'Customer', 'model_id' => $customer->id,
-                    'description' => 'Edited customer ' . $customer->name . ': ' . implode(', ', $changed) . ' changed',
-                    'before' => $before, 'after' => ['name' => $customer->name, 'mobile' => $customer->mobile, 'address' => $customer->address],
-                    'ip' => request()->ip(),
-                ]);
-            });
-        } catch (\Illuminate\Database\QueryException $e) { // two people saving the same number at once: the unique index decides
-            if (($e->errorInfo[0] ?? null) === '23505') { throw $taken(); }
-            throw $e;
         }
 
         return redirect()->route('dhiran.borrowers.show', $customer)->with('success', 'Customer updated.');
     }
 
+    /**
+     * Create a borrower inline from the Dhiran New Loan page. Strictly scoped to
+     * the current Dhiran shop: shop_id is NEVER taken from the request — it is set
+     * by the Customer model's BelongsToShop hook from the tenant context (and we
+     * pass the authenticated shop_id explicitly as belt-and-suspenders). A mobile
+     * already used in THIS shop returns that existing customer instead of creating
+     * a duplicate (the (shop_id, mobile) unique index also enforces this at the DB).
+     */
     public function storeCustomer(Request $request)
     {
         $shopId   = auth()->user()->shop_id;
         $settings = DhiranSettings::getForShop($shopId);
         abort_unless($settings->is_enabled, 403, 'Pledge Loans is not enabled.');
 
-        $data = $request->validate(self::customerRules() + [
+        $data = $request->validate(CustomerWrites::rules() + [
             'customer_photo' => ['nullable', 'file', 'max:5120'], // optional photo, saved right after the borrower (same encoder as the profile)
-        ], ['customer_photo.max' => 'Choose an image no larger than 5 MB.'], ['id_number' => 'Aadhaar card']);
+        ], ['customer_photo.max' => 'Choose an image no larger than 5 MB.'], CustomerWrites::attributes());
 
         // Dedupe within THIS shop (BelongsToShop scope keeps the lookup tenant-local).
         // resolveByMobile, not an exact match: a borrower added before mobiles
         // were canonicalised is stored as typed, and an exact lookup would miss
         // them and hand this shop a second loan account for the same person.
-        $existing = Customer::resolveByMobile($data['mobile']);
+        $existing = app(CustomerWrites::class)->existing($data['mobile']);
         // The Add customer page (a plain form) lands on the customer's page; the New Loan dialog gets JSON.
         if ($existing && ! $request->expectsJson()) {
             \App\Services\Dhiran\FormDrafts::forget($request->user(), 'new-borrower');
@@ -281,22 +230,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             ]);
         }
 
-        // shop_id and customer_code are set by the Customer model hooks (tenant
-        // context + per-shop counter); state_code is not mass-assignable, so set it
-        // via forceFill after create. We never read shop_id from the request.
-        $customer = Customer::create([
-            'first_name' => $data['first_name'],
-            'last_name'  => $data['last_name'] ?? null,
-            'mobile'     => $data['mobile'],
-            'address'    => $data['address'] ?? null,
-            'pan'        => isset($data['pan']) ? strtoupper(trim($data['pan'])) : null,
-            'id_number'  => $data['id_number'] ?? null,
-            'notes'      => $data['notes'] ?? null,
-        ]);
-
-        if (! empty($data['state_code'])) {
-            $customer->forceFill(['state_code' => $data['state_code']])->save();
-        }
+        $customer = app(CustomerWrites::class)->create($data);
 
         // The borrower is saved either way; a photo that cannot be stored is reported, never lost silently.
         $photoError = null;

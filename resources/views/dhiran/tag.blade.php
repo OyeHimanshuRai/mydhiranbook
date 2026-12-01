@@ -14,10 +14,10 @@
     </style>
 </head>
 <body>
-    <div class="tag-bar">
+    @unless($mobile ?? false)<div class="tag-bar">
         <a href="{{ request()->fullUrlWithQuery(['w' => $w === 58 ? 80 : 58]) }}">{{ $w === 58 ? 'Use 80 mm' : 'Use 58 mm' }}</a>
         <button type="button" class="tag-btn" onclick="window.print()">Print tag</button>
-    </div>
+    </div>@endunless
     @include('dhiran._tag-slip', ['loan' => $loan, 'shop' => $shop])
 </body>
 </html>

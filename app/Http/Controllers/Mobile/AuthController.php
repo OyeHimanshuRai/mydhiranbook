@@ -69,6 +69,7 @@ class AuthController
     public function logout(Request $r)
     {
         $token = $r->user()->currentAccessToken();
+        if ($sid = $r->attributes->get('mobile_session')?->id) { \Illuminate\Support\Facades\Cache::forget('report_unlock:' . $sid); } // a report unlock never outlives the sign-in
         $r->attributes->get('mobile_session')?->forceFill(['ended_at' => now(), 'ended_reason' => 'logout', 'push_token' => null])->save();
         $token?->delete();
         return MobileApi::ok(['signed_out' => true]);
