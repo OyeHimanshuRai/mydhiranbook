@@ -30,10 +30,11 @@
 .hl-laptop[data-ready] .hl-laptop-fallback { opacity: 0; }
 .hl-laptop[data-ready] .hl-laptop-canvas { visibility: visible; }
 /* While the 3D laptop is loading (a few seconds on a phone) its photo is an OPEN laptop, which then jumped to the closed 3D one.
-   Hold the photo back until the 3D scene is ready or has failed (state=fallback). Safety net: if the script never answers, show the photo after 15 s.
+   Hold the photo back until the 3D scene is ready or has failed (state=fallback). Safety net: if the script never starts (it sets state=loading), show the photo after 15 s.
    Reduced-motion visitors never load the 3D scene, so they keep the photo at once. */
 @media (prefers-reduced-motion: no-preference) {
-    .hl-laptop:not([data-ready]):not([data-laptop-state="fallback"]) .hl-laptop-fallback { opacity: 0; animation: hl-fallback-safety 0s 15s forwards; }
+    .hl-laptop:not([data-ready]):not([data-laptop-state="fallback"]) .hl-laptop-fallback { opacity: 0; }
+    .hl-laptop:not([data-ready]):not([data-laptop-state]) .hl-laptop-fallback { animation: hl-fallback-safety 0s 15s forwards; }
 }
 @keyframes hl-fallback-safety { to { opacity: 1; } }
 /* One scroll scene; a no-script or reduced-motion visit keeps the open device in normal flow. */

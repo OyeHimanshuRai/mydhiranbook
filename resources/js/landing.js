@@ -29,6 +29,8 @@ function setupLaptop() {
     });
     const load = async () => {
         loading = true;
+        device.dataset.laptopState = 'loading'; // tells the CSS the script is alive, so the photo stays hidden however long the model takes
+        hero.setAttribute('data-animated', ''); // the scroll-scene layout from the start, so the page does not jump when the model is ready (fallback() undoes it)
         try {
             const { createLaptop } = await import('./landing-laptop.js');
             paint = await createLaptop(device);
