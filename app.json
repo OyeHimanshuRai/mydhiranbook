@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "MyDhiranBook",
+    "slug": "mydhiranbook",
+    "version": "0.1.0",
+    "scheme": "mydhiranbook",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "runtimeVersion": { "policy": "appVersion" },
+    "ios": { "supportsTablet": false, "bundleIdentifier": "shop.mydhiranbook.app" },
+    "android": { "package": "shop.mydhiranbook.app", "allowBackup": false },
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": ["expo-router", "expo-secure-store"],
+    "experiments": { "typedRoutes": false }
+  }
+}
