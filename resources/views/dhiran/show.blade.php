@@ -520,11 +520,11 @@
             <x-dhiran.pay-method id="rn-method" label="Paid by" autofocus />
         @endif
         <div x-data="{
-            rate: {{ (float) $loan->interest_rate_monthly }}, amount: '', state: 'loading', request: null,
+            rate: {{ (float) $loan->interest_rate_monthly }}, tenure: {{ (int) $loan->tenure_months }}, amount: '', state: 'loading', request: null,
             init() {
                 this.request = window.createServerPreview({
                     url: '{{ route('dhiran.renew-preview', $loan) }}',
-                    payload: () => ({ interest_rate_monthly: this.rate }),
+                    payload: () => ({ interest_rate_monthly: this.rate, tenure_months: this.tenure }),
                     onResult: result => { this.amount = result.formatted; },
                     onState: state => { this.state = state; }
                 });
@@ -537,7 +537,7 @@
             @endif
             <div>
                 <label for="rn-tenure">New Tenure (Months)</label>
-                <input id="rn-tenure" type="number" inputmode="numeric" name="tenure_months" min="1" @if($renewDue <= 0) autofocus @endif value="{{ $loan->tenure_months }}" class="dh-form-control dd-input">
+                <input id="rn-tenure" type="number" inputmode="numeric" name="tenure_months" min="1" x-model.number="tenure" @input="request.schedule()" @if($renewDue <= 0) autofocus @endif value="{{ $loan->tenure_months }}" class="dh-form-control dd-input">
             </div>
             <div>
                 <label for="rn-rate">New Interest Rate (%/month)</label>

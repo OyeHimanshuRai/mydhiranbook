@@ -66,6 +66,11 @@ class ShopManagementController
             return $owner;
         });
         \App\Support\LoginCap::clear('shop',$owner->email,$owner->mobile_number);
+        // The owner is told by email (never with the password): a reset nobody expected must not go unnoticed.
+        if ($owner->email) {
+            try { Mail::to($owner->email)->send(new \App\Mail\OwnerPasswordResetMail((string) Shop::whereKey($owner->shop_id)->value('name'),now()->format('d M Y, h:i A'))); }
+            catch (\Throwable $e) { Log::warning('Owner password reset email not sent',['shop_id'=>$owner->shop_id,'error'=>get_class($e)]); }
+        }
         return redirect('/admin/shops/'.$owner->shop_id)->with('success','Owner password reset. Share the new password securely with the owner. They must sign in again.');
     }
 

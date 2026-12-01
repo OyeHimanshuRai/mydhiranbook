@@ -6,7 +6,7 @@ use App\Models\{Shop, User};
 use App\Models\Platform\PlatformAuditLog;
 use App\Services\PlatformAuditService;
 use App\Support\LoginCap;
-use Illuminate\Support\Facades\{Auth, DB, Hash, Password, RateLimiter};
+use Illuminate\Support\Facades\{Auth, DB, Hash, Mail, Password, RateLimiter};
 
 class OwnerPasswordResetTest extends AdminTestCase
 {
@@ -72,6 +72,29 @@ class OwnerPasswordResetTest extends AdminTestCase
         $this->assertAuthenticatedAs($owner, 'web');
         Auth::guard('web')->logout(); $this->flushSession();
         $this->post('/login', ['email' => $owner->mobile_number, 'password' => 'Replacement-pass-12345'])->assertRedirect('/');
+    }
+
+    // Review 2026-12-01: a reset nobody expected must reach the owner; the email never carries the password.
+    public function test_owner_is_told_by_email_and_the_email_never_holds_the_password(): void
+    {
+        [$shop, $owner] = $this->accounts();
+        Mail::fake();
+        $this->signIn($this->admin());
+        $this->post('/admin/shops/'.$shop->id.'/owner-password', $this->input())->assertRedirect('/admin/shops/'.$shop->id)->assertSessionHas('success');
+        Mail::assertSent(\App\Mail\OwnerPasswordResetMail::class, function ($mail) use ($owner) {
+            $html = $mail->render();
+            return $mail->hasTo($owner->email) && str_contains($html, 'Owner reset shop') && !str_contains($html, 'Replacement-pass-12345');
+        });
+        Mail::assertSentCount(1);
+    }
+
+    public function test_a_mail_failure_does_not_undo_the_reset(): void
+    {
+        [$shop, $owner] = $this->accounts();
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('smtp down'));
+        $this->signIn($this->admin());
+        $this->post('/admin/shops/'.$shop->id.'/owner-password', $this->input())->assertRedirect('/admin/shops/'.$shop->id)->assertSessionHas('success');
+        $this->assertTrue(Hash::check('Replacement-pass-12345', $owner->fresh()->password));
     }
 
     public function test_validation_never_changes_a_password_or_flashes_secrets(): void

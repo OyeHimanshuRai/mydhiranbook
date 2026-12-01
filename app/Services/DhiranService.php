@@ -1453,6 +1453,22 @@ class DhiranService
         return round((float) $loan->outstanding_interest + (float) $loan->outstanding_penalty + $shortfall, 2);
     }
 
+    /**
+     * A loan paid in advance stays paid in advance: the renewed loan takes the same number of first months now (the old loan's unspent
+     * advance stays with the shop), only while the shop still allows it. Never more months than the old loan took, the new tenure, or the
+     * 1..3 limit createLoan enforces; no advance at all when it would be nothing or the whole principal. The renew preview calls this
+     * too, so the screen and the saved loan cannot disagree.
+     * @return array{0:int,1:float} [months, amount]
+     */
+    public function renewalAdvance(DhiranLoan $loan, float $newRate, int $newTenure, float $principal, ?Carbon $loanDate = null): array
+    {
+        $loanDate ??= today();
+        $keepMonths = ((int) $loan->advance_interest_months > 0 && DhiranSettings::getForShop($loan->shop_id)->advance_interest_enabled)
+            ? min((int) $loan->advance_interest_months, $newTenure, 3) : 0;
+        $advance = $keepMonths ? round($this->coverInterest($newRate, $loanDate->copy(), $loanDate->copy()->addMonthsNoOverflow($keepMonths), $principal), 2) : 0.0;
+        return ($advance <= 0 || $advance >= $principal) ? [0, 0.0] : [$keepMonths, $advance];
+    }
+
     public function renewLoan(DhiranLoan $loan, ?int $newTenure = null, ?float $newRate = null, string $method = 'cash'): DhiranLoan
     {
         $this->assertActive($loan);
@@ -1647,15 +1663,7 @@ class DhiranService
             $newLoanDate    = today();
             $newMaturity    = $newLoanDate->copy()->addMonthsNoOverflow($newTenureVal);
 
-            // A loan paid in advance stays paid in advance: the new loan takes the same number of first months now
-            // (the old loan's unspent advance stays with the shop). Only while the shop still allows it.
-            // Never more months than the old loan took, the new tenure, or the 1..3 limit createLoan enforces.
-            $keepMonths = ((int) $loan->advance_interest_months > 0 && DhiranSettings::getForShop($loan->shop_id)->advance_interest_enabled)
-                ? min((int) $loan->advance_interest_months, $newTenureVal, 3) : 0;
-            $newAdvance = $keepMonths ? round($this->coverInterest($newRateVal, $newLoanDate->copy(), $newLoanDate->copy()->addMonthsNoOverflow($keepMonths), $oldPrincipal), 2) : 0.0;
-            if ($newAdvance <= 0 || $newAdvance >= $oldPrincipal) {
-                [$keepMonths, $newAdvance] = [0, 0.0];
-            }
+            [$keepMonths, $newAdvance] = $this->renewalAdvance($loan, $newRateVal, $newTenureVal, $oldPrincipal, $newLoanDate);
 
             $newLoan = DhiranLoan::create([
                 'shop_id'                  => $loan->shop_id,

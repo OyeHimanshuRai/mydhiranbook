@@ -38,11 +38,10 @@ class DhiranPreviewController extends Controller
     public function renew(Request $request, DhiranLoan $loan, DhiranService $service)
     {
         abort_unless((int) $loan->shop_id === (int) $request->user()->shop_id, 404);
-        $input = $request->validate(['interest_rate_monthly' => 'nullable|numeric|min:0|max:10']);
-        $settings = DhiranSettings::getForShop($loan->shop_id);
-        $months = $loan->status === 'active' && $settings->advance_interest_enabled ? min((int) $loan->advance_interest_months, 3) : 0;
-        $amount = round($service->coverInterest((float) ($input['interest_rate_monthly'] ?? $loan->interest_rate_monthly),
-            today(), today()->addMonthsNoOverflow($months), (float) $loan->outstanding_principal), 2);
+        $input = $request->validate(['interest_rate_monthly' => 'nullable|numeric|min:0|max:10', 'tenure_months' => 'nullable|integer|min:1|max:60']);
+        // The same helper the real renewal uses, with the same defaults (the old loan's rate and tenure), so the figure shown is the figure charged.
+        [, $amount] = $service->renewalAdvance($loan, (float) ($input['interest_rate_monthly'] ?? $loan->interest_rate_monthly),
+            (int) ($input['tenure_months'] ?? $loan->tenure_months), (float) $loan->outstanding_principal);
 
         return response()->json(['amount' => $amount, 'formatted' => IndianNumber::rupee($amount, 2)])
             ->header('Cache-Control', 'no-store');

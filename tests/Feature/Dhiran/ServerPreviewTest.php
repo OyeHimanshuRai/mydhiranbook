@@ -142,6 +142,24 @@ class ServerPreviewTest extends TestCase
         $this->assertEquals(6500, (float) $loan->items->values()[1]->rate_per_gram_at_pledge);
     }
 
+    // Review 2026-12-01: the preview ignored the new tenure, so "collect 3 months" was shown when a 1-month renewal charged 1 month.
+    public function test_renewal_preview_follows_the_new_tenure_like_the_real_renewal(): void
+    {
+        $this->as(fn ($t) => $t->post(self::HOST . '/dhiran', $this->input()))->assertSessionHasNoErrors();
+        $loan = DhiranLoan::withoutGlobalScopes()->firstOrFail();
+        DhiranLoan::withoutGlobalScopes()->whereKey($loan->id)->update(['status' => 'active', 'advance_interest_months' => 3]);
+        $url = self::HOST . "/dhiran/loans/{$loan->id}/renew-preview";
+        $long = $this->as(fn ($t) => $t->postJson($url, ['interest_rate_monthly' => 3, 'tenure_months' => 6]))->assertOk()->json('amount');
+        $short = $this->as(fn ($t) => $t->postJson($url, ['interest_rate_monthly' => 3, 'tenure_months' => 1]))->assertOk()->json('amount');
+        $this->assertGreaterThan($short, $long, 'a 1-month tenure takes one month of advance, not three');
+        $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$loan->id}/renew", [
+            'interest_rate_monthly' => 3, 'tenure_months' => 1, 'idempotency_key' => 'preview-renew-0002',
+        ]))->assertSessionHasNoErrors();
+        $new = DhiranLoan::withoutGlobalScopes()->orderByDesc('id')->firstOrFail();
+        $this->assertEquals($short, (float) $new->interest_prepaid, 'the figure shown is the figure charged');
+        $this->as(fn ($t) => $t->postJson($url, ['interest_rate_monthly' => 3, 'tenure_months' => 0]))->assertUnprocessable();
+    }
+
     public function test_renewal_preview_matches_renewed_advance_and_cannot_read_another_shop(): void
     {
         $this->as(fn ($t) => $t->post(self::HOST . '/dhiran', $this->input()))->assertSessionHasNoErrors();
