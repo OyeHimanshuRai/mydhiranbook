@@ -640,7 +640,7 @@
                         </div>
                         <div class="fm-field fm-w-xs">
                             <label class="fm-label" for="nb-state_code">State code</label>
-                            <input type="text" id="nb-state_code" class="fm-control" autocomplete="off" x-model="nb.state_code">
+                            <input type="text" id="nb-state_code" class="fm-control" maxlength="5" autocomplete="off" x-model="nb.state_code">
                         </div>
                         <div class="fm-field fm-span">
                             <label class="fm-label" for="nb-address">Address</label>
