@@ -6,10 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { ActionsCard, ActivityCard, BalanceCard, CustomerCard, EvidenceCard, InstallmentCard, ItemsCard, PaymentsCard, TermsCard } from '../../src/loanDetail';
+import { LoanExtras } from '../../src/loanExtras';
 import { PaymentSheet } from '../../src/payments/PaymentSheet';
-import { PaymentKind } from '../../src/payments/types';
+import { ConfirmActionSheet } from '../../src/actions/ConfirmActionSheet';
+import { ReleaseSheet } from '../../src/actions/ReleaseSheet';
+import { RenewSheet } from '../../src/actions/RenewSheet';
+import { isPaymentKind } from '../../src/payments/types';
 import { color, font, radius, space, toneFor, touch } from '../../src/theme';
-import { LoanDetail } from '../../src/types/loan';
+import { isConfirmAction, LoanDetail } from '../../src/types/loan';
 
 export default function LoanDetailScreen() {
   const { id: raw } = useLocalSearchParams<{ id: string }>();
@@ -18,7 +22,7 @@ export default function LoanDetailScreen() {
   const insets = useSafeAreaInsets();
   const { signOut } = useAuth();
   const [pulling, setPulling] = useState(false);
-  const [payKind, setPayKind] = useState<PaymentKind | null>(null);
+  const [sheet, setSheet] = useState<string | null>(null); // the action key whose sheet is open
 
   const q = useQuery({
     queryKey: ['loan', id],
@@ -62,8 +66,9 @@ export default function LoanDetailScreen() {
         {d.installment ? <InstallmentCard inst={d.installment} /> : null}
         <PaymentsCard payments={d.payments} />
         <EvidenceCard evidence={d.evidence} />
+        <LoanExtras detail={d} />
         {d.activity ? <ActivityCard activity={d.activity} /> : null}
-        <ActionsCard actions={d.actions} onAction={setPayKind} />
+        <ActionsCard actions={d.actions} onAction={setSheet} />
       </>
     );
   }
@@ -81,7 +86,13 @@ export default function LoanDetailScreen() {
       >
         {body}
       </ScrollView>
-      {payKind && id && d ? <PaymentSheet kind={payKind} loanId={id} detail={d} onClose={() => setPayKind(null)} /> : null}
+      {sheet && id && d ? (
+        isPaymentKind(sheet) ? <PaymentSheet kind={sheet} loanId={id} detail={d} onClose={() => setSheet(null)} />
+        : sheet === 'release_item' ? <ReleaseSheet loanId={id} detail={d} onClose={() => setSheet(null)} />
+        : sheet === 'renew' ? <RenewSheet loanId={id} detail={d} onClose={() => setSheet(null)} onOpenLoan={(newId) => { setSheet(null); router.replace(`/loan/${newId}`); }} />
+        : isConfirmAction(sheet) ? <ConfirmActionSheet kind={sheet} loanId={id} detail={d} onClose={() => setSheet(null)} />
+        : null
+      ) : null}
     </View>
   );
 }

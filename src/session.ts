@@ -7,9 +7,13 @@ const get = async (k: string) => (web ? globalThis.localStorage?.getItem(k) ?? n
 const set = async (k: string, v: string) => { if (web) globalThis.localStorage?.setItem(k, v); else await SecureStore.setItemAsync(k, v); };
 const del = async (k: string) => { if (web) globalThis.localStorage?.removeItem(k); else await SecureStore.deleteItemAsync(k); };
 
+/** Small per-device settings (the app-lock switch) in the same secure store. */
+export const getPref = get;
+export const setPref = set;
+
 export const getToken = () => get('mdb_token');
 export const saveToken = (t: string) => set('mdb_token', t);
-export const clearToken = () => del('mdb_token');
+export const clearToken = async () => { await del('mdb_token'); await del('mdb_profile'); };
 
 /** A random id for this install; the server ties the sign-in and its device token to it. */
 export async function getDeviceId(): Promise<string> {

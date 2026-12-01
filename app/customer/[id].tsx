@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ReactNode, useEffect, useState } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { Avatar } from '../../src/CustomerCard';
+import { useCustomerPhoto } from '../../src/customers/photo';
 import { LoanCard } from '../../src/LoanCard';
 import { color, font, radius, space, toneFor, touch } from '../../src/theme';
 import type { CustomerDetailResponse } from '../../src/types/customer';
@@ -23,7 +24,7 @@ export default function CustomerScreen() {
   const { profile } = useAuth();
   return (
     <View style={s.page}>
-      <TopBar />
+      <TopBar editId={!gate && profile?.access === 'ok' && id && /^\d+$/.test(id) && profile.permissions.includes('dhiran.create') ? id : undefined} />
       {gate ? <View style={s.pad}><GateCard gate={gate} /></View>
         : profile?.access === 'ok' && id && /^\d+$/.test(id) ? <Detail id={id} />
         : <Message text="This customer is no longer available." />}
@@ -31,7 +32,7 @@ export default function CustomerScreen() {
   );
 }
 
-function TopBar({ title }: { title?: string }) {
+function TopBar({ title, editId }: { title?: string; editId?: string }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/customers'));
@@ -41,6 +42,11 @@ function TopBar({ title }: { title?: string }) {
         <Text style={s.backText}>{'‹ Back'}</Text>
       </Pressable>
       <Text style={s.headerTitle} numberOfLines={1} accessibilityRole="header">{title ?? 'Customer'}</Text>
+      {editId ? (
+        <Pressable onPress={() => router.push(`/customer/edit/${editId}`)} style={s.backBtn} accessibilityRole="button" accessibilityLabel="Edit customer" hitSlop={8}>
+          <Text style={s.backText}>Edit</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -93,7 +99,7 @@ function Detail({ id }: { id: string }) {
 
         <Card title="Profile">
           <View style={s.who}>
-            <Avatar name={customer.name} size={56} />
+            <ProfilePhoto id={customer.id} name={customer.name} hasPhoto={customer.has_photo} stamp={q.dataUpdatedAt} />
             <View style={{ flex: 1 }}>
               <Text style={s.name}>{customer.name}</Text>
               {customer.customer_code ? <Text style={s.soft}>{customer.customer_code}</Text> : null}
@@ -146,6 +152,12 @@ function Detail({ id }: { id: string }) {
       </ScrollView>
     </>
   );
+}
+
+/** The private photo (fetched with the signed-in token, shown from memory); initials until it arrives or when there is none. */
+function ProfilePhoto({ id, name, hasPhoto, stamp }: { id: number; name: string; hasPhoto: boolean; stamp: number }) {
+  const { uri } = useCustomerPhoto(id, hasPhoto, stamp);
+  return uri ? <Image source={{ uri }} style={s.photo} accessibilityLabel={`Photo of ${name}`} /> : <Avatar name={name} size={56} />;
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -222,6 +234,7 @@ const s = StyleSheet.create({
   scroll: { padding: space.md, gap: space.md },
   card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.md },
   cardTitle: { color: color.cloth, fontSize: font.small, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  photo: { width: 56, height: 56, borderRadius: 28 },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   name: { color: color.ink, fontSize: font.title, fontWeight: '700' },
   soft: { color: color.soft, fontSize: font.small },

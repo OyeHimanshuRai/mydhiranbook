@@ -25,7 +25,8 @@ export default function Customers() {
 }
 
 function CustomersList() {
-  const { signOut } = useAuth();
+  const { signOut, profile } = useAuth();
+  const canAdd = !!profile?.permissions.includes('dhiran.create');
   const router = useRouter();
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
@@ -93,19 +94,26 @@ function CustomersList() {
   return (
     <View style={s.page}>
       <ScreenHeader title="Customers" sub={total === null ? undefined : `${total} ${total === 1 ? 'customer' : 'customers'}`}>
-        <TextInput
-          style={s.search}
-          value={input}
-          onChangeText={setInput}
-          maxLength={100}
-          placeholder="Search name, mobile or code"
-          placeholderTextColor="#a8a29e"
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          clearButtonMode="while-editing"
-          accessibilityLabel="Search customers by name, mobile or code"
-        />
+        <View style={s.searchRow}>
+          <TextInput
+            style={s.search}
+            value={input}
+            onChangeText={setInput}
+            maxLength={100}
+            placeholder="Search name, mobile or code"
+            placeholderTextColor="#a8a29e"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+            accessibilityLabel="Search customers by name, mobile or code"
+          />
+          {canAdd ? (
+            <Pressable style={s.addBtn} onPress={() => router.push('/customer/new')} accessibilityRole="button" accessibilityLabel="Add customer">
+              <Text style={s.addText}>+ Add</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </ScreenHeader>
       {q.isError && q.data ? (
         <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
@@ -147,7 +155,10 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
-  search: { marginTop: space.md, backgroundColor: color.card, borderRadius: radius.md, paddingHorizontal: space.md, minHeight: touch, fontSize: font.body, color: color.ink },
+  searchRow: { marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  addBtn: { minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: color.card, justifyContent: 'center' },
+  addText: { color: color.cloth, fontSize: font.body, fontWeight: '700' },
+  search: { flex: 1, backgroundColor: color.card, borderRadius: radius.md, paddingHorizontal: space.md, minHeight: touch, fontSize: font.body, color: color.ink },
   list: { padding: space.md, paddingTop: space.md, gap: space.md },
   dim: { opacity: 0.6 },
   empty: { color: color.soft, fontSize: font.body, textAlign: 'center', paddingVertical: space.xl },

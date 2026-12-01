@@ -47,7 +47,8 @@ export default function Loans() {
 }
 
 function LoansList() {
-  const { signOut } = useAuth();
+  const { signOut, profile } = useAuth();
+  const canCreate = !!profile?.permissions.includes('dhiran.create');
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -134,6 +135,11 @@ function LoansList() {
   return (
     <View style={s.page}>
       <ScreenHeader title="Loans" sub={total === null ? undefined : `${total} ${total === 1 ? 'loan' : 'loans'}`}>
+        {canCreate ? (
+          <Pressable style={s.newLoan} onPress={() => router.push('/loan/new')} accessibilityRole="button" accessibilityLabel="New loan">
+            <Text style={s.newLoanText}>+ New loan</Text>
+          </Pressable>
+        ) : null}
         <TextInput
           style={s.search}
           value={input}
@@ -220,6 +226,8 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
+  newLoan: { marginTop: space.sm, alignSelf: 'flex-start', minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: color.card, justifyContent: 'center' },
+  newLoanText: { color: color.cloth, fontSize: font.body, fontWeight: '700' },
   search: { marginTop: space.md, backgroundColor: color.card, borderRadius: radius.md, paddingHorizontal: space.md, minHeight: touch, fontSize: font.body, color: color.ink },
   chipScroll: { flexGrow: 0, flexShrink: 0, height: touch + space.md }, // fixed height: a horizontal ScrollView beside a list otherwise gets squeezed and clips its chips on Android
   chips: { paddingHorizontal: space.md, alignItems: 'center', gap: space.sm },

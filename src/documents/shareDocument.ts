@@ -1,0 +1,37 @@
+import { File } from 'expo-file-system';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import { apiText } from '../api';
+
+export type DocRow = { key: string; label: string; payment_id?: number; available: boolean; reason?: string };
+
+const A4 = { width: 595, height: 842 }; // points
+const TAG_MM = 58; // the web's default bill roll; the tag is one narrow slip
+const TAG = { width: Math.round((TAG_MM / 25.4) * 72), height: 420 };
+const NO_SHARING = 'Sharing is not available on this device.';
+
+export const rowId = (d: DocRow) => `${d.key}:${d.payment_id ?? ''}`;
+
+const pathFor = (loanId: number, d: DocRow) =>
+  `/loans/${loanId}/documents/${d.key}${d.key === 'payment_receipt' ? `/${d.payment_id}` : d.key === 'item_tag' ? `?w=${TAG_MM}` : ''}`;
+
+/**
+ * Fetch the server's printable page (self-contained HTML: inline styles, no scripts), turn it into a PDF on the phone and open the share sheet.
+ * Rupee sign and Devanagari come from the device fonts; nothing is loaded from the network while printing. The temp PDF is deleted afterwards.
+ * Throws ApiError (offline, 401, 404, business_rule...) from the fetch; any other failure becomes a plain sentence.
+ */
+export async function shareDocument(loanId: number, d: DocRow, title: string): Promise<void> {
+  const html = await apiText(pathFor(loanId, d)); // ApiError passes through untouched
+  let uri: string | null = null;
+  try {
+    if (!(await Sharing.isAvailableAsync())) throw new Error(NO_SHARING);
+    uri = (await Print.printToFileAsync({ html, ...(d.key === 'item_tag' ? TAG : A4) })).uri;
+    await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: title });
+  } catch (e) {
+    throw e instanceof Error && e.message === NO_SHARING ? e : new Error('Could not create the PDF. Try again.');
+  } finally {
+    if (uri) {
+      try { new File(uri).delete(); } catch { /* a temp file the system cleans up anyway */ }
+    }
+  }
+}

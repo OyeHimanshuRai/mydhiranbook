@@ -32,6 +32,44 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   return json.data;
 }
 
+/** Multipart upload (photos, files). Same envelope and errors as api(); never set Content-Type yourself (fetch adds the multipart boundary). */
+export async function apiForm<T>(path: string, form: FormData, init: { method?: string } = {}): Promise<T> {
+  const token = await getToken();
+  let res: Response;
+  try {
+    res = await fetch(`${API}/api/mobile/v1${path}`, {
+      method: init.method ?? 'POST',
+      headers: { Accept: 'application/json', 'X-App-Version': APP_VERSION, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: form,
+    });
+  } catch {
+    throw new ApiError('offline', 'No connection. Check your internet and try again.', 0);
+  }
+  const json = (await res.json().catch(() => null)) as Envelope<T> | null;
+  if (!res.ok || !json) {
+    const e = json?.errors?.[0];
+    throw new ApiError(e?.code ?? 'request_failed', e?.message ?? 'Something went wrong. Try again.', res.status, e?.field);
+  }
+  return json.data;
+}
+
+/** A text body (printable HTML documents) with the same auth. Failures still arrive as the JSON error envelope. */
+export async function apiText(path: string): Promise<string> {
+  const token = await getToken();
+  let res: Response;
+  try {
+    res = await fetch(`${API}/api/mobile/v1${path}`, { headers: { Accept: 'text/html', 'X-App-Version': APP_VERSION, ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  } catch {
+    throw new ApiError('offline', 'No connection. Check your internet and try again.', 0);
+  }
+  if (!res.ok) {
+    const json = (await res.json().catch(() => null)) as Envelope<unknown> | null;
+    const e = json?.errors?.[0];
+    throw new ApiError(e?.code ?? 'request_failed', e?.message ?? 'Something went wrong. Try again.', res.status, e?.field);
+  }
+  return res.text();
+}
+
 export async function loginRequest(identity: string, password: string) {
   return api<LoginResult>('/auth/login', {
     method: 'POST',

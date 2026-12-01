@@ -1,9 +1,9 @@
 import { ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatDate } from './LoanCard';
-import { isPaymentKind, PaymentKind } from './payments/types';
+import { isPaymentKind } from './payments/types';
 import { color, font, radius, space, touch } from './theme';
-import { ACTION_LABELS, LoanDetail, LoanItem, LoanPayment } from './types/loan';
+import { ACTION_LABELS, isConfirmAction, isDestructiveAction, LoanDetail, LoanItem, LoanPayment } from './types/loan';
 
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -173,8 +173,8 @@ export function ActivityCard({ activity }: { activity: NonNullable<LoanDetail['a
   );
 }
 
-/** Renders only what the server lists in `actions` (the app never decides availability). Payment keys are live, the rest are disabled. */
-export function ActionsCard({ actions, onAction }: { actions: string[]; onAction: (kind: PaymentKind) => void }) {
+/** Renders only what the server lists in `actions` (the app never decides availability). Every known key is live (it opens a sheet); an unknown key stays disabled. */
+export function ActionsCard({ actions, onAction }: { actions: string[]; onAction: (key: string) => void }) {
   if (actions.length === 0) return null;
   let soon = false;
   return (
@@ -182,8 +182,8 @@ export function ActionsCard({ actions, onAction }: { actions: string[]; onAction
       <View style={s.actions}>
         {actions.map((a) => {
           const label = ACTION_LABELS[a] ?? a.replace(/_/g, ' ');
-          if (isPaymentKind(a)) {
-            const close = a === 'pre_close';
+          if (isPaymentKind(a) || a === 'release_item' || a === 'renew' || isConfirmAction(a)) {
+            const close = isDestructiveAction(a);
             return (
               <Pressable
                 key={a}

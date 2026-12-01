@@ -11,7 +11,13 @@
     "ios": { "supportsTablet": false, "bundleIdentifier": "shop.mydhiranbook.app" },
     "android": { "package": "shop.mydhiranbook.app", "allowBackup": false },
     "web": { "bundler": "metro", "output": "single" },
-    "plugins": ["expo-router", "expo-secure-store"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      ["expo-image-picker", { "cameraPermission": "MyDhiranBook uses the camera to photograph pledged items and ID proof.", "photosPermission": "MyDhiranBook reads photos you choose as item or ID evidence." }],
+      ["expo-local-authentication", { "faceIDPermission": "Unlock MyDhiranBook with Face ID." }],
+      "expo-notifications"
+    ],
     "experiments": { "typedRoutes": false }
   }
 }
