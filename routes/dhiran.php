@@ -26,6 +26,9 @@ use Illuminate\Support\Facades\Route;
             Route::get('/palette', \App\Http\Controllers\DhiranPaletteController::class)->middleware(['can:dhiran.view', 'throttle:60,1,palette'])->name('palette');
             // Save a customer's details without a loan (declared before /borrowers/{customer}).
             Route::get('/borrowers/create', [\App\Http\Controllers\DhiranController::class, 'createCustomer'])->middleware('can:dhiran.create')->name('borrowers.create');
+            // Correct a customer's details (shop-scoped binding; audited in the controller).
+            Route::get('/borrowers/{customer}/edit', [\App\Http\Controllers\DhiranController::class, 'editCustomer'])->middleware('can:dhiran.create')->name('borrowers.edit');
+            Route::put('/borrowers/{customer}', [\App\Http\Controllers\DhiranController::class, 'updateCustomer'])->middleware(['can:dhiran.create', 'throttle:30,1,customer-update'])->name('borrowers.update');
 
             // Private evidence attachments (item photos, ID proof, loan documents).
             Route::post('/attachments', [\App\Http\Controllers\DhiranController::class, 'storeAttachment'])->middleware('can:dhiran.create')->name('attachments.store');

@@ -19,6 +19,7 @@
                 <x-icon name="plus" size="16" class="mr-1" />
                 New Loan
             </a>
+            @can('dhiran.create')<x-dhiran.btn-collapse icon="pencil" label="Edit" :href="route('dhiran.borrowers.edit', $customer)" />@endcan
             <x-dhiran.btn-collapse icon="arrow-left" label="Back to Customers" :href="route('dhiran.borrowers.index')" />
         </div>
     </x-dhiran.page-header>

@@ -164,13 +164,10 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
      * already used in THIS shop returns that existing customer instead of creating
      * a duplicate (the (shop_id, mobile) unique index also enforces this at the DB).
      */
-    public function storeCustomer(Request $request)
+    /** The customer fields, shared by "add" and "edit" so the two cannot drift. */
+    private static function customerRules(): array
     {
-        $shopId   = auth()->user()->shop_id;
-        $settings = DhiranSettings::getForShop($shopId);
-        abort_unless($settings->is_enabled, 403, 'Pledge Loans is not enabled.');
-
-        $data = $request->validate([
+        return [
             'first_name' => ['required', 'string', 'max:255'],
             'last_name'  => ['nullable', 'string', 'max:255'],
             'mobile'     => ['required', 'string', new IndianMobileRule()],
@@ -179,6 +176,78 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             'pan'        => ['nullable', new \App\Rules\PanFormatRule],
             'id_number'  => ['nullable', 'string', 'max:50'],
             'notes'      => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    /** The edit page: the add-customer form filled in (the stored ID number is never printed back). */
+    public function editCustomer(Customer $customer)
+    {
+        abort_unless((int) $customer->shop_id === (int) auth()->user()->shop_id, 404);
+        abort_unless(DhiranSettings::getForShop($customer->shop_id)->is_enabled, 403, 'Pledge Loans is not enabled.');
+
+        return view('dhiran.borrowers.create', ['customer' => $customer]);
+    }
+
+    /**
+     * Correct a customer's details. Another customer of this shop may not already hold the mobile number; a blank ID number keeps the
+     * stored one (it is never shown, so a blank is not a request to erase it); loans keep the KYC they were pledged with. One audit row
+     * names what changed: old and new name, mobile and address, and only "changed" for PAN, ID number and notes.
+     */
+    public function updateCustomer(Request $request, Customer $customer)
+    {
+        abort_unless((int) $customer->shop_id === (int) auth()->user()->shop_id, 404);
+        abort_unless(DhiranSettings::getForShop($customer->shop_id)->is_enabled, 403, 'Pledge Loans is not enabled.');
+        $data = $request->validate(self::customerRules(), [], ['id_number' => 'Aadhaar card']);
+
+        $other = Customer::resolveByMobile($data['mobile']);
+        $taken = fn () => \Illuminate\Validation\ValidationException::withMessages(['mobile' => 'Another customer of your shop already has this mobile number.']);
+        if ($other && (int) $other->id !== (int) $customer->id) { throw $taken(); }
+
+        $new = [
+            'first_name' => $data['first_name'], 'last_name' => $data['last_name'] ?? null, 'mobile' => Customer::storableMobile($data['mobile']),
+            'address' => $data['address'] ?? null, 'notes' => $data['notes'] ?? null,
+            'pan' => filled($data['pan'] ?? null) ? strtoupper(trim($data['pan'])) : null,
+            'id_number' => filled($data['id_number'] ?? null) ? $data['id_number'] : $customer->id_number,
+        ];
+        $state = $data['state_code'] ?? null;
+        $label = ['first_name' => 'name', 'last_name' => 'name', 'mobile' => 'mobile', 'address' => 'address', 'notes' => 'notes', 'pan' => 'PAN', 'id_number' => 'ID number'];
+        $changed = [];
+        foreach ($new as $field => $value) {
+            if ((string) $customer->{$field} !== (string) $value) { $changed[$label[$field]] = true; }
+        }
+        if ((string) $customer->state_code !== (string) $state) { $changed['state'] = true; }
+        $changed = array_keys($changed);
+        if (! $changed) {
+            return redirect()->route('dhiran.borrowers.show', $customer)->with('success', 'Nothing was changed.');
+        }
+
+        $before = ['name' => $customer->name, 'mobile' => $customer->mobile, 'address' => $customer->address];
+        try {
+            DB::transaction(function () use ($customer, $new, $state, $changed, $before) {
+                $customer->fill($new)->save();
+                $customer->forceFill(['state_code' => $state])->save(); // not mass-assignable, as on create
+                \App\Models\AuditLog::create([
+                    'shop_id' => $customer->shop_id, 'user_id' => auth()->id(), 'action' => 'customer_updated', 'model_type' => 'Customer', 'model_id' => $customer->id,
+                    'description' => 'Edited customer ' . $customer->name . ': ' . implode(', ', $changed) . ' changed',
+                    'before' => $before, 'after' => ['name' => $customer->name, 'mobile' => $customer->mobile, 'address' => $customer->address],
+                    'ip' => request()->ip(),
+                ]);
+            });
+        } catch (\Illuminate\Database\QueryException $e) { // two people saving the same number at once: the unique index decides
+            if (($e->errorInfo[0] ?? null) === '23505') { throw $taken(); }
+            throw $e;
+        }
+
+        return redirect()->route('dhiran.borrowers.show', $customer)->with('success', 'Customer updated.');
+    }
+
+    public function storeCustomer(Request $request)
+    {
+        $shopId   = auth()->user()->shop_id;
+        $settings = DhiranSettings::getForShop($shopId);
+        abort_unless($settings->is_enabled, 403, 'Pledge Loans is not enabled.');
+
+        $data = $request->validate(self::customerRules() + [
             'customer_photo' => ['nullable', 'file', 'max:5120'], // optional photo, saved right after the borrower (same encoder as the profile)
         ], ['customer_photo.max' => 'Choose an image no larger than 5 MB.'], ['id_number' => 'Aadhaar card']);
 
