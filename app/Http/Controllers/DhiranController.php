@@ -172,7 +172,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             'last_name'  => ['nullable', 'string', 'max:255'],
             'mobile'     => ['required', 'string', new IndianMobileRule()],
             'address'    => ['nullable', 'string', 'max:500'],
-            'state_code' => ['nullable', 'string', 'max:10'],
+            'state_code' => ['nullable', 'string', 'max:5'], // customers.state_code is varchar(5): a 6-digit PIN code typed here used to be a 500
             'pan'        => ['nullable', new \App\Rules\PanFormatRule],
             'id_number'  => ['nullable', 'string', 'max:50'],
             'notes'      => ['nullable', 'string', 'max:1000'],

@@ -102,6 +102,14 @@ class CustomerEditTest extends TestCase
         $this->assertSame('Same', $this->fresh()->first_name, 'keeping the own number is not a collision');
     }
 
+    // Live logs: customers.state_code is varchar(5); a 6-digit PIN code typed into "State code" was an error 500 on add and would be on edit.
+    public function test_a_state_code_longer_than_the_column_is_a_field_error_not_a_server_error(): void
+    {
+        $this->submitEdit(['first_name' => 'Wrong', 'mobile' => '9000000601', 'state_code' => '400001'])->assertSessionHasErrors('state_code');
+        $this->actingAs($this->owner)->post('/dhiran/customers', ['first_name' => 'N', 'mobile' => '9000000603', 'state_code' => '400001'])->assertSessionHasErrors('state_code');
+        $this->submitEdit(['first_name' => 'Wrong', 'mobile' => '9000000601', 'state_code' => '27'])->assertSessionHasNoErrors();
+    }
+
     public function test_validation_matches_the_add_customer_form(): void
     {
         $this->submitEdit(['first_name' => '', 'mobile' => '123'])->assertSessionHasErrors(['first_name', 'mobile']);
