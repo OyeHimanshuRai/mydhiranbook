@@ -88,7 +88,7 @@ final class DhiranOldLoans
         return DB::transaction(function () use ($data, $shopId) {
             $customer = $this->borrower($data);
 
-            return $this->dhiranService->createLoan(auth()->user()->shop, $customer, DhiranCollateral::normalise($data['items']), [
+            $loan = $this->dhiranService->createLoan(auth()->user()->shop, $customer, DhiranCollateral::normalise($data['items']), [
                 'brought_forward'       => true,
                 'status'                => 'active',
                 'loan_number'           => $data['paper_loan_number'],
@@ -107,6 +107,14 @@ final class DhiranOldLoans
                 'notes'                 => $data['notes'] ?? null,
                 'created_by'            => auth()->id(),
             ]);
+
+            // Blank "unpaid interest" means: work it out from the paid-up date. Book it now, not at the nightly run, so the
+            // loan page, Pay Interest and the Loans list show what Pre-Close would collect (the shop's own figure is kept as typed).
+            if (($data['unpaid_interest'] ?? null) === null) {
+                $this->dhiranService->accrueInterest($loan);
+            }
+
+            return $loan->fresh(['items', 'payments']);
         });
     }
 

@@ -144,7 +144,7 @@
                 <h2 id="dd-pays-h" class="dd-h">Payments <span class="dd-count">{{ array_sum($paymentTypeCounts) }}</span></h2>
                 <div class="dd-tools">
                     <x-dhiran.filter-panel :groups="$paymentFilters" title="Filter payments" fragment="payments" page-name="payments_page" />
-                    <x-dhiran.btn-collapse icon="download" label="Export CSV" :href="request()->fullUrlWithQuery(['export' => 'payments', 'payments_page' => null])" data-turbo="false" download />
+                    <x-dhiran.btn-collapse icon="download" label="Export CSV" :href="request()->fullUrlWithQuery(['export' => 'payments', 'payments_page' => null])" data-turbo="false" />
                 </div>
             </div>
             <x-dhiran.filter-panel :groups="$paymentFilters" fragment="payments" page-name="payments_page" mode="chips" />

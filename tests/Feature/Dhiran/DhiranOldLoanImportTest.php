@@ -117,7 +117,7 @@ class DhiranOldLoanImportTest extends TestCase
         $this->assertSame(CarbonImmutable::today()->subDays(300)->toDateString(), $t1->loan_date->toDateString());
         $this->assertSame(100000.0, (float) $t1->principal_amount);
         $this->assertSame(60000.0, (float) $t1->outstanding_principal);
-        $this->assertSame(CarbonImmutable::today()->subDays(30)->toDateString(), $t1->interest_accrued_through->toDateString());
+        $this->assertSame(CarbonImmutable::today()->toDateString(), $t1->interest_accrued_through->toDateString(), 'blank unpaid interest is worked out from the paid-up date at entry');
         $this->assertSame(2, $t1->items()->withoutGlobalScopes()->count(), 'rows sharing a ticket are one loan');
         $this->assertTrue((bool) $t1->brought_forward);
         $this->assertSame('active', $t1->status);

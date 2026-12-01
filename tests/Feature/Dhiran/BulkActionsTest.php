@@ -116,6 +116,8 @@ class BulkActionsTest extends TestCase
         @$dom->loadHTML($html);
         $xpath = new \DOMXPath($dom);
         $this->assertCount(1, $xpath->query('//a[@data-dhiran-export]'));
+        // Live test 2026-12-01: with `download` on the link, a locked session saved the password page as the file; the CSV response itself is an attachment.
+        $this->assertCount(0, $xpath->query('//a[@data-dhiran-export][@download]'), 'the export link must not force a download of whatever comes back');
         $this->assertCount(0, $xpath->query('//table//input[@type="checkbox"]'));
         $this->assertStringContainsString('export=csv', $html);
         $this->assertStringContainsString('Export CSV', $html);

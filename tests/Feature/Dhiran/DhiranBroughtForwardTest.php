@@ -106,13 +106,23 @@ class DhiranBroughtForwardTest extends TestCase
 
         $this->assertSame(0, DhiranCashEntry::withoutGlobalScopes()->where('dhiran_loan_id', $loan->id)->count(), 'no cash moved here');
         $this->assertSame(0, DhiranPayment::withoutGlobalScopes()->where('dhiran_loan_id', $loan->id)->count());
-        $ledger = DhiranLedgerEntry::withoutGlobalScopes()->where('dhiran_loan_id', $loan->id)->sole();
+        $ledger = DhiranLedgerEntry::withoutGlobalScopes()->where('dhiran_loan_id', $loan->id)->where('entry_type', 'brought_forward')->sole(); // the interest worked out at entry is a second line
         $this->assertSame('brought_forward', $ledger->entry_type);
         $this->assertSame(60000.0, (float) $ledger->balance_after);
 
-        // Interest runs from the paid-up date by the app's rules: 30 days at 2%/month flat on 60,000.
+        // Interest runs from the paid-up date by the app's rules: 30 days at 2%/month flat on 60,000, booked at entry; the nightly run adds nothing twice.
         $this->in(fn () => app(DhiranService::class)->accrueInterest($loan->refresh()));
         $this->assertSame('1200.00', number_format((float) $loan->refresh()->outstanding_interest, 2, '.', ''));
+    }
+
+    // Live test 2026-12-01: an old loan left "unpaid interest" blank ("work it out from the paid-up date") but showed Rs 0 interest
+    // until the nightly job ran, although Pre-Close would then add two months. It is worked out when the loan is entered.
+    public function test_blank_unpaid_interest_is_worked_out_at_once_from_the_paid_up_date(): void
+    {
+        $this->send($this->form())->assertSessionHasNoErrors()->assertRedirect();
+        $loan = $this->onlyLoan();
+        $this->assertSame('1200.00', number_format((float) $loan->outstanding_interest, 2, '.', ''), '30 days at 2%/month flat on 60,000, booked now');
+        $this->assertSame(CarbonImmutable::today()->toDateString(), $loan->interest_accrued_through->toDateString());
     }
 
     public function test_a_borrower_already_on_the_books_is_reused(): void
