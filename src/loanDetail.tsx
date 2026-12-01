@@ -163,12 +163,13 @@ export function EvidenceCard({ evidence }: { evidence: LoanDetail['evidence'] })
 export function ActivityCard({ activity }: { activity: NonNullable<LoanDetail['activity']> }) {
   return (
     <Card title="Activity">
-      {activity.length === 0 ? <Text style={s.muted}>No activity yet.</Text> : activity.map((a, i) => (
+      {activity.length === 0 ? <Text style={s.muted}>No activity yet.</Text> : activity.slice(0, 10).map((a, i) => ( // ponytail: latest 10 only; full log stays on the website
         <View key={`${a.when}-${i}`} style={s.block}>
-          <Text style={s.rowValue}>{a.summary}</Text>
+          <Text style={[s.rowValue, { textAlign: 'left' }]}>{a.summary}</Text>
           <Text style={s.muted}>{[formatDate(a.when) ?? a.when, a.who].filter(Boolean).join(' · ')}</Text>
         </View>
       ))}
+      {activity.length > 10 ? <Text style={s.muted}>{`Latest 10 of ${activity.length}. The full log is on the website.`}</Text> : null}
     </Card>
   );
 }
