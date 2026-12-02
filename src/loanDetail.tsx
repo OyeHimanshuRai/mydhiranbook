@@ -50,6 +50,36 @@ function Cell({ label, value, cols, bold, tone }: { label: string; value: string
 
 const Grid = ({ children }: { children: ReactNode }) => <View style={s.grid}>{children}</View>;
 
+/** A white strip of equal columns with dividers: label over value. Empty values are dropped. */
+function Strip({ cells, small }: { cells: [string, string | null | undefined][]; small?: boolean }) {
+  const t = useT();
+  const shown = cells.filter(([, v]) => v !== null && v !== undefined && v !== '');
+  if (shown.length === 0) return null;
+  return (
+    <View style={s.weights}>
+      {shown.map(([label, v], i) => (
+        <View key={label} style={[s.weight, i > 0 && s.weightSep]} accessible accessibilityLabel={`${t(label)}: ${v}`}>
+          <Text style={s.cellLabel} numberOfLines={2} maxFontSizeMultiplier={1.3}>{t(label)}</Text>
+          <Text style={[s.weightValue, small && s.weightSmall]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>{v}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A tinted tile with one big figure: label on top, value, and a small line under it. */
+function Stat({ label, value, sub, tone }: { label: string; value: string | null | undefined; sub?: string; tone?: string }) {
+  const t = useT();
+  if (value === null || value === undefined || value === '') return null;
+  return (
+    <View style={s.stat} accessible accessibilityLabel={`${t(label)}: ${value}${sub ? ` ${sub}` : ''}`}>
+      <Text style={s.cellLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>{t(label)}</Text>
+      <Text style={[s.statValue, tone ? { color: tone } : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3}>{value}</Text>
+      {sub ? <Text style={s.muted} numberOfLines={1}>{sub}</Text> : null}
+    </View>
+  );
+}
+
 const show = (v: number | string | null | undefined, unit = '') => (v === null || v === undefined || v === '' ? null : `${v}${unit}`);
 
 /** Top of the screen: who it is, what is owed, and how the amount splits. */
@@ -94,18 +124,17 @@ export function SummaryCard({ money, customer, onOpen }: { money: LoanDetail['mo
 
 export function TermsCard({ loan }: { loan: LoanDetail['loan'] }) {
   const t = useT();
-  const rate = loan.interest_rate_monthly === null ? null : `${loan.interest_rate_monthly}% ${t('per month')}${loan.interest_type_label ? ` (${loan.interest_type_label})` : ''}`;
   return (
     <Card title="Terms">
-      <Grid>
-        <Cell cols={2} label="Loan date" value={formatDate(loan.loan_date)} />
-        <Cell cols={2} label="Maturity" value={formatDate(loan.maturity_date)} />
-        <Cell cols={2} label="Interest" value={rate} />
-        <Cell cols={2} label="Tenure" value={loan.tenure_months === null ? null : `${loan.tenure_months} ${loan.tenure_months === 1 ? t('month') : t('months')}`} />
-        <Cell cols={2} label="Interest counted to" value={formatDate(loan.interest_counted_to)} />
-        <Cell cols={2} label="LTV" value={show(loan.ltv_percent, '%')} />
-        <Cell cols={2} label="Gold rate at pledge" value={loan.gold_rate_at_pledge_formatted} />
-      </Grid>
+      <View style={s.pair}>
+        <Stat label="Interest" value={loan.interest_rate_monthly === null ? null : `${loan.interest_rate_monthly}%`} sub={`${t('per month')}${loan.interest_type_label ? ` · ${loan.interest_type_label}` : ''}`} />
+        <Stat label="Tenure" value={loan.tenure_months === null ? null : String(loan.tenure_months)} sub={loan.tenure_months === 1 ? t('month') : t('months')} />
+      </View>
+      <Strip cells={[['Loan date', formatDate(loan.loan_date)], ['Maturity', formatDate(loan.maturity_date)], ['Interest counted to', formatDate(loan.interest_counted_to)]]} />
+      <View style={s.chipsRow}>
+        {loan.ltv_percent !== null && loan.ltv_percent !== '' ? <Text style={s.fact}>{`${t('LTV')}  ${loan.ltv_percent}%`}</Text> : null}
+        {loan.gold_rate_at_pledge_formatted ? <Text style={s.fact}>{`${t('Gold rate at pledge')}  ${loan.gold_rate_at_pledge_formatted}`}</Text> : null}
+      </View>
       {loan.brought_forward ? <Text style={s.note}>{t('Brought forward from an earlier record.')}</Text> : null}
       {loan.notes ? <Text style={s.note}>{loan.notes}</Text> : null}
     </Card>
@@ -165,11 +194,10 @@ export function InstallmentCard({ inst }: { inst: NonNullable<LoanDetail['instal
   const due = formatDate(inst.due_date);
   return (
     <Card title="Next installment" aside={inst.late ? <Text style={s.late}>{t('Late')}</Text> : null}>
-      <Grid>
-        <Cell cols={3} label="Amount" value={inst.amount_formatted} bold />
-        <Cell cols={3} label="Due" value={due} />
-        <Cell cols={3} label={inst.late ? 'Days late' : 'Days left'} value={String(Math.abs(inst.days))} tone={inst.late ? color.danger : undefined} />
-      </Grid>
+      <View style={[s.pair, inst.late && s.pairLate]}>
+        <Stat label="Amount" value={inst.amount_formatted} sub={due ? `${t('Due')} ${due}` : undefined} tone={inst.late ? color.danger : color.cloth} />
+        <Stat label={inst.late ? 'Days late' : 'Days left'} value={String(Math.abs(inst.days))} sub={Math.abs(inst.days) === 1 ? t('day') : t('days')} tone={inst.late ? color.danger : undefined} />
+      </View>
       {inst.collectable ? null : <Text style={s.muted}>{t('Not collectable yet.')}</Text>}
     </Card>
   );
@@ -180,19 +208,16 @@ function PaymentRow({ p, first }: { p: LoanPayment; first: boolean }) {
   const t = useT();
   const meta = [formatDate(p.date), p.method_label].filter(Boolean).join(' · ');
   return (
-    <View style={[s.pay, !first && s.itemSep]} accessible accessibilityLabel={`${p.type_label}, ${meta}, ${p.amount_formatted}. ${t('Principal')} ${p.principal_formatted}, ${t('Interest')} ${p.interest_formatted}, ${t('Penalty')} ${p.penalty_formatted}`}>
+    <View style={s.tile} accessible accessibilityLabel={`${p.type_label}, ${meta}, ${p.amount_formatted}. ${t('Principal')} ${p.principal_formatted}, ${t('Interest')} ${p.interest_formatted}, ${t('Penalty')} ${p.penalty_formatted}`}>
       <View style={s.payTop}>
+        <View style={s.payIcon}><Ionicons name={p.type === 'disbursement' ? 'arrow-up' : 'arrow-down'} size={18} color={p.type === 'disbursement' ? color.cloth : color.ok} /></View>
         <View style={{ flex: 1 }}>
           <Text style={s.blockTitle} numberOfLines={1}>{p.type_label}</Text>
-          {meta ? <Text style={s.muted}>{meta}</Text> : null}
+          {meta ? <Text style={s.muted} numberOfLines={1}>{meta}</Text> : null}
         </View>
-        <Text style={s.payAmount} numberOfLines={1}>{p.amount_formatted}</Text>
+        <Text style={[s.payAmount, { color: p.type === 'disbursement' ? color.ink : color.ok }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{p.amount_formatted}</Text>
       </View>
-      <View style={s.split3}>
-        <Text style={s.splitText}>{t('Principal')} {p.principal_formatted}</Text>
-        <Text style={s.splitText}>{t('Interest')} {p.interest_formatted}</Text>
-        <Text style={s.splitText}>{t('Penalty')} {p.penalty_formatted}</Text>
-      </View>
+      <Strip cells={[['Principal', p.principal_formatted], ['Interest', p.interest_formatted], ['Penalty', p.penalty_formatted]]} small />
     </View>
   );
 }
@@ -233,9 +258,15 @@ export function ActivityCard({ activity, loanId }: { activity: NonNullable<LoanD
   return (
     <Card title="Activity">
       {activity.length === 0 ? <Text style={s.muted}>{t('No activity yet.')}</Text> : activity.slice(0, 10).map((a, i) => ( // ponytail: latest 10 only; full log stays on the website
-        <View key={`${a.when}-${i}`} style={[s.log, i > 0 && s.itemSep]}>
-          <Text style={s.logText}>{a.summary}</Text>
-          <Text style={s.muted}>{[formatDate(a.when) ?? a.when, a.who].filter(Boolean).join(' · ')}</Text>
+        <View key={`${a.when}-${i}`} style={s.logRow}>
+          <View style={s.rail}>
+            <View style={s.dot} />
+            {i < Math.min(activity.length, 10) - 1 ? <View style={s.railLine} /> : null}
+          </View>
+          <View style={s.logBody}>
+            <Text style={s.logText}>{a.summary}</Text>
+            <Text style={s.muted}>{[formatDate(a.when) ?? a.when, a.who].filter(Boolean).join(' · ')}</Text>
+          </View>
         </View>
       ))}
       {activity.length > 10 && !loanId ? <Text style={s.muted}>{t('Latest 10 of {n}. The full log is on the website.', { n: activity.length })}</Text> : null}
@@ -313,6 +344,14 @@ const s = StyleSheet.create({
   muted: { color: color.soft, fontSize: font.small, lineHeight: 19 },
   pressed: { opacity: 0.6 },
 
+  pair: { flexDirection: 'row', gap: space.sm },
+  pairLate: { },
+  stat: { flex: 1, backgroundColor: color.paper, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.sm + 2, gap: 2 },
+  statValue: { color: color.cloth, fontSize: font.title + 2, lineHeight: 30, fontWeight: '800' },
+  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  fact: { color: color.ink, backgroundColor: color.paper, borderWidth: 1, borderColor: color.line, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, fontSize: 13, lineHeight: 18, fontWeight: '600', overflow: 'hidden' },
+  weightSmall: { fontSize: font.small + 1, lineHeight: 20 },
+  payIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   tile: { backgroundColor: color.paper, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.sm + 2, gap: space.sm },
   num: { width: 26, height: 26, borderRadius: 13, backgroundColor: color.cloth, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   numText: { color: color.onCloth, fontSize: 13, lineHeight: 17, fontWeight: '800' },
@@ -344,6 +383,11 @@ const s = StyleSheet.create({
   checkText: { fontSize: font.small + 1, fontWeight: '700', flexShrink: 1 },
 
   log: { gap: 2 },
+  logRow: { flexDirection: 'row', gap: space.sm },
+  rail: { width: 14, alignItems: 'center', paddingTop: 7 },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.cloth },
+  railLine: { flex: 1, width: 2, backgroundColor: color.line, marginTop: 2 },
+  logBody: { flex: 1, gap: 2, paddingBottom: space.md },
   logText: { color: color.ink, fontSize: font.body, lineHeight: 22 },
   logLink: { minHeight: touch, justifyContent: 'center', alignItems: 'flex-start' },
   logLinkText: { fontSize: font.body, fontWeight: '700' },

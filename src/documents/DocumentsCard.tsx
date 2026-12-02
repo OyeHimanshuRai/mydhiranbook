@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -59,15 +60,17 @@ export function DocumentsCard({ detail }: { detail: LoanDetail }) {
         return (
           <Pressable key={rowId(d)} onPress={() => void open(d)} disabled={!!busy} style={({ pressed }) => [s.row, pressed && s.pressed]}
             accessibilityRole="button" accessibilityLabel={t('Share {name} as PDF', { name: d.label })} accessibilityState={{ busy: working, disabled: !!busy }}>
-            <Text style={s.label}>{t(d.label)}</Text>
-            {working ? <ActivityIndicator color={color.cloth} /> : <Text style={s.link}>PDF</Text>}
+            <View style={s.icon}><Ionicons name="document-text-outline" size={20} color={color.cloth} /></View>
+            <Text style={s.label} numberOfLines={2} maxFontSizeMultiplier={1.3}>{t(d.label)}</Text>
+            {working ? <ActivityIndicator color={color.cloth} /> : <View style={s.pdf}><Ionicons name="share-outline" size={16} color={color.cloth} /><Text style={s.pdfText}>PDF</Text></View>}
           </Pressable>
         );
       })}
       {later.map((d) => (
-        <View key={rowId(d)} style={s.row} accessible accessibilityLabel={`${d.label}, ${t('not available')}${d.reason ? `: ${d.reason}` : ''}`}>
-          <Text style={[s.label, s.muted]}>{t(d.label)}</Text>
-          <Text style={s.mutedSmall}>{d.reason ? t(d.reason) : t('Not available')}</Text>
+        <View key={rowId(d)} style={[s.row, s.rowOff]} accessible accessibilityLabel={`${d.label}, ${t('not available')}${d.reason ? `: ${d.reason}` : ''}`}>
+          <View style={[s.icon, s.iconOff]}><Ionicons name="document-text-outline" size={20} color={color.soft} /></View>
+          <Text style={[s.label, s.muted]} numberOfLines={2} maxFontSizeMultiplier={1.3}>{t(d.label)}</Text>
+          <Text style={s.mutedSmall} numberOfLines={2}>{d.reason ? t(d.reason) : t('Not available')}</Text>
         </View>
       ))}
       {q.isSuccess && docs.length === 0 ? <Text style={s.mutedSmall}>{t('No documents for this loan.')}</Text> : null}
@@ -76,7 +79,12 @@ export function DocumentsCard({ detail }: { detail: LoanDetail }) {
 }
 
 const s = StyleSheet.create({
-  row: { minHeight: touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  row: { minHeight: touch + 8, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: color.paper, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.sm + 2, paddingVertical: space.xs },
+  rowOff: { backgroundColor: 'transparent', borderStyle: 'dashed' },
+  icon: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
+  iconOff: { backgroundColor: 'transparent' },
+  pdf: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: color.card, borderWidth: 1, borderColor: color.cloth, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  pdfText: { color: color.cloth, fontSize: 12, lineHeight: 16, fontWeight: '800' },
   pressed: { opacity: 0.6 },
   label: { flex: 1, fontSize: font.body, color: color.ink },
   muted: { color: color.soft },
