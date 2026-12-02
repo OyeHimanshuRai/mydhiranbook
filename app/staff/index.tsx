@@ -14,10 +14,12 @@ export default function Staff() {
   const t = useT();
   const q = useQuery({ queryKey: ['staff'], queryFn: () => api<StaffList>('/staff'), retry: retryOnce });
   const [pulling, setPulling] = useState(false);
+  const [search, setSearch] = useState('');
+  const needle = search.trim().toLowerCase();
   const onRefresh = async () => { setPulling(true); try { await q.refetch(); } finally { setPulling(false); } };
   const changed = () => { void cache.invalidateQueries({ queryKey: ['staff'] }); };
   return (
-    <Screen title="Staff">
+    <Screen title="Staff" search={{ value: search, onChange: setSearch, placeholder: t('Search by name') }}>
       <ScrollView contentContainerStyle={ui.body} refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}>
         <QueryBody q={q}>{(d) => (
           <>
@@ -27,7 +29,7 @@ export default function Staff() {
                 ? <Btn label="Add staff" onPress={() => router.push('/staff/new')} />
                 : <Text style={ui.hint}>{t('You are at your staff limit. Remove a person you no longer need to add another.')}</Text>) : null}
             </Card>
-            {d.staff.map((p) => <Person key={p.id} p={p} onChanged={changed} onEdit={() => router.push(`/staff/${p.id}`)} />)}
+            {d.staff.filter((p) => !needle || (p.name ?? '').toLowerCase().includes(needle)).map((p) => <Person key={p.id} p={p} onChanged={changed} onEdit={() => router.push(`/staff/${p.id}`)} />)}
           </>
         )}</QueryBody>
       </ScrollView>

@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError } from '../../src/api';
+import { AppBar } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
 import { ActionsCard, ActivityCard, BalanceCard, CustomerCard, EvidenceCard, InstallmentCard, ItemsCard, PaymentsCard, TermsCard } from '../../src/loanDetail';
 import { useEvidenceUploadVisible } from '../../src/evidence/EvidenceUploadCard';
@@ -21,7 +21,6 @@ export default function LoanDetailScreen() {
   const { id: raw } = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(raw) ? raw[0] : raw;
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { signOut } = useAuth();
   const t = useT();
   const [pulling, setPulling] = useState(false);
@@ -42,7 +41,6 @@ export default function LoanDetailScreen() {
   const d = q.data;
   const tone = d ? toneFor(d.loan.status) : null;
   const onRefresh = async () => { setPulling(true); try { await q.refetch(); } finally { setPulling(false); } };
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/loans'));
 
   let body;
   if (!id) body = <Message text={t('This loan is no longer available.')} />;
@@ -78,11 +76,10 @@ export default function LoanDetailScreen() {
 
   return (
     <View style={s.page}>
-      <View style={[s.header, { paddingTop: insets.top + space.sm }]}>
-        <Pressable style={s.back} onPress={back} accessibilityRole="button" accessibilityLabel={t('Back')}><Text style={s.backText}>‹</Text></Pressable>
-        <Text style={s.title} numberOfLines={1} accessibilityRole="header">{d?.loan.number ?? t('Loan')}</Text>
-        {d && tone ? <View style={[s.pill, { backgroundColor: tone.bg }]}><Text style={[s.pillText, { color: tone.fg }]}>{t(d.loan.status_label)}</Text></View> : null}
-      </View>
+      <AppBar
+        title={d?.loan.number ?? t('Loan')}
+        actions={d && tone ? <View style={[s.pill, { backgroundColor: tone.bg }]}><Text style={[s.pillText, { color: tone.fg }]}>{t(d.loan.status_label)}</Text></View> : null}
+      />
       <ScrollView
         contentContainerStyle={s.content}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}
@@ -132,11 +129,7 @@ function Skeleton() {
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
-  header: { backgroundColor: color.cloth, paddingHorizontal: space.sm, paddingBottom: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  back: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center' },
-  backText: { color: color.onCloth, fontSize: 34, lineHeight: 38 },
-  title: { color: color.onCloth, fontSize: font.title, fontWeight: '700', flex: 1 },
-  pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginRight: space.sm },
+  pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   pillText: { fontSize: 12, fontWeight: '700' },
   content: { padding: space.md, gap: space.md, paddingBottom: space.xl },
   banner: { borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: touch },

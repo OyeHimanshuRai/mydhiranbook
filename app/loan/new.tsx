@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppBar } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
 import { useT } from '../../src/i18n';
 import { Card, Row } from '../../src/loanDetail';
@@ -9,7 +10,7 @@ import { fetchBorrower, useCreateLoan, useLoanDraft, useLoanPreview } from '../.
 import { uploadPhoto } from '../../src/newloan/photo';
 import { BorrowerStep, Btn, ItemsStep, PreviewPanel, TermsStep } from '../../src/newloan/Steps';
 import { Borrower, createBody, draftHasContent, emptyItem, emptyTerms, fromDraft, itemReady, ItemForm, previewBody, TermsForm, toDraft } from '../../src/newloan/types';
-import { color, font, radius, space, touch } from '../../src/theme';
+import { color, font, radius, space } from '../../src/theme';
 
 const STEPS = ['Borrower', 'Items', 'Terms', 'Review'];
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -17,16 +18,10 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 export default function NewLoan() {
   const { profile } = useAuth();
   const t = useT();
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/loans'));
   const allowed = profile?.access === 'ok' && profile.permissions.includes('dhiran.create');
   return (
     <View style={s.page}>
-      <View style={[s.header, { paddingTop: insets.top + space.sm }]}>
-        <Pressable style={s.backBtn} onPress={back} accessibilityRole="button" accessibilityLabel={t('Back')}><Text style={s.backText}>‹</Text></Pressable>
-        <Text style={s.title} accessibilityRole="header">{t('New loan')}</Text>
-      </View>
+      <AppBar title={t('New loan')} />
       {allowed ? <Wizard /> : <Text style={s.denied} accessibilityRole="alert">{t('You do not have permission to create loans.')}</Text>}
     </View>
   );
@@ -175,10 +170,6 @@ function Wizard() {
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
-  header: { backgroundColor: color.cloth, paddingHorizontal: space.sm, paddingBottom: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  backBtn: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center' },
-  backText: { color: color.onCloth, fontSize: 34, lineHeight: 38 },
-  title: { color: color.onCloth, fontSize: font.title, fontWeight: '700', flex: 1 },
   denied: { color: color.danger, fontSize: font.body, padding: space.lg, textAlign: 'center' },
   content: { padding: space.md, gap: space.md, paddingBottom: space.xl },
   body: { padding: space.md },

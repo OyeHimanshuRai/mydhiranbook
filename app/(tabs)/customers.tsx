@@ -1,8 +1,9 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
+import { IconButton } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
 import { CustomerCard } from '../../src/CustomerCard';
 import { useT } from '../../src/i18n';
@@ -96,28 +97,12 @@ function CustomersList() {
 
   return (
     <View style={s.page}>
-      <ScreenHeader title={t('Customers')} sub={total === null ? undefined : `${total} ${total === 1 ? t('customer') : t('customers')}`}>
-        <View style={s.searchRow}>
-          <TextInput
-            style={s.search}
-            value={input}
-            onChangeText={setInput}
-            maxLength={100}
-            placeholder={t('Search name, mobile or code')}
-            placeholderTextColor="#a8a29e"
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-            clearButtonMode="while-editing"
-            accessibilityLabel={t('Search customers by name, mobile or code')}
-          />
-          {canAdd ? (
-            <Pressable style={s.addBtn} onPress={() => router.push('/customer/new')} accessibilityRole="button" accessibilityLabel={t('Add customer')}>
-              <Text style={s.addText}>+ {t('Add')}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      </ScreenHeader>
+      <ScreenHeader
+        title={t('Customers')}
+        sub={total === null ? undefined : `${total} ${total === 1 ? t('customer') : t('customers')}`}
+        search={{ value: input, onChange: setInput, placeholder: t('Search name, mobile or code') }}
+        actions={canAdd ? <IconButton name="person-add-outline" label={t('Add customer')} onPress={() => router.push('/customer/new')} /> : undefined}
+      />
       {q.isError && q.data ? (
         <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
           <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>
@@ -160,10 +145,6 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
-  searchRow: { marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  addBtn: { minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: color.card, justifyContent: 'center' },
-  addText: { color: color.cloth, fontSize: font.body, fontWeight: '700' },
-  search: { flex: 1, backgroundColor: color.card, borderRadius: radius.md, paddingHorizontal: space.md, minHeight: touch, fontSize: font.body, color: color.ink },
   list: { padding: space.md, paddingTop: space.md, gap: space.md },
   dim: { opacity: 0.6 },
   empty: { color: color.soft, fontSize: font.body, textAlign: 'center', paddingVertical: space.xl },

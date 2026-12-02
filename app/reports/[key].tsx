@@ -1,12 +1,14 @@
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../src/api';
+import { IconButton } from '../../src/AppBar';
+import { FilterSheet } from '../../src/FilterSheet';
 import { useT } from '../../src/i18n';
 import { ReportFormat, shareReport } from '../../src/reports/shareReport';
 import { LoanCard } from '../../src/LoanCard';
-import { asApiError, Banner, Card, Chip, day, Failure, KV, retryOnce, Screen, ui, useSessionGuard } from '../../src/more/common';
+import { asApiError, Banner, Card, day, Failure, KV, retryOnce, Screen, ui, useSessionGuard } from '../../src/more/common';
 import { CashRow, InterestRow, ReportKey, ReportPage } from '../../src/more/types';
 import { UnlockCard } from '../../src/more/UnlockCard';
 import { color, font, radius, space } from '../../src/theme';
@@ -21,16 +23,19 @@ const isKey = (k: string | undefined): k is ReportKey => ['active', 'overdue', '
 export default function ReportScreen() {
   const raw = useLocalSearchParams<{ key: string }>().key;
   const key = Array.isArray(raw) ? raw[0] : raw;
-  return <Screen title="Report">{isKey(key) ? <Report rkey={key} /> : <Failure error={null} onRetry={() => undefined} />}</Screen>;
+  return isKey(key) ? <Report rkey={key} /> : <Screen title="Report"><Failure error={null} onRetry={() => undefined} /></Screen>;
 }
 
 function Report({ rkey }: { rkey: ReportKey }) {
   const tr = useT();
   const cache = useQueryClient();
-  const [period, setPeriod] = useState(DEFAULT_MONTH.includes(rkey) ? 'this_month' : '');
+  const defPeriod = DEFAULT_MONTH.includes(rkey) ? 'this_month' : '';
+  const [period, setPeriod] = useState(defPeriod);
   const [pulling, setPulling] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const periods = DEFAULT_MONTH.includes(rkey) ? PERIODS : [ANY, ...PERIODS];
+  const [filterOpen, setFilterOpen] = useState(false);
+  // The sheet treats '' as "no filter", so the report's own default period is the '' option.
+  const periods = (defPeriod ? PERIODS : [ANY, ...PERIODS]).map(([k, label]) => ({ value: k === defPeriod ? '' : k, label }));
 
   const q = useInfiniteQuery({
     queryKey: ['reports', rkey, period],
@@ -45,7 +50,7 @@ function Report({ rkey }: { rkey: ReportKey }) {
   const rows = useMemo(() => (q.data?.pages ?? []).flatMap((p) => p.rows), [q.data]);
   const first = q.data?.pages[0];
 
-  if (err?.code === 'report_locked') return <UnlockCard onUnlocked={() => void cache.invalidateQueries({ queryKey: ['reports'] })} />;
+  if (err?.code === 'report_locked') return <Screen title="Report"><UnlockCard onUnlocked={() => void cache.invalidateQueries({ queryKey: ['reports'] })} /></Screen>;
 
   const onRefresh = async () => { setPulling(true); try { await q.refetch(); } finally { setPulling(false); } };
   // Export = the server's own PDF page / CSV for the period on screen, fetched on demand and never stored (not in the query cache); the temp file is deleted after sharing.
@@ -94,24 +99,18 @@ function Report({ rkey }: { rkey: ReportKey }) {
   );
 
   return (
-    <>
+    <Screen
+      title="Report"
+      filter={rkey === 'overdue' ? undefined : { count: period === defPeriod ? 0 : 1, onPress: () => setFilterOpen(true) }}
+      actions={<IconButton name="share-outline" label={tr('Share')} onPress={() => { if (first && !sharing) pickFormat(); }} />}
+    >
+      {filterOpen ? <FilterSheet groups={[{ key: 'period', label: 'Period', options: periods, value: period === defPeriod ? '' : period, onChange: (v) => setPeriod(v || defPeriod) }]} onClose={() => setFilterOpen(false)} /> : null}
       <View style={s.head}>
         <Text style={s.title} accessibilityRole="header">{first?.label ?? ''}{first?.from && first.to && rkey !== 'overdue' ? `  ${day(first.from)} ${tr('to')} ${day(first.to)}` : ''}</Text>
-        <Pressable
-          style={[s.share, (!first || sharing) && { opacity: 0.5 }]} onPress={pickFormat} disabled={!first || sharing}
-          accessibilityRole="button" accessibilityLabel={tr('Share report as PDF or CSV')} accessibilityState={{ disabled: !first || sharing, busy: sharing }}
-        >
-          {sharing ? <ActivityIndicator color={color.cloth} /> : <Text style={s.shareText}>{tr('Share')}</Text>}
-        </Pressable>
       </View>
-      {rkey === 'overdue' ? null : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={ui.chipScroll} contentContainerStyle={ui.chips}>
-          {periods.map(([k, label]) => <Chip key={k || 'any'} label={label} selected={period === k} onPress={() => setPeriod(k)} />)}
-        </ScrollView>
-      )}
       {q.isError && q.data ? <Banner err={err} onRetry={() => void q.refetch()} /> : null}
       {body}
-    </>
+    </Screen>
   );
 }
 
@@ -180,8 +179,6 @@ function Row({ rkey, item }: { rkey: ReportKey; item: ReportPage['rows'][number]
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.md },
   title: { color: color.ink, fontSize: font.body, fontWeight: '700', flexShrink: 1 },
-  share: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth },
-  shareText: { color: color.cloth, fontSize: font.small, fontWeight: '700' },
   row: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.xs },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
   strong: { color: color.ink, fontSize: font.body, fontWeight: '700', flexShrink: 1 },

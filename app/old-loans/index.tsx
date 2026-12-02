@@ -1,20 +1,24 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../src/api';
+import { IconButton } from '../../src/AppBar';
+import { FilterSheet } from '../../src/FilterSheet';
 import { LoanCard } from '../../src/LoanCard';
-import { Banner, Btn, Chip, Failure, Screen, asApiError, retryOnce, ui, useSessionGuard } from '../../src/more/common';
+import { Banner, Failure, Screen, asApiError, retryOnce, ui, useSessionGuard } from '../../src/more/common';
 import { useT } from '../../src/i18n';
 import { OldLoan, OldLoansResponse } from '../../src/more/types';
 import { color, font, space } from '../../src/theme';
 
-const FILTERS = [['', 'All'], ['missing', 'Evidence missing'], ['done', 'Evidence complete']] as const;
+const EVIDENCE = [{ value: '', label: 'All' }, { value: 'missing', label: 'Evidence missing' }, { value: 'done', label: 'Evidence complete' }];
 
 export default function OldLoans() {
   const router = useRouter();
   const t = useT();
   const [evidence, setEvidence] = useState<string>('');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [search, setSearch] = useState('');
   const [pulling, setPulling] = useState(false);
 
   const q = useInfiniteQuery({
@@ -34,6 +38,9 @@ export default function OldLoans() {
     for (const p of q.data?.pages ?? []) for (const l of p.loans) if (!seen.has(l.id)) { seen.add(l.id); out.push(l); }
     return out;
   }, [q.data]);
+  // The server has no search for old loans: narrow the rows already loaded by ticket or customer name.
+  const needle = search.trim().toLowerCase();
+  const shown = useMemo(() => (needle ? loans.filter((l) => l.number.toLowerCase().includes(needle) || (l.customer?.name ?? '').toLowerCase().includes(needle)) : loans), [loans, needle]);
   const total = q.data?.pages[q.data.pages.length - 1].page.total;
 
   const onRefresh = async () => { setPulling(true); try { await q.refetch(); } finally { setPulling(false); } };
@@ -44,7 +51,7 @@ export default function OldLoans() {
   else if (q.isError && !q.data) body = <Failure error={err} onRetry={() => void q.refetch()} />;
   else body = (
     <FlatList
-      data={loans}
+      data={shown}
       keyExtractor={(l) => String(l.id)}
       renderItem={({ item }) => (
         <View>
@@ -67,14 +74,17 @@ export default function OldLoans() {
   );
 
   return (
-    <Screen title="Old loans" sub={total === undefined ? undefined : `${total} ${total === 1 ? t('loan') : t('loans')}`}>
-      <View style={s.add}>
-        <Btn label="Add old loan" onPress={() => router.push('/old-loans/new')} />
-        <Btn label="Import from CSV" ghost onPress={() => router.push('/old-loans/import')} />
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={ui.chipScroll} contentContainerStyle={ui.chips}>
-        {FILTERS.map(([key, label]) => <Chip key={key} label={label} selected={evidence === key} onPress={() => setEvidence(key)} />)}
-      </ScrollView>
+    <Screen
+      title="Old loans"
+      sub={total === undefined ? undefined : `${total} ${total === 1 ? t('loan') : t('loans')}`}
+      search={{ value: search, onChange: setSearch, placeholder: t('Search by ticket or customer') }}
+      filter={{ count: evidence ? 1 : 0, onPress: () => setFilterOpen(true) }}
+      actions={<>
+        <IconButton name="cloud-upload-outline" label={t('Import from CSV')} onPress={() => router.push('/old-loans/import')} />
+        <IconButton name="add" label={t('Add old loan')} onPress={() => router.push('/old-loans/new')} />
+      </>}
+    >
+      {filterOpen ? <FilterSheet groups={[{ key: 'evidence', label: 'Evidence', options: EVIDENCE, value: evidence, onChange: setEvidence }]} onClose={() => setFilterOpen(false)} /> : null}
       {q.isError && q.data ? <Banner err={err} onRetry={() => void q.refetch()} /> : null}
       {body}
     </Screen>
@@ -82,7 +92,6 @@ export default function OldLoans() {
 }
 
 const s = StyleSheet.create({
-  add: { paddingHorizontal: space.md, paddingTop: space.md, gap: space.sm },
   missing: { color: color.warn, fontSize: font.small, fontWeight: '600', marginTop: space.xs, marginLeft: space.sm },
   retry: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   retryText: { color: color.cloth, fontSize: font.small, fontWeight: '700' },

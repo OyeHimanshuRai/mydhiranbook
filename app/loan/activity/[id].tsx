@@ -20,7 +20,7 @@ export default function LoanActivity() {
   const { id: raw } = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(raw) ? raw[0] : raw;
   const ok = !!id && /^\d+$/.test(id);
-  return <Screen title="Activity log">{ok ? <Log id={id} /> : <Text style={s.message}>{t('This loan is no longer available.')}</Text>}</Screen>;
+  return <Screen title="Activity">{ok ? <Log id={id} /> : <Text style={s.message}>{t('This loan is no longer available.')}</Text>}</Screen>;
 }
 
 function Log({ id }: { id: string }) {

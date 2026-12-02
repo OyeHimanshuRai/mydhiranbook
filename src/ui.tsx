@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppBar, AppBarFilter, AppBarSearch } from './AppBar';
 import { Profile } from './api';
 import { useAuth } from './auth';
 import { useT } from './i18n';
@@ -30,17 +31,8 @@ export function GateCard({ gate }: { gate: (typeof GATES)[keyof typeof GATES] })
 }
 
 /** Oxblood cloth header shared by every tab; children render under the title (e.g. a search box). */
-export function ScreenHeader({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[s.header, { paddingTop: insets.top + space.md }]}>
-      <View style={s.headerRow}>
-        <Text style={s.title} accessibilityRole="header">{title}</Text>
-        {sub ? <Text style={s.sub}>{sub}</Text> : null}
-      </View>
-      {children}
-    </View>
-  );
+export function ScreenHeader({ title, sub, search, filter, actions, children }: { title: string; sub?: string; search?: AppBarSearch; filter?: AppBarFilter; actions?: ReactNode; children?: ReactNode }) {
+  return <AppBar title={title} sub={sub} search={search} filter={filter} actions={actions}>{children}</AppBar>;
 }
 
 /** A tab with a header; shows the gate message instead of its content when access is not ok. */

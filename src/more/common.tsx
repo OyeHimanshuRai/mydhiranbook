@@ -2,6 +2,7 @@ import { UseQueryResult } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { ReactNode, useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppBarFilter, AppBarSearch } from '../AppBar';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
@@ -22,15 +23,13 @@ export function useSessionGuard(err: ApiError | null) {
 }
 
 /** A More sub-screen: shop-coloured header with a back button; shows the access gate message instead of the content when the shop is not open. */
-export function Screen({ title, sub, headerExtra, children }: { title: string; sub?: string; headerExtra?: ReactNode; children: ReactNode }) {
-  const router = useRouter();
+export function Screen({ title, sub, headerExtra, search, filter, actions, children }: { title: string; sub?: string; headerExtra?: ReactNode; search?: AppBarSearch; filter?: AppBarFilter; actions?: ReactNode; children: ReactNode }) {
   const t = useT();
   const gate = useGate();
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/more'));
+  // No back button: the system back gesture / button leaves the screen.
   return (
     <View style={s.page}>
-      <ScreenHeader title={t(title)} sub={sub}>
-        <Pressable style={s.back} onPress={back} accessibilityRole="button" accessibilityLabel={t('Back')}><Text style={s.backText}>‹ {t('Back')}</Text></Pressable>
+      <ScreenHeader title={t(title)} sub={sub} search={search} filter={filter} actions={actions}>
         {headerExtra}
       </ScreenHeader>
       {gate ? <View style={s.pad}><GateCard gate={gate} /></View> : children}

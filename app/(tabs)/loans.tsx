@@ -1,9 +1,11 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
+import { IconButton } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
+import { FilterSheet } from '../../src/FilterSheet';
 import { useT } from '../../src/i18n';
 import { Loan, LoanCard } from '../../src/LoanCard';
 import { color, font, radius, space, touch } from '../../src/theme';
@@ -56,6 +58,7 @@ function LoansList() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [pulling, setPulling] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
   const router = useRouter();
   const params = useLocalSearchParams<Record<string, string | string[]>>();
 
@@ -69,6 +72,7 @@ function LoansList() {
   }, [params]);
   const filterKey = NOTICE_KEYS.map((k) => filters[k] ?? '').join('|');
   const clearFilter = (k: NoticeKey) => router.setParams({ [k]: undefined });
+  const filterCount = (status !== '' ? 1 : 0) + NOTICE_KEYS.filter((k) => filters[k]).length;
 
   // status / search route params pre-fill the existing controls, also when the screen is already mounted.
   const paramStatus = first(params.status);
@@ -137,32 +141,19 @@ function LoansList() {
 
   return (
     <View style={s.page}>
-      <ScreenHeader title={t('Loans')} sub={total === null ? undefined : `${total} ${total === 1 ? t('loan') : t('loans')}`}>
-        {canCreate ? (
-          <Pressable style={s.newLoan} onPress={() => router.push('/loan/new')} accessibilityRole="button" accessibilityLabel={t('New loan')}>
-            <Text style={s.newLoanText}>+ {t('New loan')}</Text>
-          </Pressable>
-        ) : null}
-        <TextInput
-          style={s.search}
-          value={input}
-          onChangeText={setInput}
-          maxLength={100}
-          placeholder={t('Search loans')}
-          placeholderTextColor="#a8a29e"
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          clearButtonMode="while-editing"
-          accessibilityLabel={t('Search loans')}
+      <ScreenHeader
+        title={t('Loans')}
+        sub={total === null ? undefined : `${total} ${total === 1 ? t('loan') : t('loans')}`}
+        search={{ value: input, onChange: setInput, placeholder: t('Search loans') }}
+        filter={{ count: filterCount, onPress: () => setFilterOpen(true) }}
+        actions={canCreate ? <IconButton name="add" label={t('New loan')} onPress={() => router.push('/loan/new')} /> : undefined}
+      />
+      {filterOpen ? (
+        <FilterSheet
+          groups={[{ key: 'status', label: 'Status', value: status, onChange: setStatus, options: [{ value: '', label: 'All' }, ...Object.entries(statuses).map(([value, label]) => ({ value, label }))] }]}
+          onClose={() => setFilterOpen(false)}
         />
-      </ScreenHeader>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipScroll} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
-        <Chip label={t('All')} selected={status === ''} onPress={() => setStatus('')} />
-        {Object.entries(statuses).map(([key, label]) => (
-          <Chip key={key} label={t(label)} selected={status === key} onPress={() => setStatus(key)} />
-        ))}
-      </ScrollView>
+      ) : null}
       {NOTICE_KEYS.some((k) => filters[k]) ? (
         <View style={s.filterRow}>
           {NOTICE_KEYS.map((k) => {
@@ -187,21 +178,6 @@ function LoansList() {
       ) : null}
       {body}
     </View>
-  );
-}
-
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const t = useT();
-  return (
-    <Pressable
-      style={[s.chip, selected && s.chipOn]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t('Show {label} loans', { label })}
-      accessibilityState={{ selected }}
-    >
-      <Text style={[s.chipText, selected && s.chipTextOn]}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -232,16 +208,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
-  newLoan: { marginTop: space.sm, alignSelf: 'flex-start', minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: color.card, justifyContent: 'center' },
-  newLoanText: { color: color.cloth, fontSize: font.body, fontWeight: '700' },
-  search: { marginTop: space.md, backgroundColor: color.card, borderRadius: radius.md, paddingHorizontal: space.md, minHeight: touch, fontSize: font.body, color: color.ink },
-  chipScroll: { flexGrow: 0, flexShrink: 0, height: touch + space.md }, // fixed height: a horizontal ScrollView beside a list otherwise gets squeezed and clips its chips on Android
-  chips: { paddingHorizontal: space.md, alignItems: 'center', gap: space.sm },
-  chip: { minHeight: touch, paddingHorizontal: space.md, borderRadius: touch / 2, borderWidth: 1, borderColor: color.line, backgroundColor: color.card, justifyContent: 'center' },
-  chipOn: { backgroundColor: color.cloth, borderColor: color.cloth },
-  chipText: { color: color.ink, fontSize: font.small, fontWeight: '600' },
-  chipTextOn: { color: color.onCloth },
-  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.sm },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.sm },
   filterChip: { minHeight: touch, paddingHorizontal: space.md, borderRadius: touch / 2, backgroundColor: color.warnBg, justifyContent: 'center' },
   filterText: { color: color.warn, fontSize: font.small, fontWeight: '700' },
   list: { padding: space.md, paddingTop: space.sm, gap: space.md },

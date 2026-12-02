@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ReactNode, useEffect, useState } from 'react';
 import { Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError } from '../../src/api';
+import { AppBar, IconButton } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
 import { Avatar } from '../../src/CustomerCard';
 import { useCustomerPhoto } from '../../src/customers/photo';
@@ -26,7 +26,7 @@ export default function CustomerScreen() {
   const t = useT();
   return (
     <View style={s.page}>
-      <TopBar editId={!gate && profile?.access === 'ok' && id && /^\d+$/.test(id) && profile.permissions.includes('dhiran.create') ? id : undefined} />
+      <TopBar id={id} canEdit={!gate && profile?.access === 'ok' && !!id && /^\d+$/.test(id) && profile.permissions.includes('dhiran.create')} />
       {gate ? <View style={s.pad}><GateCard gate={gate} /></View>
         : profile?.access === 'ok' && id && /^\d+$/.test(id) ? <Detail id={id} />
         : <Message text={t('This customer is no longer available.')} />}
@@ -34,23 +34,16 @@ export default function CustomerScreen() {
   );
 }
 
-function TopBar({ title, editId }: { title?: string; editId?: string }) {
-  const insets = useSafeAreaInsets();
+function TopBar({ id, canEdit }: { id?: string; canEdit: boolean }) {
   const t = useT();
   const router = useRouter();
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/customers'));
+  // Passive observer of the profile query that Detail fetches: shows the name once it has loaded.
+  const name = useQuery<CustomerDetailResponse>({ queryKey: ['customer', id], enabled: false }).data?.customer.name;
   return (
-    <View style={[s.header, { paddingTop: insets.top + space.sm }]}>
-      <Pressable onPress={back} style={s.backBtn} accessibilityRole="button" accessibilityLabel={t('Back')} hitSlop={8}>
-        <Text style={s.backText}>{`‹ ${t('Back')}`}</Text>
-      </Pressable>
-      <Text style={s.headerTitle} numberOfLines={1} accessibilityRole="header">{title ?? t('Customer')}</Text>
-      {editId ? (
-        <Pressable onPress={() => router.push(`/customer/edit/${editId}`)} style={s.backBtn} accessibilityRole="button" accessibilityLabel={t('Edit customer')} hitSlop={8}>
-          <Text style={s.backText}>{t('Edit')}</Text>
-        </Pressable>
-      ) : null}
-    </View>
+    <AppBar
+      title={name ?? t('Customer')}
+      actions={canEdit && id ? <IconButton name="create-outline" label={t('Edit customer')} onPress={() => router.push(`/customer/edit/${id}`)} /> : null}
+    />
   );
 }
 
@@ -238,10 +231,6 @@ function Skeleton() {
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
   pad: { padding: space.md },
-  header: { backgroundColor: color.cloth, paddingHorizontal: space.md, paddingBottom: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  backBtn: { minHeight: touch, minWidth: touch, justifyContent: 'center' },
-  backText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
-  headerTitle: { flex: 1, color: color.onCloth, fontSize: font.title, fontWeight: '700' },
   scroll: { padding: space.md, gap: space.md },
   card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.md },
   cardTitle: { color: color.cloth, fontSize: font.small, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },

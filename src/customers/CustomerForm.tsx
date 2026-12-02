@@ -2,8 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { ReactNode, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError } from '../api';
+import { AppBar } from '../AppBar';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
 import { newKey } from '../payments/idempotency';
@@ -208,21 +208,15 @@ function Field({ label: en, required, error, hint, locked, ...input }: { label: 
   );
 }
 
-/** Header with Back plus the access / permission gate shared by the add and edit screens. */
+/** App bar plus the access / permission gate shared by the add and edit screens. */
 export function FormShell({ title, children }: { title: string; children: ReactNode }) {
-  const insets = useSafeAreaInsets();
   const t = useT();
-  const router = useRouter();
   const gate = useGate();
   const { profile } = useAuth();
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/customers'));
   const allowed = profile?.permissions.includes('dhiran.create');
   return (
     <View style={s.page}>
-      <View style={[s.header, { paddingTop: insets.top + space.sm }]}>
-        <Pressable onPress={back} style={s.backBtn} accessibilityRole="button" accessibilityLabel={t('Back')} hitSlop={8}><Text style={s.backText}>{`‹ ${t('Back')}`}</Text></Pressable>
-        <Text style={s.headerTitle} numberOfLines={1} accessibilityRole="header">{t(title)}</Text>
-      </View>
+      <AppBar title={t(title)} />
       {gate ? <View style={s.pad}><GateCard gate={gate} /></View>
         : profile?.access !== 'ok' ? null
         : !allowed ? <Text style={s.message}>{t('You do not have access to add or edit customers.')}</Text>
@@ -234,10 +228,6 @@ export function FormShell({ title, children }: { title: string; children: ReactN
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
   pad: { padding: space.md },
-  header: { backgroundColor: color.cloth, paddingHorizontal: space.md, paddingBottom: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  backBtn: { minHeight: touch, minWidth: touch, justifyContent: 'center' },
-  backText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
-  headerTitle: { flex: 1, color: color.onCloth, fontSize: font.title, fontWeight: '700' },
   message: { color: color.soft, fontSize: font.body, textAlign: 'center', padding: space.lg },
   scroll: { padding: space.md, gap: space.md, paddingBottom: space.xl },
   banner: { borderRadius: radius.md, padding: space.md, fontSize: font.small, fontWeight: '600' },
