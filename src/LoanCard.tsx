@@ -39,25 +39,36 @@ function LoanCardBase({ loan }: { loan: Loan }) {
       accessibilityRole="button"
       accessibilityLabel={`${t('Loan')} ${loan.number}, ${loan.status_label}, ${who}, ${t('Principal')} ${loan.principal_formatted}, ${t('Outstanding')} ${loan.outstanding_formatted}`}
     >
-      <View style={s.top}>
-        <Text style={s.number} numberOfLines={1}>{loan.number}</Text>
-        <View style={[s.pill, { backgroundColor: tone.bg }]}>
-          <Text style={[s.pillText, { color: tone.fg }]}>{t(loan.status_label)}</Text>
+      <View style={[s.edge, { backgroundColor: tone.fg }]} />
+      <View style={s.body}>
+        <View style={s.top}>
+          <Text style={s.number} numberOfLines={1} maxFontSizeMultiplier={1.3}>{loan.number}</Text>
+          <View style={[s.pill, { backgroundColor: tone.bg }]}>
+            <Text style={[s.pillText, { color: tone.fg }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{t(loan.status_label)}</Text>
+          </View>
+        </View>
+        <View style={s.who}>
+          <Text style={s.name} numberOfLines={1} maxFontSizeMultiplier={1.3}>{who}</Text>
+          {loan.customer?.mobile ? <Text style={s.mobile} numberOfLines={1}>{loan.customer.mobile}</Text> : null}
+        </View>
+        <View style={s.rule} />
+        <View style={s.money}>
+          <View style={s.colMain}>
+            <Text style={s.label} numberOfLines={1}>{t('Outstanding')}</Text>
+            <Text style={s.amountMain} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>{loan.outstanding_formatted}</Text>
+          </View>
+          <View style={s.side}>
+            <View style={s.sideRow}>
+              <Text style={s.label} numberOfLines={1}>{t('Principal')}</Text>
+              <Text style={s.amount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>{loan.principal_formatted}</Text>
+            </View>
+            <View style={s.sideRow}>
+              <Text style={s.label} numberOfLines={1}>{t('Maturity')}</Text>
+              <Text style={s.amount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>{matures ?? '-'}</Text>
+            </View>
+          </View>
         </View>
       </View>
-      <Text style={s.name} numberOfLines={1}>{who}</Text>
-      {loan.customer?.mobile ? <Text style={s.mobile}>{loan.customer.mobile}</Text> : null}
-      <View style={s.money}>
-        <View style={s.col}>
-          <Text style={s.label}>{t('Principal')}</Text>
-          <Text style={s.amount}>{loan.principal_formatted}</Text>
-        </View>
-        <View style={s.col}>
-          <Text style={s.label}>{t('Outstanding')}</Text>
-          <Text style={s.amount}>{loan.outstanding_formatted}</Text>
-        </View>
-      </View>
-      {matures ? <Text style={s.matures}>{t('Matures {date}', { date: matures })}</Text> : null}
     </Pressable>
   );
 }
@@ -65,16 +76,22 @@ function LoanCardBase({ loan }: { loan: Loan }) {
 export const LoanCard = memo(LoanCardBase);
 
 const s = StyleSheet.create({
-  card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, minHeight: touch, gap: 2 },
+  card: { flexDirection: 'row', backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, minHeight: touch, overflow: 'hidden' },
+  edge: { width: 5 }, // status colour at a glance while scrolling
+  body: { flex: 1, padding: space.md, gap: space.xs },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  number: { color: color.ink, fontSize: font.body, fontWeight: '700', flexShrink: 1 },
+  number: { color: color.ink, fontSize: font.body + 1, lineHeight: 24, fontWeight: '800', flexShrink: 1 },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  pillText: { fontSize: 12, fontWeight: '700' },
-  name: { color: color.ink, fontSize: font.body, marginTop: space.sm },
-  mobile: { color: color.soft, fontSize: font.small },
-  money: { flexDirection: 'row', gap: space.md, marginTop: space.sm },
-  col: { flex: 1 },
-  label: { color: color.soft, fontSize: 12 },
-  amount: { color: color.ink, fontSize: font.body, fontWeight: '700' },
-  matures: { color: color.soft, fontSize: font.small, marginTop: space.sm },
+  pillText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  who: { gap: 1 },
+  name: { color: color.ink, fontSize: font.body, lineHeight: 22 },
+  mobile: { color: color.soft, fontSize: font.small, lineHeight: 18 },
+  rule: { height: 1, backgroundColor: color.line, marginVertical: space.xs },
+  money: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
+  colMain: { flex: 1, gap: 2 },
+  side: { flex: 1.1, gap: 2 },
+  sideRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.sm },
+  label: { color: color.soft, fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  amount: { color: color.ink, fontSize: font.small + 1, lineHeight: 20, fontWeight: '600' },
+  amountMain: { color: color.ink, fontSize: font.body + 2, lineHeight: 24, fontWeight: '800' },
 });

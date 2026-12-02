@@ -30,8 +30,7 @@ function CustomerCardBase({ customer, onPress }: { customer: CustomerListItem; o
       <Avatar name={customer.name} />
       <View style={s.mid}>
         <Text style={s.name} numberOfLines={1}>{customer.name}</Text>
-        {customer.mobile ? <Text style={s.sub} numberOfLines={1}>{customer.mobile}</Text> : null}
-        {customer.customer_code ? <Text style={s.code} numberOfLines={1}>{customer.customer_code}</Text> : null}
+        {parts ? <Text style={s.sub} numberOfLines={1}>{[customer.mobile, customer.customer_code].filter(Boolean).join('  ·  ')}</Text> : null}
       </View>
       {hasActive ? (
         <View style={s.right}>
@@ -53,7 +52,7 @@ const s = StyleSheet.create({
   name: { color: color.ink, fontSize: font.body, fontWeight: '700' },
   sub: { color: color.soft, fontSize: font.small },
   code: { color: color.soft, fontSize: 12 },
-  right: { alignItems: 'flex-end', maxWidth: '40%', gap: 2 },
-  active: { color: color.ok, fontSize: 12, fontWeight: '700' },
-  amount: { color: color.ink, fontSize: font.body, fontWeight: '700' },
+  right: { alignItems: 'flex-end', maxWidth: '42%', gap: 2 },
+  active: { color: color.ok, backgroundColor: color.okBg, fontSize: 12, lineHeight: 16, fontWeight: '700', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  amount: { color: color.ink, fontSize: font.body, lineHeight: 22, fontWeight: '800' },
 });
