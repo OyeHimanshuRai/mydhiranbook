@@ -240,7 +240,7 @@ const s = StyleSheet.create({
   photoHint: { color: color.cloth, fontSize: font.small, fontWeight: '700' },
   photoBtns: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   small: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, justifyContent: 'center' },
-  smallText: { color: color.cloth, fontSize: font.small, fontWeight: '700' },
+  smallText: { color: color.cloth, fontSize: font.small, lineHeight: 20, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
   field: { gap: 4 },
   label: { color: color.soft, fontSize: 12, fontWeight: '600' },
   input: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.md, minHeight: touch, fontSize: font.body, color: color.ink },

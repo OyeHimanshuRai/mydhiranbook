@@ -133,7 +133,7 @@ function Small({ label: en, icon, onPress, disabled }: { label: string; icon?: k
   return (
     <Pressable style={[s.small, disabled && s.dim]} disabled={disabled} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }}>
       {icon ? <Ionicons name={icon} size={20} color={color.cloth} /> : null}
-      <Text style={s.smallText} numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Text>
+      <Text style={s.smallText} numberOfLines={2} maxFontSizeMultiplier={1.3}>{label}</Text>
     </Pressable>
   );
 }
@@ -147,7 +147,7 @@ const s = StyleSheet.create({
   doc: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#ece7e1' },
   btns: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   small: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, justifyContent: 'center' },
-  smallText: { color: color.cloth, fontSize: font.small, fontWeight: '700' },
+  smallText: { color: color.cloth, fontSize: font.small, lineHeight: 20, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
   dim: { opacity: 0.5 },
   working: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch },
   hint: { color: color.soft, fontSize: font.small },

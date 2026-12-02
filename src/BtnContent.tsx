@@ -47,9 +47,13 @@ export function BtnContent({ en, label, tint, textStyle, icon }: { en: string; l
   return (
     <View style={s.row}>
       {name ? <Ionicons name={name} size={20} color={tint} /> : null}
-      <Text style={[textStyle, { color: tint }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.3}>{label}</Text>
+      {/* Wraps to a second line instead of shrinking or cutting: a button grows in height (minHeight, never a fixed height), the label stays one size. */}
+      <Text style={[s.text, textStyle, { color: tint }]} numberOfLines={2} maxFontSizeMultiplier={1.3}>{label}</Text>
     </View>
   );
 }
 
-const s = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 1 } });
+const s = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 1, paddingVertical: 4 },
+  text: { flexShrink: 1, textAlign: 'center', lineHeight: 22 },
+});

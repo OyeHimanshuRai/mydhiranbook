@@ -361,7 +361,7 @@ const s = StyleSheet.create({
   valueBig: { color: color.cloth, fontSize: font.title, lineHeight: 28, fontWeight: '800' },
   valueSmall: { color: color.ink, fontSize: font.body, lineHeight: 22, fontWeight: '600' },
   weights: { flexDirection: 'row', backgroundColor: color.card, borderRadius: radius.sm, borderWidth: 1, borderColor: color.line },
-  weight: { flex: 1, paddingVertical: space.sm, paddingHorizontal: space.sm, gap: 2 },
+  weight: { flex: 1, paddingVertical: space.sm, paddingHorizontal: space.sm, gap: 2, justifyContent: 'space-between' },
   weightSep: { borderLeftWidth: 1, borderLeftColor: color.line },
   weightValue: { color: color.ink, fontSize: font.body, lineHeight: 22, fontWeight: '600' },
   huid: { alignSelf: 'flex-start', color: color.soft, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, fontSize: 12, lineHeight: 16, fontWeight: '700', overflow: 'hidden' },
