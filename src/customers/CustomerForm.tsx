@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { ReactNode, useRef, useState } from 'react';
@@ -158,11 +159,11 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
         <View style={s.photoRow}>
           {photo ? <Image source={{ uri: photo }} style={s.photo} accessibilityLabel={t('Selected customer photo')} /> : <View style={[s.photo, s.photoEmpty]}><Text style={s.photoHint}>{t('Photo')}</Text></View>}
           <View style={s.photoBtns}>
-            <Pressable style={[s.small, locked && s.off]} disabled={locked} onPress={() => void choose('camera')} accessibilityRole="button" accessibilityLabel={t('Take a photo')}><Text style={s.smallText}>{t('Take photo')}</Text></Pressable>
-            <Pressable style={[s.small, locked && s.off]} disabled={locked} onPress={() => void choose('library')} accessibilityRole="button" accessibilityLabel={t('Choose a photo from the gallery')}><Text style={s.smallText}>{t('Choose photo')}</Text></Pressable>
+            <Pressable style={[s.small, locked && s.off]} disabled={locked} onPress={() => void choose('camera')} accessibilityRole="button" accessibilityLabel={t('Take a photo')}><Ionicons name="camera-outline" size={20} color={color.cloth} /><Text style={s.smallText}>{t('Take photo')}</Text></Pressable>
+            <Pressable style={[s.small, locked && s.off]} disabled={locked} onPress={() => void choose('library')} accessibilityRole="button" accessibilityLabel={t('Choose a photo from the gallery')}><Ionicons name="images-outline" size={20} color={color.cloth} /><Text style={s.smallText}>{t('Choose photo')}</Text></Pressable>
             {mode === 'edit' && customer?.has_photo && !photoGone ? (
               <Pressable style={[s.small, (locked || removing) && s.off]} disabled={locked || removing} onPress={removeSaved} accessibilityRole="button" accessibilityLabel={t('Remove the saved photo')}>
-                {removing ? <ActivityIndicator color={color.cloth} /> : <Text style={s.smallText}>{t('Remove saved photo')}</Text>}
+                {removing ? <ActivityIndicator color={color.cloth} /> : <><Ionicons name="trash-outline" size={20} color={color.cloth} /><Text style={s.smallText}>{t('Remove saved photo')}</Text></>}
               </Pressable>
             ) : null}
             {photo ? <Pressable style={s.small} disabled={locked} onPress={() => setPhoto(null)} accessibilityRole="button" accessibilityLabel={t('Remove the selected photo')}><Text style={s.smallText}>{t('Remove')}</Text></Pressable> : null}
@@ -237,7 +238,7 @@ const s = StyleSheet.create({
   photoEmpty: { backgroundColor: 'rgba(122,26,29,0.12)', alignItems: 'center', justifyContent: 'center' },
   photoHint: { color: color.cloth, fontSize: font.small, fontWeight: '700' },
   photoBtns: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  small: { minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, justifyContent: 'center' },
+  small: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, justifyContent: 'center' },
   smallText: { color: color.cloth, fontSize: font.small, fontWeight: '700' },
   field: { gap: 4 },
   label: { color: color.soft, fontSize: 12, fontWeight: '600' },

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, Image, KeyboardTypeOptions, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useT } from '../i18n';
@@ -42,11 +43,16 @@ export function Chips<T extends string>({ label: en, value, options, onChange, l
   );
 }
 
-export function Btn({ label: en, onPress, kind = 'primary', disabled, busy }: { label: string; onPress: () => void; kind?: 'primary' | 'plain'; disabled?: boolean; busy?: boolean }) {
+export function Btn({ label: en, onPress, kind = 'primary', disabled, busy, icon }: { label: string; onPress: () => void; kind?: 'primary' | 'plain'; disabled?: boolean; busy?: boolean; icon?: keyof typeof Ionicons.glyphMap }) {
   const label = useT()(en);
   return (
-    <Pressable style={[s.btn, kind === 'plain' && s.btnPlain, (disabled || busy) && s.dim]} disabled={disabled || busy} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}>
-      {busy ? <ActivityIndicator color={kind === 'plain' ? color.cloth : color.onCloth} /> : <Text style={[s.btnText, kind === 'plain' && s.btnTextPlain]}>{label}</Text>}
+    <Pressable style={[s.btn, icon && s.btnIcon, kind === 'plain' && s.btnPlain, (disabled || busy) && s.dim]} disabled={disabled || busy} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}>
+      {busy ? <ActivityIndicator color={kind === 'plain' ? color.cloth : color.onCloth} /> : (
+        <>
+          {icon ? <Ionicons name={icon} size={20} color={kind === 'plain' ? color.cloth : color.onCloth} /> : null}
+          <Text style={[s.btnText, kind === 'plain' && s.btnTextPlain]}>{label}</Text>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -138,12 +144,12 @@ function ItemCard({ n, item, note, onPatch, onRemove }: { n: number; item: ItemF
         {item.photo ? (
           <>
             <Image source={{ uri: item.photo.uri }} style={s.thumb} accessibilityLabel={t('Photo of item {n}', { n: n + 1 })} />
-            <Btn label="Remove photo" kind="plain" onPress={() => onPatch({ photo: null })} />
+            <Btn label="Remove photo" icon="trash-outline" kind="plain" onPress={() => onPatch({ photo: null })} />
           </>
         ) : (
           <>
-            <Btn label="Camera" kind="plain" busy={working} onPress={() => void take('camera')} />
-            <Btn label="Gallery" kind="plain" busy={working} onPress={() => void take('gallery')} />
+            <Btn label="Camera" icon="camera-outline" kind="plain" busy={working} onPress={() => void take('camera')} />
+            <Btn label="Gallery" icon="images-outline" kind="plain" busy={working} onPress={() => void take('gallery')} />
           </>
         )}
       </View>
@@ -213,6 +219,7 @@ const s = StyleSheet.create({
   chipTextOn: { color: color.onCloth },
   dim: { opacity: 0.5 },
   btn: { minHeight: touch, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: color.cloth, alignItems: 'center', justifyContent: 'center' },
+  btnIcon: { flexDirection: 'row', gap: space.xs + 2 },
   btnPlain: { backgroundColor: 'transparent', borderWidth: 1, borderColor: color.cloth },
   btnText: { color: color.onCloth, fontSize: font.body, fontWeight: '700' },
   btnTextPlain: { color: color.cloth },

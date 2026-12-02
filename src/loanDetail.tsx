@@ -173,9 +173,9 @@ function PaymentRow({ p, first }: { p: LoanPayment; first: boolean }) {
         <Text style={s.payAmount} numberOfLines={1}>{p.amount_formatted}</Text>
       </View>
       <View style={s.split3}>
-        <Text style={s.splitText} numberOfLines={1}>{t('Principal')} {p.principal_formatted}</Text>
-        <Text style={s.splitText} numberOfLines={1}>{t('Interest')} {p.interest_formatted}</Text>
-        <Text style={s.splitText} numberOfLines={1}>{t('Penalty')} {p.penalty_formatted}</Text>
+        <Text style={s.splitText}>{t('Principal')} {p.principal_formatted}</Text>
+        <Text style={s.splitText}>{t('Interest')} {p.interest_formatted}</Text>
+        <Text style={s.splitText}>{t('Penalty')} {p.penalty_formatted}</Text>
       </View>
     </View>
   );
@@ -307,8 +307,8 @@ const s = StyleSheet.create({
   pay: { gap: 4 },
   payTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   payAmount: { color: color.ink, fontSize: font.body + 2, lineHeight: 24, fontWeight: '800', minWidth: 110, textAlign: 'right' },
-  split3: { flexDirection: 'row', gap: space.sm },
-  splitText: { flex: 1, color: color.soft, fontSize: 12, lineHeight: 16 },
+  split3: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, rowGap: 2 }, // wraps instead of cutting an amount
+  splitText: { color: color.soft, fontSize: 12, lineHeight: 16 },
 
   checks: { flexDirection: 'row', gap: space.sm },
   check: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch, borderRadius: radius.md, paddingHorizontal: space.sm },

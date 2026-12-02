@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -90,9 +91,9 @@ function Uploader({ detail }: { detail: LoanDetail }) {
             {mine.length ? <View style={s.thumbs}>{mine.map((a) => <Thumb key={a.id} a={a} onOpen={setViewing} />)}</View> : null}
             {working ? <View style={s.working}><ActivityIndicator color={color.cloth} /><Text style={s.hint}>{t('Uploading...')}</Text></View> : (
               <View style={s.btns}>
-                <Small label="Camera" disabled={busy !== null} onPress={() => void add(sl, 'camera')} />
-                <Small label="Gallery" disabled={busy !== null} onPress={() => void add(sl, 'gallery')} />
-                {fail ? <Small label="Retry upload" disabled={busy !== null} onPress={() => void send(sl, fail.photo)} /> : null}
+                <Small label="Camera" icon="camera-outline" disabled={busy !== null} onPress={() => void add(sl, 'camera')} />
+                <Small label="Gallery" icon="images-outline" disabled={busy !== null} onPress={() => void add(sl, 'gallery')} />
+                {fail ? <Small label="Retry upload" icon="refresh" disabled={busy !== null} onPress={() => void send(sl, fail.photo)} /> : null}
               </View>
             )}
             {fail ? <Text style={s.err} accessibilityRole="alert">{fail.message}</Text> : null}
@@ -127,11 +128,12 @@ function Thumb({ a, onOpen }: { a: Attachment; onOpen: (a: Attachment) => void }
   );
 }
 
-function Small({ label: en, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+function Small({ label: en, icon, onPress, disabled }: { label: string; icon?: keyof typeof Ionicons.glyphMap; onPress: () => void; disabled?: boolean }) {
   const label = useT()(en);
   return (
     <Pressable style={[s.small, disabled && s.dim]} disabled={disabled} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }}>
-      <Text style={s.smallText}>{label}</Text>
+      {icon ? <Ionicons name={icon} size={20} color={color.cloth} /> : null}
+      <Text style={s.smallText} numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Text>
     </Pressable>
   );
 }
@@ -144,7 +146,7 @@ const s = StyleSheet.create({
   thumb: { width: 72, height: 72, borderRadius: radius.sm, overflow: 'hidden' },
   doc: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#ece7e1' },
   btns: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  small: { minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, justifyContent: 'center' },
+  small: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, justifyContent: 'center' },
   smallText: { color: color.cloth, fontSize: font.small, fontWeight: '700' },
   dim: { opacity: 0.5 },
   working: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch },
