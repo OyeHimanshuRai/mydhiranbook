@@ -1,22 +1,29 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Avatar } from './CustomerCard';
 import { useT } from './i18n';
 import { formatDate } from './LoanCard';
 import { isPaymentKind } from './payments/types';
 import { color, font, radius, space, touch } from './theme';
 import { ACTION_LABELS, isConfirmAction, isDestructiveAction, LoanDetail, LoanItem, LoanPayment } from './types/loan';
 
-export function Card({ title, children }: { title: string; children: ReactNode }) {
+/** A titled section. Every screen section is one of these so spacing, title and edge look the same. */
+export function Card({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   const t = useT();
   return (
     <View style={s.card}>
-      <Text style={s.cardTitle} accessibilityRole="header">{t(title)}</Text>
+      <View style={s.cardHead}>
+        <Text style={s.cardTitle} accessibilityRole="header">{t(title)}</Text>
+        {aside}
+      </View>
       {children}
     </View>
   );
 }
 
+/** A label and a value on one line, value on the right. Used by the new-loan wizard review. */
 export function Row({ label, value, bold }: { label: string; value: string | null | undefined; bold?: boolean }) {
   const t = useT();
   if (value === null || value === undefined || value === '') return null;
@@ -28,21 +35,59 @@ export function Row({ label, value, bold }: { label: string; value: string | nul
   );
 }
 
+/** Label above value, in a fixed-width cell: `cols` cells per line, so values line up in columns instead of floating. */
+function Cell({ label, value, cols, bold, tone }: { label: string; value: string | null | undefined; cols: 2 | 3; bold?: boolean; tone?: string }) {
+  const t = useT();
+  if (value === null || value === undefined || value === '') return null;
+  return (
+    <View style={[s.cell, { width: cols === 2 ? '50%' : '33.333%' }]} accessible accessibilityLabel={`${t(label)}: ${value}`}>
+      <Text style={s.cellLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>{t(label)}</Text>
+      <Text style={[s.cellValue, bold && s.bold, tone ? { color: tone } : null]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>{value}</Text>
+    </View>
+  );
+}
+
+const Grid = ({ children }: { children: ReactNode }) => <View style={s.grid}>{children}</View>;
+
 const show = (v: number | string | null | undefined, unit = '') => (v === null || v === undefined || v === '' ? null : `${v}${unit}`);
 
-export function BalanceCard({ money }: { money: LoanDetail['money'] }) {
+/** Top of the screen: who it is, what is owed, and how the amount splits. */
+export function SummaryCard({ money, customer, onOpen }: { money: LoanDetail['money']; customer: LoanDetail['customer']; onOpen: () => void }) {
   const t = useT();
   return (
-    <Card title="Balance">
-      <Text style={s.big} accessibilityLabel={`${t('Total outstanding')} ${money.total_outstanding_formatted}`}>{money.total_outstanding_formatted}</Text>
+    <View style={s.hero}>
+      {customer ? (
+        <View style={s.who}>
+          <Pressable style={({ pressed }) => [s.whoMain, pressed && s.pressed]} onPress={onOpen} accessibilityRole="button" accessibilityLabel={t('Open customer {name}', { name: customer.name })}>
+            <Avatar name={customer.name} size={44} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.whoName} numberOfLines={1} maxFontSizeMultiplier={1.3}>{customer.name}</Text>
+              {customer.mobile ? <Text style={s.whoSub} numberOfLines={1}>{customer.mobile}</Text> : null}
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={color.soft} />
+          </Pressable>
+          {customer.mobile ? (
+            <Pressable
+              style={({ pressed }) => [s.call, pressed && s.pressed]}
+              onPress={() => void Linking.openURL(`tel:${customer.mobile}`).catch(() => undefined)}
+              accessibilityRole="button"
+              accessibilityLabel={t('Call {name} on {mobile}', { name: customer.name, mobile: customer.mobile })}
+            >
+              <Ionicons name="call" size={20} color={color.onCloth} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      <View style={s.heroLine} />
       <Text style={s.bigLabel}>{t('Total outstanding')}</Text>
-      <View style={s.split}>
-        <Row label="Principal" value={money.principal_formatted} />
-        <Row label="Outstanding principal" value={money.outstanding_principal_formatted} />
-        <Row label="Interest" value={money.outstanding_interest_formatted} />
-        <Row label="Penalty" value={money.outstanding_penalty_formatted} />
-      </View>
-    </Card>
+      <Text style={s.big} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3} accessibilityLabel={`${t('Total outstanding')} ${money.total_outstanding_formatted}`}>{money.total_outstanding_formatted}</Text>
+      <Grid>
+        <Cell cols={2} label="Principal" value={money.principal_formatted} />
+        <Cell cols={2} label="Outstanding principal" value={money.outstanding_principal_formatted} />
+        <Cell cols={2} label="Interest" value={money.outstanding_interest_formatted} />
+        <Cell cols={2} label="Penalty" value={money.outstanding_penalty_formatted} tone={Number(money.outstanding_penalty) > 0 ? color.danger : undefined} />
+      </Grid>
+    </View>
   );
 }
 
@@ -51,55 +96,40 @@ export function TermsCard({ loan }: { loan: LoanDetail['loan'] }) {
   const rate = loan.interest_rate_monthly === null ? null : `${loan.interest_rate_monthly}% ${t('per month')}${loan.interest_type_label ? ` (${loan.interest_type_label})` : ''}`;
   return (
     <Card title="Terms">
-      <Row label="Loan date" value={formatDate(loan.loan_date)} />
-      <Row label="Maturity" value={formatDate(loan.maturity_date)} />
-      <Row label="Interest counted to" value={formatDate(loan.interest_counted_to)} />
-      <Row label="Tenure" value={loan.tenure_months === null ? null : `${loan.tenure_months} ${loan.tenure_months === 1 ? t('month') : t('months')}`} />
-      <Row label="Interest" value={rate} />
-      <Row label="LTV" value={show(loan.ltv_percent, '%')} />
-      <Row label="Gold rate at pledge" value={loan.gold_rate_at_pledge_formatted} />
+      <Grid>
+        <Cell cols={2} label="Loan date" value={formatDate(loan.loan_date)} />
+        <Cell cols={2} label="Maturity" value={formatDate(loan.maturity_date)} />
+        <Cell cols={2} label="Interest" value={rate} />
+        <Cell cols={2} label="Tenure" value={loan.tenure_months === null ? null : `${loan.tenure_months} ${loan.tenure_months === 1 ? t('month') : t('months')}`} />
+        <Cell cols={2} label="Interest counted to" value={formatDate(loan.interest_counted_to)} />
+        <Cell cols={2} label="LTV" value={show(loan.ltv_percent, '%')} />
+        <Cell cols={2} label="Gold rate at pledge" value={loan.gold_rate_at_pledge_formatted} />
+      </Grid>
       {loan.brought_forward ? <Text style={s.note}>{t('Brought forward from an earlier record.')}</Text> : null}
       {loan.notes ? <Text style={s.note}>{loan.notes}</Text> : null}
     </Card>
   );
 }
 
-export function CustomerCard({ customer, onOpen }: { customer: NonNullable<LoanDetail['customer']>; onOpen: () => void }) {
-  const t = useT();
-  return (
-    <Card title="Customer">
-      <Pressable style={({ pressed }) => [s.link, pressed && s.pressed]} onPress={onOpen} accessibilityRole="button" accessibilityLabel={t('Open customer {name}', { name: customer.name })}>
-        <Text style={s.linkText}>{customer.name}</Text>
-      </Pressable>
-      {customer.mobile ? (
-        <Pressable
-          style={({ pressed }) => [s.link, pressed && s.pressed]}
-          onPress={() => void Linking.openURL(`tel:${customer.mobile}`).catch(() => undefined)}
-          accessibilityRole="button"
-          accessibilityLabel={t('Call {name} on {mobile}', { name: customer.name, mobile: customer.mobile })}
-        >
-          <Text style={s.linkText}>{customer.mobile}</Text>
-        </Pressable>
-      ) : null}
-    </Card>
-  );
-}
-
-function ItemBlock({ item }: { item: LoanItem }) {
+function ItemBlock({ item, first }: { item: LoanItem; first: boolean }) {
   const kind = [item.metal, item.purity_label ?? show(item.purity)].filter(Boolean).join(' ');
   return (
-    <View style={s.block}>
-      <View style={s.blockTop}>
-        <Text style={s.blockTitle}>{item.description}</Text>
+    <View style={[s.item, !first && s.itemSep]}>
+      <View style={s.itemTop}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.blockTitle} numberOfLines={2} maxFontSizeMultiplier={1.3}>{item.description}</Text>
+          {kind ? <Text style={s.muted}>{kind}</Text> : null}
+        </View>
         <Text style={s.tag}>{item.status_label}</Text>
       </View>
-      <Row label="Metal" value={kind} />
-      <Row label="Gross weight" value={show(item.gross_weight, ' g')} />
-      <Row label="Net weight" value={show(item.net_weight, ' g')} />
-      <Row label="Fine weight" value={show(item.fine_weight, ' g')} />
-      <Row label="Market value" value={item.market_value_formatted} />
-      <Row label="Loan value" value={item.loan_value_formatted} />
-      <Row label="HUID" value={item.huid} />
+      <Grid>
+        <Cell cols={3} label="Gross weight" value={show(item.gross_weight, ' g')} />
+        <Cell cols={3} label="Net weight" value={show(item.net_weight, ' g')} />
+        <Cell cols={3} label="Fine weight" value={show(item.fine_weight, ' g')} />
+        <Cell cols={2} label="Market value" value={item.market_value_formatted} />
+        <Cell cols={2} label="Loan value" value={item.loan_value_formatted} bold />
+        <Cell cols={2} label="HUID" value={item.huid} />
+      </Grid>
     </View>
   );
 }
@@ -108,38 +138,45 @@ export function ItemsCard({ items }: { items: LoanItem[] }) {
   const t = useT();
   return (
     <Card title="Pledged items">
-      {items.length === 0 ? <Text style={s.muted}>{t('No items recorded.')}</Text> : items.map((i) => <ItemBlock key={i.id} item={i} />)}
+      {items.length === 0 ? <Text style={s.muted}>{t('No items recorded.')}</Text> : items.map((i, n) => <ItemBlock key={i.id} item={i} first={n === 0} />)}
     </Card>
   );
 }
 
+/** One line that says what is due next, with a Late pill when it is. */
 export function InstallmentCard({ inst }: { inst: NonNullable<LoanDetail['installment']> }) {
   const t = useT();
   const due = formatDate(inst.due_date);
   return (
-    <Card title="Next installment">
-      <View style={s.blockTop}>
-        <Text style={s.amount}>{inst.amount_formatted}</Text>
-        {inst.late ? <Text style={s.late}>{t('Late')}</Text> : null}
-      </View>
-      <Row label="Due" value={due} />
-      <Row label={inst.late ? 'Days late' : 'Days left'} value={String(Math.abs(inst.days))} />
+    <Card title="Next installment" aside={inst.late ? <Text style={s.late}>{t('Late')}</Text> : null}>
+      <Grid>
+        <Cell cols={3} label="Amount" value={inst.amount_formatted} bold />
+        <Cell cols={3} label="Due" value={due} />
+        <Cell cols={3} label={inst.late ? 'Days late' : 'Days left'} value={String(Math.abs(inst.days))} tone={inst.late ? color.danger : undefined} />
+      </Grid>
       {inst.collectable ? null : <Text style={s.muted}>{t('Not collectable yet.')}</Text>}
     </Card>
   );
 }
 
-function PaymentBlock({ p }: { p: LoanPayment }) {
+/** A ledger line: date and type on the left, amount on the right, the split under it. */
+function PaymentRow({ p, first }: { p: LoanPayment; first: boolean }) {
   const t = useT();
   const meta = [formatDate(p.date), p.method_label].filter(Boolean).join(' · ');
   return (
-    <View style={s.block} accessible accessibilityLabel={`${p.type_label}, ${meta}, ${p.amount_formatted}. ${t('Principal')} ${p.principal_formatted}, ${t('Interest')} ${p.interest_formatted}, ${t('Penalty')} ${p.penalty_formatted}`}>
-      <View style={s.blockTop}>
-        <Text style={s.blockTitle}>{p.type_label}</Text>
-        <Text style={s.amount}>{p.amount_formatted}</Text>
+    <View style={[s.pay, !first && s.itemSep]} accessible accessibilityLabel={`${p.type_label}, ${meta}, ${p.amount_formatted}. ${t('Principal')} ${p.principal_formatted}, ${t('Interest')} ${p.interest_formatted}, ${t('Penalty')} ${p.penalty_formatted}`}>
+      <View style={s.payTop}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.blockTitle} numberOfLines={1}>{p.type_label}</Text>
+          {meta ? <Text style={s.muted}>{meta}</Text> : null}
+        </View>
+        <Text style={s.payAmount} numberOfLines={1}>{p.amount_formatted}</Text>
       </View>
-      {meta ? <Text style={s.muted}>{meta}</Text> : null}
-      <Text style={s.muted}>{t('Principal')} {p.principal_formatted} · {t('Interest')} {p.interest_formatted} · {t('Penalty')} {p.penalty_formatted}</Text>
+      <View style={s.split3}>
+        <Text style={s.splitText} numberOfLines={1}>{t('Principal')} {p.principal_formatted}</Text>
+        <Text style={s.splitText} numberOfLines={1}>{t('Interest')} {p.interest_formatted}</Text>
+        <Text style={s.splitText} numberOfLines={1}>{t('Penalty')} {p.penalty_formatted}</Text>
+      </View>
     </View>
   );
 }
@@ -148,7 +185,7 @@ export function PaymentsCard({ payments }: { payments: LoanPayment[] }) {
   const t = useT();
   return (
     <Card title="Payments">
-      {payments.length === 0 ? <Text style={s.muted}>{t('No payments yet.')}</Text> : payments.map((p) => <PaymentBlock key={p.id} p={p} />)}
+      {payments.length === 0 ? <Text style={s.muted}>{t('No payments yet.')}</Text> : payments.map((p, n) => <PaymentRow key={p.id} p={p} first={n === 0} />)}
     </Card>
   );
 }
@@ -156,9 +193,9 @@ export function PaymentsCard({ payments }: { payments: LoanPayment[] }) {
 function Check({ ok, label }: { ok: boolean; label: string }) {
   const t = useT();
   return (
-    <View style={s.check} accessible accessibilityLabel={`${t(label)}: ${ok ? t('done') : t('missing')}`}>
-      <Text style={[s.mark, { color: ok ? color.ok : color.danger }]}>{ok ? '✓' : '✗'}</Text>
-      <Text style={s.rowValue}>{t(label)}</Text>
+    <View style={[s.check, { backgroundColor: ok ? color.okBg : color.dangerBg }]} accessible accessibilityLabel={`${t(label)}: ${ok ? t('done') : t('missing')}`}>
+      <Ionicons name={ok ? 'checkmark-circle' : 'close-circle'} size={20} color={ok ? color.ok : color.danger} />
+      <Text style={[s.checkText, { color: ok ? color.ok : color.danger }]}>{t(label)}</Text>
     </View>
   );
 }
@@ -166,8 +203,10 @@ function Check({ ok, label }: { ok: boolean; label: string }) {
 export function EvidenceCard({ evidence }: { evidence: LoanDetail['evidence'] }) {
   return (
     <Card title="Evidence">
-      <Check ok={evidence.item_photo} label="Item photo" />
-      <Check ok={evidence.id_proof} label="ID proof" />
+      <View style={s.checks}>
+        <Check ok={evidence.item_photo} label="Item photo" />
+        <Check ok={evidence.id_proof} label="ID proof" />
+      </View>
     </Card>
   );
 }
@@ -178,8 +217,8 @@ export function ActivityCard({ activity, loanId }: { activity: NonNullable<LoanD
   return (
     <Card title="Activity">
       {activity.length === 0 ? <Text style={s.muted}>{t('No activity yet.')}</Text> : activity.slice(0, 10).map((a, i) => ( // ponytail: latest 10 only; full log stays on the website
-        <View key={`${a.when}-${i}`} style={s.block}>
-          <Text style={[s.rowValue, { textAlign: 'left' }]}>{a.summary}</Text>
+        <View key={`${a.when}-${i}`} style={[s.log, i > 0 && s.itemSep]}>
+          <Text style={s.logText}>{a.summary}</Text>
           <Text style={s.muted}>{[formatDate(a.when) ?? a.when, a.who].filter(Boolean).join(' · ')}</Text>
         </View>
       ))}
@@ -193,13 +232,13 @@ export function ActivityCard({ activity, loanId }: { activity: NonNullable<LoanD
   );
 }
 
-/** Renders only what the server lists in `actions` (the app never decides availability). Every known key is live (it opens a sheet); an unknown key stays disabled. */
+/** Renders only what the server lists in `actions` (the app never decides availability). Two equal buttons per line; red ones cannot be undone. */
 export function ActionsCard({ actions, onAction }: { actions: string[]; onAction: (key: string) => void }) {
   const t = useT();
   if (actions.length === 0) return null;
   let soon = false;
   return (
-    <Card title="Actions">
+    <View style={s.actionsWrap}>
       <View style={s.actions}>
         {actions.map((a) => {
           const label = t(ACTION_LABELS[a] ?? a.replace(/_/g, ' '));
@@ -213,50 +252,76 @@ export function ActionsCard({ actions, onAction }: { actions: string[]; onAction
                 accessibilityRole="button"
                 accessibilityLabel={label}
               >
-                <Text style={[s.actionText, { color: close ? color.danger : color.onCloth }]}>{label}</Text>
+                <Text style={[s.actionText, { color: close ? color.danger : color.onCloth }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>{label}</Text>
               </Pressable>
             );
           }
           soon = true;
           return (
             <View key={a} style={s.actionBtn} accessible accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${label}, ${t('coming soon')}`}>
-              <Text style={s.actionText}>{label}</Text>
+              <Text style={s.actionText} numberOfLines={1}>{label}</Text>
             </View>
           );
         })}
       </View>
       {soon ? <Text style={s.muted}>{t('Other actions: coming soon')}</Text> : null}
-    </Card>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
   card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.sm },
+  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: 24 },
   cardTitle: { color: color.ink, fontSize: font.body, fontWeight: '700' },
+
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 2 },
   rowLabel: { color: color.soft, fontSize: font.small, flexShrink: 1 },
   rowValue: { color: color.ink, fontSize: font.body, flexShrink: 1, textAlign: 'right' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.xs },
+  cell: { paddingVertical: space.xs + 2, paddingRight: space.sm, gap: 2 },
+  cellLabel: { color: color.soft, fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  cellValue: { color: color.ink, fontSize: font.body, lineHeight: 22 },
   bold: { fontWeight: '700' },
-  big: { color: color.cloth, fontSize: font.big, fontWeight: '700' },
-  bigLabel: { color: color.soft, fontSize: font.small, marginTop: -space.sm },
-  split: { gap: 2, marginTop: space.xs },
-  note: { color: color.soft, fontSize: font.small, lineHeight: 19 },
-  link: { minHeight: touch, justifyContent: 'center' },
-  linkText: { color: color.accent, fontSize: font.body, fontWeight: '600', textDecorationLine: 'underline' },
+
+  hero: { backgroundColor: color.card, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.xs },
+  who: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  whoMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52 },
+  whoName: { color: color.ink, fontSize: font.body, lineHeight: 22, fontWeight: '700' },
+  whoSub: { color: color.soft, fontSize: font.small, lineHeight: 18 },
+  call: { width: 48, height: 48, borderRadius: 24, backgroundColor: color.cloth, alignItems: 'center', justifyContent: 'center' },
+  heroLine: { height: 1, backgroundColor: color.line, marginVertical: space.sm },
+  bigLabel: { color: color.soft, fontSize: font.small, fontWeight: '600' },
+  big: { color: color.cloth, fontSize: 34, lineHeight: 42, fontWeight: '800' },
+
+  note: { color: color.soft, fontSize: font.small, lineHeight: 19, marginTop: space.xs },
+  muted: { color: color.soft, fontSize: font.small, lineHeight: 19 },
   pressed: { opacity: 0.6 },
-  block: { borderTopWidth: 1, borderTopColor: color.line, paddingTop: space.sm, gap: 2 },
-  blockTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  blockTitle: { color: color.ink, fontSize: font.body, fontWeight: '600', flexShrink: 1 },
+
+  item: { gap: space.xs },
+  itemSep: { borderTopWidth: 1, borderTopColor: color.line, paddingTop: space.sm, marginTop: space.xs },
+  itemTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.sm },
+  blockTitle: { color: color.ink, fontSize: font.body, lineHeight: 22, fontWeight: '700' },
   tag: { color: color.soft, fontSize: 12, fontWeight: '700', backgroundColor: '#ece7e1', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, overflow: 'hidden' },
   late: { color: color.danger, backgroundColor: color.dangerBg, fontSize: 12, fontWeight: '700', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, overflow: 'hidden' },
-  amount: { color: color.ink, fontSize: font.body, fontWeight: '700' },
-  muted: { color: color.soft, fontSize: font.small, lineHeight: 19 },
+
+  pay: { gap: 4 },
+  payTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  payAmount: { color: color.ink, fontSize: font.body + 2, lineHeight: 24, fontWeight: '800', minWidth: 110, textAlign: 'right' },
+  split3: { flexDirection: 'row', gap: space.sm },
+  splitText: { flex: 1, color: color.soft, fontSize: 12, lineHeight: 16 },
+
+  checks: { flexDirection: 'row', gap: space.sm },
+  check: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch, borderRadius: radius.md, paddingHorizontal: space.sm },
+  checkText: { fontSize: font.small + 1, fontWeight: '700', flexShrink: 1 },
+
+  log: { gap: 2 },
+  logText: { color: color.ink, fontSize: font.body, lineHeight: 22 },
   logLink: { minHeight: touch, justifyContent: 'center' },
   logLinkText: { color: color.cloth, fontSize: font.body, fontWeight: '700' },
-  check: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch },
-  mark: { fontSize: font.title, fontWeight: '700', width: 28, textAlign: 'center' },
+
+  actionsWrap: { gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  actionBtn: { minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: '#ece7e1', justifyContent: 'center', opacity: 0.6 },
+  actionBtn: { flexGrow: 1, flexBasis: '47%', minHeight: 48, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: '#ece7e1', alignItems: 'center', justifyContent: 'center', opacity: 0.6 },
   actionText: { color: color.soft, fontSize: font.body, fontWeight: '700' },
   actionLive: { opacity: 1, backgroundColor: color.cloth },
   actionClose: { backgroundColor: color.card, borderWidth: 1, borderColor: color.danger },

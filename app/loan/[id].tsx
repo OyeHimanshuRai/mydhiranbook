@@ -5,7 +5,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import { api, ApiError } from '../../src/api';
 import { AppBar } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
-import { ActionsCard, ActivityCard, BalanceCard, CustomerCard, EvidenceCard, InstallmentCard, ItemsCard, PaymentsCard, TermsCard } from '../../src/loanDetail';
+import { ActionsCard, ActivityCard, EvidenceCard, InstallmentCard, ItemsCard, PaymentsCard, SummaryCard, TermsCard } from '../../src/loanDetail';
 import { useEvidenceUploadVisible } from '../../src/evidence/EvidenceUploadCard';
 import { useT } from '../../src/i18n';
 import { LoanExtras } from '../../src/loanExtras';
@@ -60,16 +60,15 @@ export default function LoanDetailScreen() {
             {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryText}>{t('Retry')}</Text></Pressable>}
           </View>
         ) : null}
-        <BalanceCard money={d.money} />
-        <TermsCard loan={d.loan} />
-        {d.customer ? <CustomerCard customer={d.customer} onOpen={() => router.push(`/customer/${d.customer?.id}`)} /> : null}
-        <ItemsCard items={d.items} />
+        <SummaryCard money={d.money} customer={d.customer} onOpen={() => router.push(`/customer/${d.customer?.id}`)} />
+        <ActionsCard actions={d.actions} onAction={setSheet} />
         {d.installment ? <InstallmentCard inst={d.installment} /> : null}
+        <TermsCard loan={d.loan} />
+        <ItemsCard items={d.items} />
         <PaymentsCard payments={d.payments} />
         <ReadOnlyEvidence detail={d} />
         <LoanExtras detail={d} />
         {d.activity ? <ActivityCard activity={d.activity} loanId={d.loan.id} /> : null}
-        <ActionsCard actions={d.actions} onAction={setSheet} />
       </>
     );
   }
