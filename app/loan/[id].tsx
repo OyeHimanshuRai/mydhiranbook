@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { ActionsCard, ActivityCard, BalanceCard, CustomerCard, EvidenceCard, InstallmentCard, ItemsCard, PaymentsCard, TermsCard } from '../../src/loanDetail';
+import { useEvidenceUploadVisible } from '../../src/evidence/EvidenceUploadCard';
+import { useT } from '../../src/i18n';
 import { LoanExtras } from '../../src/loanExtras';
 import { PaymentSheet } from '../../src/payments/PaymentSheet';
 import { ConfirmActionSheet } from '../../src/actions/ConfirmActionSheet';
@@ -21,6 +23,7 @@ export default function LoanDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { signOut } = useAuth();
+  const t = useT();
   const [pulling, setPulling] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null); // the action key whose sheet is open
 
@@ -42,21 +45,21 @@ export default function LoanDetailScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/loans'));
 
   let body;
-  if (!id) body = <Message text="This loan is no longer available." />;
+  if (!id) body = <Message text={t('This loan is no longer available.')} />;
   else if (q.isPending) body = <Skeleton />;
   else if (!d) {
-    body = err?.code === 'not_found' ? <Message text="This loan is no longer available." />
-      : err?.status === 403 || err?.code === 'forbidden' ? <Message text="You do not have access to this loan." />
-      : <Message text={err?.message ?? 'Something went wrong. Try again.'} onRetry={() => void q.refetch()} />;
+    body = err?.code === 'not_found' ? <Message text={t('This loan is no longer available.')} />
+      : err?.status === 403 || err?.code === 'forbidden' ? <Message text={t('You do not have access to this loan.')} />
+      : <Message text={err?.message ?? t('Something went wrong. Try again.')} onRetry={() => void q.refetch()} />;
   } else {
     body = (
       <>
         {q.isError ? (
           <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
             <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>
-              {offline ? 'You are offline. Showing the last loaded details.' : err?.message ?? 'Something went wrong. Try again.'}
+              {offline ? t('You are offline. Showing the last loaded details.') : err?.message ?? t('Something went wrong. Try again.')}
             </Text>
-            {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel="Retry"><Text style={s.retryText}>Retry</Text></Pressable>}
+            {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryText}>{t('Retry')}</Text></Pressable>}
           </View>
         ) : null}
         <BalanceCard money={d.money} />
@@ -65,9 +68,9 @@ export default function LoanDetailScreen() {
         <ItemsCard items={d.items} />
         {d.installment ? <InstallmentCard inst={d.installment} /> : null}
         <PaymentsCard payments={d.payments} />
-        <EvidenceCard evidence={d.evidence} />
+        <ReadOnlyEvidence detail={d} />
         <LoanExtras detail={d} />
-        {d.activity ? <ActivityCard activity={d.activity} /> : null}
+        {d.activity ? <ActivityCard activity={d.activity} loanId={d.loan.id} /> : null}
         <ActionsCard actions={d.actions} onAction={setSheet} />
       </>
     );
@@ -76,8 +79,8 @@ export default function LoanDetailScreen() {
   return (
     <View style={s.page}>
       <View style={[s.header, { paddingTop: insets.top + space.sm }]}>
-        <Pressable style={s.back} onPress={back} accessibilityRole="button" accessibilityLabel="Back"><Text style={s.backText}>‹</Text></Pressable>
-        <Text style={s.title} numberOfLines={1} accessibilityRole="header">{d?.loan.number ?? 'Loan'}</Text>
+        <Pressable style={s.back} onPress={back} accessibilityRole="button" accessibilityLabel={t('Back')}><Text style={s.backText}>‹</Text></Pressable>
+        <Text style={s.title} numberOfLines={1} accessibilityRole="header">{d?.loan.number ?? t('Loan')}</Text>
         {d && tone ? <View style={[s.pill, { backgroundColor: tone.bg }]}><Text style={[s.pillText, { color: tone.fg }]}>{d.loan.status_label}</Text></View> : null}
       </View>
       <ScrollView
@@ -97,18 +100,25 @@ export default function LoanDetailScreen() {
   );
 }
 
+/** The upload card already lists evidence while it is visible, so the read-only card shows only otherwise. */
+function ReadOnlyEvidence({ detail }: { detail: LoanDetail }) {
+  return useEvidenceUploadVisible(detail) ? null : <EvidenceCard evidence={detail.evidence} />;
+}
+
 function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
+  const t = useT();
   return (
     <View style={s.center}>
       <Text style={s.errorText} accessibilityRole="alert">{text}</Text>
-      {onRetry ? <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry"><Text style={s.retryBtnText}>Retry</Text></Pressable> : null}
+      {onRetry ? <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryBtnText}>{t('Retry')}</Text></Pressable> : null}
     </View>
   );
 }
 
 function Skeleton() {
+  const t = useT();
   return (
-    <View style={{ gap: space.md }} accessibilityLabel="Loading loan">
+    <View style={{ gap: space.md }} accessibilityLabel={t('Loading loan')}>
       {[0, 1, 2].map((i) => (
         <View key={i} style={s.skelCard}>
           <View style={[s.bar, { width: '35%' }]} />

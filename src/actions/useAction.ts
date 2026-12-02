@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
+import { t } from '../i18n';
 import { newKey } from '../payments/idempotency';
 import { ActionResult, ReleasePreview, RenewPreview } from '../types/loan';
 
@@ -20,7 +21,7 @@ const isDefinite = (e: ApiError) =>
   e.code === 'validation_failed' || e.code === 'business_rule' ||
   (e.code !== 'request_failed' && e.status >= 400 && e.status < 500 && ![401, 408, 409, 429].includes(e.status));
 
-const toApiError = (e: unknown): ApiError => (e instanceof ApiError ? e : new ApiError('server_error', 'Something went wrong. Try again.', 0));
+const toApiError = (e: unknown): ApiError => (e instanceof ApiError ? e : new ApiError('server_error', t('Something went wrong. Try again.'), 0));
 
 /** The loan to show after the action: a renewal opens the NEW loan (also on a replay, where the server answers with the old loan). */
 export const loanToOpen = (r: ActionResult): number => r.payment?.renewed_loan_id ?? r.loan.loan.id;

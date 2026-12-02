@@ -3,11 +3,16 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { apiText } from '../api';
 
-export type DocRow = { key: string; label: string; payment_id?: number; available: boolean; reason?: string };
+export type DocRow = { key: string; label: string; payment_id?: number; available: boolean; reason?: string; height_pt?: number };
 
 const A4 = { width: 595, height: 842 }; // points
 const TAG_MM = 58; // the web's default bill roll; the tag is one narrow slip
-const TAG = { width: Math.round((TAG_MM / 25.4) * 72), height: 420 };
+const TAG_WIDTH = Math.round((TAG_MM / 25.4) * 72);
+const TAG_HEIGHT = { fallback: 420, min: 220, max: 1600 }; // points; the server sends the slip's own height (items and wrapped lines) as height_pt
+const tagSize = (d: DocRow) => {
+  const h = d.height_pt;
+  return { width: TAG_WIDTH, height: typeof h === 'number' && Number.isFinite(h) ? Math.round(Math.min(TAG_HEIGHT.max, Math.max(TAG_HEIGHT.min, h))) : TAG_HEIGHT.fallback };
+};
 const NO_SHARING = 'Sharing is not available on this device.';
 
 export const rowId = (d: DocRow) => `${d.key}:${d.payment_id ?? ''}`;
@@ -25,7 +30,7 @@ export async function shareDocument(loanId: number, d: DocRow, title: string): P
   let uri: string | null = null;
   try {
     if (!(await Sharing.isAvailableAsync())) throw new Error(NO_SHARING);
-    uri = (await Print.printToFileAsync({ html, ...(d.key === 'item_tag' ? TAG : A4) })).uri;
+    uri = (await Print.printToFileAsync({ html, ...(d.key === 'item_tag' ? tagSize(d) : A4) })).uri;
     try { // the share sheet shows the file name, so give it a readable one instead of the random id
       const file = new File(uri);
       file.rename(`${title.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '') || 'document'}.pdf`);

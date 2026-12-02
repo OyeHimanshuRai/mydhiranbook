@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppLockSwitch } from '../../src/AppLockSwitch';
 import { useAuth } from '../../src/auth';
+import { useT } from '../../src/i18n';
+import { LanguageRow } from '../../src/LanguageRow';
 import { color, font, radius, space, touch } from '../../src/theme';
 import { GateCard, ScreenHeader, useGate } from '../../src/ui';
 
@@ -11,12 +13,15 @@ const MENU = [
   { name: 'Old loans', hint: 'Bring in paper-book loans', href: '/old-loans', permission: 'dhiran.create' },
   { name: 'Reports', hint: 'Password protected', href: '/reports', permission: 'dhiran.reports' },
   { name: 'Settings', hint: 'Defaults, receipts, notifications', href: '/settings', permission: 'dhiran.settings' },
+  { name: 'Staff', hint: 'Add people, change who they are, switch off', href: '/staff', permission: 'staff.view' },
+  { name: 'Roles', hint: 'What each role may do', href: '/roles', permission: 'settings.edit' },
 ] as const;
 
 export default function More() {
   const { profile, signOut } = useAuth();
   const router = useRouter();
   const gate = useGate();
+  const t = useT();
   if (!profile) return null;
 
   return (
@@ -32,11 +37,11 @@ export default function More() {
                   style={({ pressed }) => [s.row, pressed && { backgroundColor: color.paper }]}
                   onPress={() => router.push(m.href)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${m.name}. ${m.hint}`}
+                  accessibilityLabel={`${t(m.name)}. ${t(m.hint)}`}
                 >
                   <View style={{ flex: 1 }}>
-                    <Text style={s.name}>{m.name}</Text>
-                    <Text style={s.hint}>{m.hint}</Text>
+                    <Text style={s.name}>{t(m.name)}</Text>
+                    <Text style={s.hint}>{t(m.hint)}</Text>
                   </View>
                   <Text style={s.go}>›</Text>
                 </Pressable>
@@ -45,7 +50,8 @@ export default function More() {
             <AppLockSwitch />
           </>
         )}
-        <Pressable style={s.signOut} onPress={signOut} accessibilityRole="button" accessibilityLabel="Sign out"><Text style={s.signOutText}>Sign out</Text></Pressable>
+        <LanguageRow />
+        <Pressable style={s.signOut} onPress={signOut} accessibilityRole="button" accessibilityLabel={t('Sign out')}><Text style={s.signOutText}>{t('Sign out')}</Text></Pressable>
       </ScrollView>
     </View>
   );

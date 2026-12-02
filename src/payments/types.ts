@@ -26,6 +26,16 @@ export type PaymentResult = {
   loan: LoanDetail;
 };
 
+/** GET /loans/{id}/interest-preview (data). */
+export type InterestPreview = {
+  allowed: boolean;
+  through_date: string;
+  interest_due: string;
+  interest_due_formatted: string;
+  penalty_due: string;
+  penalty_due_formatted: string;
+};
+
 /** GET /loans/{id}/pre-close-preview (data). */
 export type PreclosePreview = {
   collect: string;

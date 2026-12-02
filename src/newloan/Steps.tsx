@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, Image, KeyboardTypeOptions, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useT } from '../i18n';
 import { Card, Row } from '../loanDetail';
 import { METHODS, PaymentMethod } from '../payments/types';
 import { color, font, radius, space, touch } from '../theme';
@@ -7,29 +8,33 @@ import { useBorrowerSearch } from './hooks';
 import { pickPhoto } from './photo';
 import { Borrower, emptyItem, InterestType, ItemForm, MAX_ITEMS, Metal, Preview, TermsForm } from './types';
 
-export function Field({ label, value, onChange, keyboard = 'default', placeholder, max = 60, locked, hint }: {
+export function Field({ label: en, value, onChange, keyboard = 'default', placeholder, max = 60, locked, hint }: {
   label: string; value: string; onChange: (v: string) => void; keyboard?: KeyboardTypeOptions; placeholder?: string; max?: number; locked?: boolean; hint?: string;
 }) {
+  const t = useT();
+  const label = t(en);
   return (
     <View style={s.field}>
       <Text style={s.label}>{label}</Text>
       <TextInput
-        style={[s.input, locked && s.locked]} value={value} onChangeText={onChange} keyboardType={keyboard} placeholder={placeholder} placeholderTextColor="#a8a29e"
+        style={[s.input, locked && s.locked]} value={value} onChangeText={onChange} keyboardType={keyboard} placeholder={placeholder ? t(placeholder) : undefined} placeholderTextColor="#a8a29e"
         maxLength={max} editable={!locked} autoCorrect={false} accessibilityLabel={label}
       />
-      {hint ? <Text style={s.hint}>{hint}</Text> : null}
+      {hint ? <Text style={s.hint}>{t(hint)}</Text> : null}
     </View>
   );
 }
 
-export function Chips<T extends string>({ label, value, options, onChange, locked }: { label: string; value: T; options: { key: T; label: string }[]; onChange: (v: T) => void; locked?: boolean }) {
+export function Chips<T extends string>({ label: en, value, options, onChange, locked }: { label: string; value: T; options: { key: T; label: string }[]; onChange: (v: T) => void; locked?: boolean }) {
+  const t = useT();
+  const label = t(en);
   return (
     <View style={s.field}>
       <Text style={s.label}>{label}</Text>
       <View style={s.chips}>
         {options.map((o) => (
-          <Pressable key={o.key} disabled={locked} style={[s.chip, value === o.key && s.chipOn, locked && s.dim]} onPress={() => onChange(o.key)} accessibilityRole="button" accessibilityLabel={`${label}: ${o.label}`} accessibilityState={{ selected: value === o.key }}>
-            <Text style={[s.chipText, value === o.key && s.chipTextOn]}>{o.label}</Text>
+          <Pressable key={o.key} disabled={locked} style={[s.chip, value === o.key && s.chipOn, locked && s.dim]} onPress={() => onChange(o.key)} accessibilityRole="button" accessibilityLabel={`${label}: ${t(o.label)}`} accessibilityState={{ selected: value === o.key }}>
+            <Text style={[s.chipText, value === o.key && s.chipTextOn]}>{t(o.label)}</Text>
           </Pressable>
         ))}
       </View>
@@ -37,7 +42,8 @@ export function Chips<T extends string>({ label, value, options, onChange, locke
   );
 }
 
-export function Btn({ label, onPress, kind = 'primary', disabled, busy }: { label: string; onPress: () => void; kind?: 'primary' | 'plain'; disabled?: boolean; busy?: boolean }) {
+export function Btn({ label: en, onPress, kind = 'primary', disabled, busy }: { label: string; onPress: () => void; kind?: 'primary' | 'plain'; disabled?: boolean; busy?: boolean }) {
+  const label = useT()(en);
   return (
     <Pressable style={[s.btn, kind === 'plain' && s.btnPlain, (disabled || busy) && s.dim]} disabled={disabled || busy} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}>
       {busy ? <ActivityIndicator color={kind === 'plain' ? color.cloth : color.onCloth} /> : <Text style={[s.btnText, kind === 'plain' && s.btnTextPlain]}>{label}</Text>}
@@ -48,6 +54,7 @@ export function Btn({ label, onPress, kind = 'primary', disabled, busy }: { labe
 /* ---------- step 1: borrower ---------- */
 
 export function BorrowerStep({ borrower, onPick, onAddNew }: { borrower: Borrower | null; onPick: (b: Borrower | null) => void; onAddNew: () => void }) {
+  const t = useT();
   const [text, setText] = useState('');
   const { rows, busy, error } = useBorrowerSearch(borrower ? '' : text);
   return (
@@ -64,14 +71,14 @@ export function BorrowerStep({ borrower, onPick, onAddNew }: { borrower: Borrowe
         <>
           <Field label="Search by name or mobile" value={text} onChange={setText} placeholder="Type at least 2 letters" max={100} />
           {busy ? <ActivityIndicator color={color.cloth} /> : null}
-          {error ? <Text style={s.err} accessibilityRole="alert">{error}</Text> : null}
+          {error ? <Text style={s.err} accessibilityRole="alert">{t(error)}</Text> : null}
           {rows.map((b) => (
-            <Pressable key={b.id} style={s.option} onPress={() => onPick(b)} accessibilityRole="button" accessibilityLabel={`Pick ${b.name}`}>
+            <Pressable key={b.id} style={s.option} onPress={() => onPick(b)} accessibilityRole="button" accessibilityLabel={t('Pick {name}', { name: b.name })}>
               <Text style={s.optionName}>{b.name}</Text>
               <Text style={s.hint}>{[b.code, b.mobile].filter(Boolean).join(' · ')}</Text>
             </Pressable>
           ))}
-          {!busy && !error && text.trim().length >= 2 && rows.length === 0 ? <Text style={s.hint}>No customer found.</Text> : null}
+          {!busy && !error && text.trim().length >= 2 && rows.length === 0 ? <Text style={s.hint}>{t('No customer found.')}</Text> : null}
           <Btn label="Add new customer" kind="plain" onPress={onAddNew} />
         </>
       )}
@@ -96,6 +103,7 @@ export function ItemsStep({ items, onChange, previewItems }: { items: ItemForm[]
 }
 
 function ItemCard({ n, item, note, onPatch, onRemove }: { n: number; item: ItemForm; note?: Preview['items'][number]; onPatch: (p: Partial<ItemForm>) => void; onRemove?: () => void }) {
+  const t = useT();
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const take = async (source: 'camera' | 'gallery') => {
@@ -107,7 +115,7 @@ function ItemCard({ n, item, note, onPatch, onRemove }: { n: number; item: ItemF
   };
   const other = item.metal === 'other';
   return (
-    <Card title={`Item ${n + 1}`}>
+    <Card title={t('Item {n}', { n: n + 1 })}>
       <Field label="Description" value={item.description} onChange={(v) => onPatch({ description: v })} placeholder="e.g. Gold chain" max={255} />
       <Chips label="Metal" value={item.metal} options={METAL_OPTIONS} onChange={(metal) => onPatch({ metal })} />
       {other ? (
@@ -124,12 +132,12 @@ function ItemCard({ n, item, note, onPatch, onRemove }: { n: number; item: ItemF
         </>
       )}
       {note?.purity_note ? <Text style={s.hint}>{note.purity_note}</Text> : null}
-      {note?.stone_too_heavy ? <Text style={s.err}>Stone weight must be less than the gross weight.</Text> : null}
-      {note ? <Text style={s.value}>{`Value ${note.market_value_formatted} · Loan value ${note.loan_value_formatted}`}</Text> : null}
+      {note?.stone_too_heavy ? <Text style={s.err}>{t('Stone weight must be less than the gross weight.')}</Text> : null}
+      {note ? <Text style={s.value}>{`${t('Value')} ${note.market_value_formatted} · ${t('Loan value')} ${note.loan_value_formatted}`}</Text> : null}
       <View style={s.photoRow}>
         {item.photo ? (
           <>
-            <Image source={{ uri: item.photo.uri }} style={s.thumb} accessibilityLabel={`Photo of item ${n + 1}`} />
+            <Image source={{ uri: item.photo.uri }} style={s.thumb} accessibilityLabel={t('Photo of item {n}', { n: n + 1 })} />
             <Btn label="Remove photo" kind="plain" onPress={() => onPatch({ photo: null })} />
           </>
         ) : (
@@ -139,7 +147,7 @@ function ItemCard({ n, item, note, onPatch, onRemove }: { n: number; item: ItemF
           </>
         )}
       </View>
-      {photoError ? <Text style={s.err} accessibilityRole="alert">{photoError}</Text> : null}
+      {photoError ? <Text style={s.err} accessibilityRole="alert">{t(photoError)}</Text> : null}
       {onRemove ? <Btn label="Remove item" kind="plain" onPress={onRemove} /> : null}
     </Card>
   );
@@ -167,10 +175,11 @@ export function TermsStep({ terms, onChange, locked }: { terms: TermsForm; onCha
 /* ---------- the server's numbers ---------- */
 
 export function PreviewPanel({ data, loading, error }: { data: Preview | null; loading: boolean; error: string | null }) {
+  const t = useT();
   return (
     <Card title="What the server works out">
       {loading ? <ActivityIndicator color={color.cloth} /> : null}
-      {error ? <Text style={s.err} accessibilityRole="alert">{error}</Text> : null}
+      {error ? <Text style={s.err} accessibilityRole="alert">{t(error)}</Text> : null}
       {data ? (
         <>
           <Row label="Market value" value={data.formatted.totalMarketValue} />
@@ -184,7 +193,7 @@ export function PreviewPanel({ data, loading, error }: { data: Preview | null; l
           <Row label="Cash to hand over" value={data.formatted.cashToHandOver} bold />
           {data.nextInstallmentLabel ? <Row label="Next installment" value={data.nextInstallmentLabel} /> : null}
         </>
-      ) : !loading && !error ? <Text style={s.hint}>Fill in the items to see the numbers.</Text> : null}
+      ) : !loading && !error ? <Text style={s.hint}>{t('Fill in the items to see the numbers.')}</Text> : null}
     </Card>
   );
 }

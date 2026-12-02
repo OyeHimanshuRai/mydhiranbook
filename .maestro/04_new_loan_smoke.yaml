@@ -1,0 +1,25 @@
+# New loan wizard, steps 1 (Borrower) and 2 (Items). Creates nothing: leaves the wizard without submitting.
+# Needs MDB_BORROWER = name or mobile (2+ characters) of an existing active customer.
+appId: shop.mydhiranbook.app
+---
+- launchApp
+- runFlow: subflows/ensure_login.yaml
+- tapOn: "New loan"
+- assertVisible: ".*Step 1 of 4.*"
+- tapOn: "Search by name or mobile"
+- inputText: ${MDB_BORROWER}
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Pick .*"
+    timeout: 15000
+- tapOn:
+    text: "Pick .*"
+    index: 0
+- tapOn: "Next"
+- assertVisible: ".*Step 2 of 4.*"
+- assertVisible: "Description"
+- assertVisible: "Metal"
+- assertVisible: "Add another item"
+# Leave without saving: the header back arrow (the first "Back" on screen).
+- back
+- assertVisible: "Search loans"

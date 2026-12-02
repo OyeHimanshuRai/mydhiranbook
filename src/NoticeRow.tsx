@@ -3,6 +3,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from './api';
 import { useAuth } from './auth';
+import { useT } from './i18n';
 import { color, font, radius, space, touch } from './theme';
 import { NoticeLine, NoticesResponse } from './types/notice';
 
@@ -25,6 +26,7 @@ const tones: Record<string, { bar: string; bg: string }> = {
 const neutral = { bar: color.line, bg: color.card };
 
 function NoticeRowBase({ notice, onPress }: { notice: NoticeLine; onPress: (n: NoticeLine) => void }) {
+  const t = useT();
   const tone = tones[notice.severity] ?? neutral;
   const tappable = notice.loans_query !== null;
   const content = (
@@ -33,18 +35,18 @@ function NoticeRowBase({ notice, onPress }: { notice: NoticeLine; onPress: (n: N
       <View style={s.text}>
         <Text style={s.label}>{notice.label}</Text>
         {notice.hint ? <Text style={s.hint}>{notice.hint}</Text> : null}
-        {tappable ? null : <Text style={s.note}>Open the website to review</Text>}
+        {tappable ? null : <Text style={s.note}>{t('Open the website to review')}</Text>}
       </View>
       {tappable ? <Text style={s.chevron} accessible={false}>›</Text> : null}
     </>
   );
   const style = [s.row, { backgroundColor: tone.bg }];
   return tappable ? (
-    <Pressable style={({ pressed }) => [...style, pressed && s.pressed]} onPress={() => onPress(notice)} accessibilityRole="button" accessibilityLabel={`${notice.label}. Show these loans`}>
+    <Pressable style={({ pressed }) => [...style, pressed && s.pressed]} onPress={() => onPress(notice)} accessibilityRole="button" accessibilityLabel={`${notice.label}. ${t('Show these loans')}`}>
       {content}
     </Pressable>
   ) : (
-    <View style={style} accessible accessibilityLabel={`${notice.label}. Open the website to review`}>{content}</View>
+    <View style={style} accessible accessibilityLabel={`${notice.label}. ${t('Open the website to review')}`}>{content}</View>
   );
 }
 

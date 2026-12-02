@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Tex
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { CustomerCard } from '../../src/CustomerCard';
+import { useT } from '../../src/i18n';
 import { color, font, radius, space, touch } from '../../src/theme';
 import type { CustomerListItem, CustomersResponse } from '../../src/types/customer';
 import { ScreenHeader, TabScreen } from '../../src/ui';
@@ -20,12 +21,14 @@ function customersPath(page: number, search: string) {
 
 export default function Customers() {
   const { profile } = useAuth();
+  const t = useT();
   // Gate message replaces the content (and no request is made) unless access is ok.
-  return profile?.access === 'ok' ? <CustomersList /> : <TabScreen title="Customers">{null}</TabScreen>;
+  return profile?.access === 'ok' ? <CustomersList /> : <TabScreen title={t('Customers')}>{null}</TabScreen>;
 }
 
 function CustomersList() {
   const { signOut, profile } = useAuth();
+  const t = useT();
   const canAdd = !!profile?.permissions.includes('dhiran.create');
   const router = useRouter();
   const [input, setInput] = useState('');
@@ -69,7 +72,7 @@ function CustomersList() {
 
   let body;
   if (q.isPending) body = <Skeleton />;
-  else if (q.isError && !q.data) body = <ErrorState message={err?.message ?? 'Something went wrong. Try again.'} onRetry={() => void q.refetch()} />;
+  else if (q.isError && !q.data) body = <ErrorState message={err?.message ?? t('Something went wrong. Try again.')} onRetry={() => void q.refetch()} />;
   else body = (
     <FlatList
       data={customers}
@@ -82,10 +85,10 @@ function CustomersList() {
       onEndReached={onEnd}
       onEndReachedThreshold={0.5}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}
-      ListEmptyComponent={<Text style={s.empty}>{search ? 'No customers match' : 'No customers yet'}</Text>}
+      ListEmptyComponent={<Text style={s.empty}>{search ? t('No customers match') : t('No customers yet')}</Text>}
       ListFooterComponent={
         q.isFetchingNextPage ? <ActivityIndicator style={s.footer} color={color.cloth} />
-          : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel="Retry loading more customers"><Text style={s.retryText}>Could not load more. Tap to retry</Text></Pressable>
+          : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel={t('Retry loading more customers')}><Text style={s.retryText}>{t('Could not load more. Tap to retry')}</Text></Pressable>
           : null
       }
     />
@@ -93,24 +96,24 @@ function CustomersList() {
 
   return (
     <View style={s.page}>
-      <ScreenHeader title="Customers" sub={total === null ? undefined : `${total} ${total === 1 ? 'customer' : 'customers'}`}>
+      <ScreenHeader title={t('Customers')} sub={total === null ? undefined : `${total} ${total === 1 ? t('customer') : t('customers')}`}>
         <View style={s.searchRow}>
           <TextInput
             style={s.search}
             value={input}
             onChangeText={setInput}
             maxLength={100}
-            placeholder="Search name, mobile or code"
+            placeholder={t('Search name, mobile or code')}
             placeholderTextColor="#a8a29e"
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="search"
             clearButtonMode="while-editing"
-            accessibilityLabel="Search customers by name, mobile or code"
+            accessibilityLabel={t('Search customers by name, mobile or code')}
           />
           {canAdd ? (
-            <Pressable style={s.addBtn} onPress={() => router.push('/customer/new')} accessibilityRole="button" accessibilityLabel="Add customer">
-              <Text style={s.addText}>+ Add</Text>
+            <Pressable style={s.addBtn} onPress={() => router.push('/customer/new')} accessibilityRole="button" accessibilityLabel={t('Add customer')}>
+              <Text style={s.addText}>+ {t('Add')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -118,9 +121,9 @@ function CustomersList() {
       {q.isError && q.data ? (
         <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
           <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>
-            {offline ? 'You are offline. Showing the last loaded customers.' : err?.message ?? 'Something went wrong. Try again.'}
+            {offline ? t('You are offline. Showing the last loaded customers.') : err?.message ?? t('Something went wrong. Try again.')}
           </Text>
-          {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel="Retry"><Text style={s.retryText}>Retry</Text></Pressable>}
+          {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryText}>{t('Retry')}</Text></Pressable>}
         </View>
       ) : null}
       {body}
@@ -129,8 +132,9 @@ function CustomersList() {
 }
 
 function Skeleton() {
+  const t = useT();
   return (
-    <View style={s.list} accessibilityLabel="Loading customers">
+    <View style={s.list} accessibilityLabel={t('Loading customers')}>
       {[0, 1, 2, 3, 4, 5, 6].map((i) => (
         <View key={i} style={[s.skelCard, s.skelRow]}>
           <View style={s.skelAvatar} />
@@ -145,10 +149,11 @@ function Skeleton() {
 }
 
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const t = useT();
   return (
     <View style={s.center}>
       <Text style={s.errorText} accessibilityRole="alert">{message}</Text>
-      <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry"><Text style={s.retryBtnText}>Retry</Text></Pressable>
+      <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryBtnText}>{t('Retry')}</Text></Pressable>
     </View>
   );
 }

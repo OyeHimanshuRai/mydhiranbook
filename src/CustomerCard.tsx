@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useT } from './i18n';
 import { color, font, radius, space, touch } from './theme';
 import type { CustomerListItem } from './types/customer';
 
@@ -16,6 +17,7 @@ export function Avatar({ name, size = AVATAR }: { name: string; size?: number })
 }
 
 function CustomerCardBase({ customer, onPress }: { customer: CustomerListItem; onPress?: (customer: CustomerListItem) => void }) {
+  const t = useT();
   const hasActive = customer.active_loans > 0;
   const parts = [customer.mobile, customer.customer_code].filter(Boolean).join(', ');
   return (
@@ -23,7 +25,7 @@ function CustomerCardBase({ customer, onPress }: { customer: CustomerListItem; o
       style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }]}
       onPress={() => onPress?.(customer)}
       accessibilityRole="button"
-      accessibilityLabel={`Customer ${customer.name}${parts ? `, ${parts}` : ''}${hasActive ? `, ${customer.active_loans} active, outstanding ${customer.outstanding_formatted}` : ''}`}
+      accessibilityLabel={`${t('Customer')} ${customer.name}${parts ? `, ${parts}` : ''}${hasActive ? `, ${t('{n} active', { n: customer.active_loans })}, ${t('Outstanding')} ${customer.outstanding_formatted}` : ''}`}
     >
       <Avatar name={customer.name} />
       <View style={s.mid}>
@@ -33,7 +35,7 @@ function CustomerCardBase({ customer, onPress }: { customer: CustomerListItem; o
       </View>
       {hasActive ? (
         <View style={s.right}>
-          <Text style={s.active}>{customer.active_loans} active</Text>
+          <Text style={s.active}>{t('{n} active', { n: customer.active_loans })}</Text>
           <Text style={s.amount} numberOfLines={1}>{customer.outstanding_formatted}</Text>
         </View>
       ) : null}

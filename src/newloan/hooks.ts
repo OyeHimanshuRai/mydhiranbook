@@ -2,10 +2,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
+import { t } from '../i18n';
 import { newKey } from '../payments/idempotency';
 import { Borrower, CreateResult, DraftField, DraftRead, Preview } from './types';
 
-const asError = (e: unknown) => (e instanceof ApiError ? e : new ApiError('server_error', 'Something went wrong. Try again.', 0));
+const asError = (e: unknown) => (e instanceof ApiError ? e : new ApiError('server_error', t('Something went wrong. Try again.'), 0));
 const authLost = (e: ApiError) => e.status === 401 || e.code === 'session_revoked';
 
 /** Sign out when the session is gone; every hook here reports through this. */

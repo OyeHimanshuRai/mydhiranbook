@@ -2,6 +2,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from './auth';
+import { t, useT } from './i18n';
 import { getPref, setPref } from './session';
 import { color, font, radius, space, touch } from './theme';
 
@@ -9,10 +10,10 @@ const PREF = 'mdb_applock';
 const LOCK_AFTER_MS = 60_000;
 
 type Lock = { enabled: boolean; setEnabled: (on: boolean) => Promise<string | null> };
-const Ctx = createContext<Lock>({ enabled: false, setEnabled: async () => 'App lock is not available.' });
+const Ctx = createContext<Lock>({ enabled: false, setEnabled: async () => t('App lock is not available.') });
 export const useAppLock = () => useContext(Ctx);
 
-const unlock = async () => (await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock MyDhiranBook', cancelLabel: 'Cancel' })).success;
+const unlock = async () => (await LocalAuthentication.authenticateAsync({ promptMessage: t('Unlock MyDhiranBook'), cancelLabel: t('Cancel') })).success;
 
 /**
  * Optional fingerprint / face / device-PIN lock. When on: locked at app start and after 60 s in the background. While locked the app tree is
@@ -20,6 +21,7 @@ const unlock = async () => (await LocalAuthentication.authenticateAsync({ prompt
  */
 export function AppLockProvider({ children }: { children: ReactNode }) {
   const { profile } = useAuth();
+  useT();
   const [loaded, setLoaded] = useState(false);
   const [enabled, setOn] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -59,9 +61,9 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
     if (on) {
       try {
         const level = (await LocalAuthentication.hasHardwareAsync()) ? await LocalAuthentication.getEnrolledLevelAsync() : LocalAuthentication.SecurityLevel.NONE;
-        if (level === LocalAuthentication.SecurityLevel.NONE) return 'Set up a fingerprint, face or screen lock (PIN, pattern) in your phone settings first.';
-        if (!(await unlock())) return 'Not unlocked, so the lock stays off.';
-      } catch { return 'App lock is not available on this device.'; }
+        if (level === LocalAuthentication.SecurityLevel.NONE) return t('Set up a fingerprint, face or screen lock (PIN, pattern) in your phone settings first.');
+        if (!(await unlock())) return t('Not unlocked, so the lock stays off.');
+      } catch { return t('App lock is not available on this device.'); }
     }
     await setPref(PREF, on ? '1' : '0');
     setOn(on);
@@ -75,9 +77,9 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
       <View style={[s.fill, shown && s.hidden]}>{children}</View>
       <Modal visible={shown} animationType="none" statusBarTranslucent onRequestClose={() => {}}>
         <View style={s.lock} accessibilityViewIsModal>
-          <Text style={s.title} accessibilityRole="header">MyDhiranBook is locked</Text>
-          <Text style={s.sub}>Unlock with your fingerprint, face or phone PIN.</Text>
-          <Pressable style={s.btn} onPress={() => void ask()} accessibilityRole="button" accessibilityLabel="Unlock"><Text style={s.btnText}>Unlock</Text></Pressable>
+          <Text style={s.title} accessibilityRole="header">{t('MyDhiranBook is locked')}</Text>
+          <Text style={s.sub}>{t('Unlock with your fingerprint, face or phone PIN.')}</Text>
+          <Pressable style={s.btn} onPress={() => void ask()} accessibilityRole="button" accessibilityLabel={t('Unlock')}><Text style={s.btnText}>{t('Unlock')}</Text></Pressable>
         </View>
       </Modal>
     </Ctx.Provider>

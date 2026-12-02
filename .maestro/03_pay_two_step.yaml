@@ -1,0 +1,75 @@
+# Pay interest and repay principal: amount -> Review -> Confirm sheet. Stops BEFORE Confirm unless MDB_ALLOW_WRITE=1
+# (then it records a real payment of MDB_PAY_AMOUNT on the first active loan: use a demo shop only).
+appId: shop.mydhiranbook.app
+env:
+  MDB_ALLOW_WRITE: "0"
+  MDB_PAY_AMOUNT: "1"
+---
+- launchApp
+- runFlow: subflows/ensure_login.yaml
+- tapOn: "Show Active loans"
+- extendedWaitUntil:
+    visible: "Loan .*"
+    timeout: 15000
+- tapOn:
+    text: "Loan .*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Total outstanding .*"
+    timeout: 15000
+
+# --- Pay interest ---
+- scrollUntilVisible:
+    element: "Pay interest"
+- tapOn: "Pay interest"
+- assertVisible: "Amount in rupees"
+- tapOn: "Amount in rupees"
+- inputText: ${MDB_PAY_AMOUNT}
+- hideKeyboard
+- tapOn: "Review"
+# Confirm sheet: the frozen summary line, Back and Confirm.
+- assertVisible: "Record .*interest payment.*"
+- assertVisible: "Confirm"
+- runFlow:
+    when:
+      true: ${MDB_ALLOW_WRITE == '1'}
+    commands:
+      - tapOn: "Confirm"
+      - extendedWaitUntil:
+          visible: ".*Interest payment recorded.*"
+          timeout: 20000
+      - tapOn: "Done"
+- runFlow:
+    when:
+      true: ${MDB_ALLOW_WRITE != '1'}
+    commands:
+      - tapOn:
+          text: "Close"
+          index: 0
+
+# --- Repay principal ---
+- scrollUntilVisible:
+    element: "Repay principal"
+- tapOn: "Repay principal"
+- tapOn: "Amount in rupees"
+- inputText: ${MDB_PAY_AMOUNT}
+- hideKeyboard
+- tapOn: "Review"
+- assertVisible: "Record .*principal repayment.*"
+- assertVisible: "Confirm"
+- runFlow:
+    when:
+      true: ${MDB_ALLOW_WRITE == '1'}
+    commands:
+      - tapOn: "Confirm"
+      - extendedWaitUntil:
+          visible: ".*Repayment recorded.*"
+          timeout: 20000
+      - tapOn: "Done"
+- runFlow:
+    when:
+      true: ${MDB_ALLOW_WRITE != '1'}
+    commands:
+      - tapOn:
+          text: "Close"
+          index: 0

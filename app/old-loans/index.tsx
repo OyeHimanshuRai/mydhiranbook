@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Sty
 import { api } from '../../src/api';
 import { LoanCard } from '../../src/LoanCard';
 import { Banner, Btn, Chip, Failure, Screen, asApiError, retryOnce, ui, useSessionGuard } from '../../src/more/common';
+import { useT } from '../../src/i18n';
 import { OldLoan, OldLoansResponse } from '../../src/more/types';
 import { color, font, space } from '../../src/theme';
 
@@ -12,6 +13,7 @@ const FILTERS = [['', 'All'], ['missing', 'Evidence missing'], ['done', 'Evidenc
 
 export default function OldLoans() {
   const router = useRouter();
+  const t = useT();
   const [evidence, setEvidence] = useState<string>('');
   const [pulling, setPulling] = useState(false);
 
@@ -38,7 +40,7 @@ export default function OldLoans() {
   const onEnd = () => { if (q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError) void q.fetchNextPage(); };
 
   let body;
-  if (q.isPending) body = <ActivityIndicator style={{ marginVertical: space.xl }} color={color.cloth} accessibilityLabel="Loading old loans" />;
+  if (q.isPending) body = <ActivityIndicator style={{ marginVertical: space.xl }} color={color.cloth} accessibilityLabel={t('Loading old loans')} />;
   else if (q.isError && !q.data) body = <Failure error={err} onRetry={() => void q.refetch()} />;
   else body = (
     <FlatList
@@ -47,7 +49,7 @@ export default function OldLoans() {
       renderItem={({ item }) => (
         <View>
           <LoanCard loan={item} />
-          {item.evidence_ok ? null : <Text style={s.missing} accessibilityLabel="Photo or ID proof missing">Photo or ID proof missing</Text>}
+          {item.evidence_ok ? null : <Text style={s.missing} accessibilityLabel={t('Photo or ID proof missing')}>{t('Photo or ID proof missing')}</Text>}
         </View>
       )}
       contentContainerStyle={ui.list}
@@ -55,18 +57,21 @@ export default function OldLoans() {
       onEndReached={onEnd}
       onEndReachedThreshold={0.5}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}
-      ListEmptyComponent={<Text style={ui.empty}>No old loans yet</Text>}
+      ListEmptyComponent={<Text style={ui.empty}>{t('No old loans yet')}</Text>}
       ListFooterComponent={
         q.isFetchingNextPage ? <ActivityIndicator style={{ paddingVertical: space.md }} color={color.cloth} />
-          : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel="Retry loading more"><Text style={s.retryText}>Could not load more. Tap to retry</Text></Pressable>
+          : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel={t('Retry loading more')}><Text style={s.retryText}>{t('Could not load more. Tap to retry')}</Text></Pressable>
           : null
       }
     />
   );
 
   return (
-    <Screen title="Old loans" sub={total === undefined ? undefined : `${total} ${total === 1 ? 'loan' : 'loans'}`}>
-      <View style={s.add}><Btn label="Add old loan" onPress={() => router.push('/old-loans/new')} /></View>
+    <Screen title="Old loans" sub={total === undefined ? undefined : `${total} ${total === 1 ? t('loan') : t('loans')}`}>
+      <View style={s.add}>
+        <Btn label="Add old loan" onPress={() => router.push('/old-loans/new')} />
+        <Btn label="Import from CSV" ghost onPress={() => router.push('/old-loans/import')} />
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={ui.chipScroll} contentContainerStyle={ui.chips}>
         {FILTERS.map(([key, label]) => <Chip key={key} label={label} selected={evidence === key} onPress={() => setEvidence(key)} />)}
       </ScrollView>
@@ -77,7 +82,7 @@ export default function OldLoans() {
 }
 
 const s = StyleSheet.create({
-  add: { paddingHorizontal: space.md, paddingTop: space.md },
+  add: { paddingHorizontal: space.md, paddingTop: space.md, gap: space.sm },
   missing: { color: color.warn, fontSize: font.small, fontWeight: '600', marginTop: space.xs, marginLeft: space.sm },
   retry: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   retryText: { color: color.cloth, fontSize: font.small, fontWeight: '700' },

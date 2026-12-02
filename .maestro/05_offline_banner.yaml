@@ -1,0 +1,17 @@
+# Offline banner on the Loans tab. Android only (setAirplaneMode). If the emulator ignores airplane mode
+# (adb reverse keeps working), stop the local server while the banner step waits instead (see README).
+appId: shop.mydhiranbook.app
+---
+- launchApp
+- runFlow: subflows/ensure_login.yaml
+# The list is cached now; going offline and changing the filter forces a refetch that fails with the cached rows still shown.
+- setAirplaneMode: enabled
+- tapOn: "Show Active loans"
+- extendedWaitUntil:
+    visible: "You are offline. Showing the last loaded loans."
+    timeout: 30000
+- setAirplaneMode: disabled
+- tapOn: "Show All loans"
+- extendedWaitUntil:
+    notVisible: "You are offline. Showing the last loaded loans."
+    timeout: 30000

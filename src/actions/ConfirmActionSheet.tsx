@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
+import { useT } from '../i18n';
 import { color } from '../theme';
 import { ACTION_LABELS, ConfirmAction, isDestructiveAction, LoanDetail } from '../types/loan';
 import { Btn, ErrorBox, OkBox, Sheet, ss, WarnBox } from './SheetShell';
@@ -25,6 +26,7 @@ type Props = { kind: ConfirmAction; loanId: string; detail: LoanDetail; onClose:
 /** Cancel, activate, send notice, forfeit. Cancel and forfeit need a second, explicit tap. Mounted only while open (one idempotency key per open). */
 export function ConfirmActionSheet({ kind, loanId, detail, onClose }: Props) {
   const act = useAction(loanId, PATH[kind]);
+  const t = useT();
   const danger = isDestructiveAction(kind);
   const [sure, setSure] = useState(false);
   const [reason, setReason] = useState('');
@@ -59,8 +61,8 @@ export function ConfirmActionSheet({ kind, loanId, detail, onClose }: Props) {
   } else if (locked) {
     body = (
       <View style={ss.stack}>
-        <ErrorBox text={`${boxErr ?? 'Something went wrong.'} We could not confirm whether this was done.`} />
-        <Text style={ss.muted}>Retrying is safe: it cannot happen twice.</Text>
+        <ErrorBox text={`${boxErr ?? t('Something went wrong.')} ${t('We could not confirm whether this was done.')}`} />
+        <Text style={ss.muted}>{t('Retrying is safe: it cannot happen twice.')}</Text>
         <View style={ss.rowBtns}>
           <Btn label="Check the loan first" kind="ghost" disabled={act.pending} onPress={checkLoan} />
           <Btn label={act.pending ? WORKING[kind] : 'Retry the same'} busy={act.pending} disabled={act.pending} danger={danger} onPress={() => void confirm()} />
@@ -71,30 +73,30 @@ export function ConfirmActionSheet({ kind, loanId, detail, onClose }: Props) {
     const second = danger && sure;
     body = (
       <View style={ss.stack}>
-        <Text style={ss.body}>{WHAT[kind]}</Text>
+        <Text style={ss.body}>{t(WHAT[kind])}</Text>
         {kind === 'cancel' && !second ? (
           <View>
-            <Text style={ss.label}>Reason (optional)</Text>
+            <Text style={ss.label}>{t('Reason (optional)')}</Text>
             <TextInput
               style={[ss.input, ss.inputSmall, reasonErr ? ss.inputBad : null]}
               value={reason}
               onChangeText={(t) => { setReason(t); act.clearError(); }}
               maxLength={255}
-              placeholder="Why is this loan cancelled?"
+              placeholder={t('Why is this loan cancelled?')}
               placeholderTextColor={color.soft}
-              accessibilityLabel="Reason for cancelling, optional"
+              accessibilityLabel={t('Reason for cancelling, optional')}
             />
             {reasonErr ? <Text style={ss.fieldErr} accessibilityRole="alert">{reasonErr}</Text> : null}
           </View>
         ) : null}
-        {second ? <Text style={[ss.confirm, { color: color.danger }]} accessibilityRole="header">{SURE[kind]}</Text> : null}
+        {second ? <Text style={[ss.confirm, { color: color.danger }]} accessibilityRole="header">{t(SURE[kind] ?? '')}</Text> : null}
         {boxErr ? <ErrorBox text={boxErr} /> : null}
         <View style={ss.rowBtns}>
           {second ? <Btn label="Back" kind="ghost" disabled={act.pending} onPress={() => { setSure(false); act.clearError(); }} /> : <Btn label="Not now" kind="ghost" disabled={act.pending} onPress={onClose} />}
           {danger && !sure ? (
             <Btn label="Continue" danger onPress={() => { act.clearError(); setSure(true); }} />
           ) : (
-            <Btn label={act.pending ? WORKING[kind] : `Yes, ${(ACTION_LABELS[kind] ?? kind).toLowerCase()}`} busy={act.pending} disabled={act.pending} danger={danger} onPress={() => void confirm()} />
+            <Btn label={act.pending ? WORKING[kind] : t('Yes, {action}', { action: t(ACTION_LABELS[kind] ?? kind).toLowerCase() })} busy={act.pending} disabled={act.pending} danger={danger} onPress={() => void confirm()} />
           )}
         </View>
       </View>

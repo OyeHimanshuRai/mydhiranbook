@@ -10,6 +10,7 @@ const del = async (k: string) => { if (web) globalThis.localStorage?.removeItem(
 /** Small per-device settings (the app-lock switch) in the same secure store. */
 export const getPref = get;
 export const setPref = set;
+export const delPref = del;
 
 export const getToken = () => get('mdb_token');
 export const saveToken = (t: string) => set('mdb_token', t);

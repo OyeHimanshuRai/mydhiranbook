@@ -1,0 +1,19 @@
+# Fresh install state -> sign in with MDB_EMAIL / MDB_PASSWORD -> Loans tab.
+appId: shop.mydhiranbook.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: "MyDhiranBook"
+- assertVisible: "Email or mobile number"
+- tapOn: "you@shop.com or 98xxxxxx10"
+- inputText: ${MDB_EMAIL}
+- tapOn: "Your password"
+- inputText: ${MDB_PASSWORD}
+- hideKeyboard
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Search loans"
+    timeout: 20000
+- assertVisible: "Customers"
+- assertVisible: "Notices"
+- assertVisible: "More"

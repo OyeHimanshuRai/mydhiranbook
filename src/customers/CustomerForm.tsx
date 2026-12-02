@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressa
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
+import { useT } from '../i18n';
 import { newKey } from '../payments/idempotency';
 import { color, font, radius, space, touch } from '../theme';
 import { GateCard, useGate } from '../ui';
@@ -18,6 +19,7 @@ type Body = Partial<Record<Key, string>>;
 export type EditCustomer = {
   id: number; first_name: string; last_name: string | null; mobile: string | null; address: string | null; state_code: string | null; notes: string | null;
   kyc: { has_pan: boolean; pan_masked: string | null; has_id_number: boolean; aadhaar_masked: string | null };
+  has_photo?: boolean;
 };
 type Saved = { replayed?: boolean; duplicate?: boolean; message?: string; customer: { id: number; name: string } };
 type Phase = 'idle' | 'ambiguous' | 'conflict';
@@ -38,6 +40,7 @@ const isDefinite = (e: ApiError) =>
 /** Add or edit a customer. One idempotency key per attempt: kept (with the typed values locked) after offline / 5xx, renewed after a definite 4xx, never retried after a 409. */
 export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; customer?: EditCustomer; returnTo?: string }) {
   const router = useRouter();
+  const t = useT();
   const cache = useQueryClient();
   const { signOut } = useAuth();
   const [v, setV] = useState({
@@ -45,6 +48,8 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
     state_code: customer?.state_code ?? '', pan: '', id_number: '', notes: customer?.notes ?? '',
   });
   const [photo, setPhoto] = useState<string | null>(null);
+  const [photoGone, setPhotoGone] = useState(false); // the saved photo was removed from this screen
+  const [removing, setRemoving] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [top, setTop] = useState('');
   const [saving, setSaving] = useState(false);
@@ -57,16 +62,16 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
   const locked = saving || phase !== 'idle';
 
   const setPhase = (p: Phase) => { phaseRef.current = p; setPhaseState(p); };
-  const set = (k: Key) => (t: string) => { setV((o) => ({ ...o, [k]: t })); setErrors((o) => ({ ...o, [k]: undefined })); };
+  const set = (k: Key) => (text: string) => { setV((o) => ({ ...o, [k]: text })); setErrors((o) => ({ ...o, [k]: undefined })); };
 
   /** Client-side checks that mirror the server's; the server still decides. Returns the body or null. */
   const check = (): Body | null => {
     const e: Partial<Record<string, string>> = {};
     const first = v.first_name.trim();
-    if (!first) e.first_name = 'Enter the first name.';
-    if (v.mobile.length !== 10) e.mobile = 'Enter a 10 digit mobile number.';
+    if (!first) e.first_name = t('Enter the first name.');
+    if (v.mobile.length !== 10) e.mobile = t('Enter a 10 digit mobile number.');
     const pan = v.pan.trim().toUpperCase();
-    if (pan && !PAN_RE.test(pan)) e.pan = 'PAN looks like ABCDE1234F.';
+    if (pan && !PAN_RE.test(pan)) e.pan = t('PAN looks like ABCDE1234F.');
     setErrors(e);
     if (Object.keys(e).length) return null;
     const body: Body = { first_name: first, last_name: v.last_name.trim(), mobile: v.mobile, address: v.address.trim(), state_code: v.state_code.trim(), notes: v.notes.trim() };
@@ -95,24 +100,24 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
       void cache.invalidateQueries({ queryKey: ['customers'] });
       void cache.invalidateQueries({ queryKey: ['customer', String(id)] });
       // A photo never replaces an existing customer's (duplicate mobile); a failed photo never loses the saved customer.
-      let note = data.duplicate ? `${data.customer.name} already has this mobile number, so that customer was opened.` : '';
+      let note = data.duplicate ? t('{name} already has this mobile number, so that customer was opened.', { name: data.customer.name }) : '';
       if (photo && !data.duplicate) {
         try { await uploadCustomerPhoto(id, photo); void cache.invalidateQueries({ queryKey: ['customer', String(id)] }); }
-        catch (pe) { note = `Customer saved, but the photo was not: ${pe instanceof ApiError ? pe.message : 'try again from the customer page.'}`; }
+        catch (pe) { note = `${t('Customer saved, but the photo was not:')} ${pe instanceof ApiError ? pe.message : t('try again from the customer page.')}`; }
       }
-      if (note) Alert.alert(mode === 'edit' ? 'Saved' : 'Customer', note, [{ text: 'OK', onPress: () => go(id) }]); else go(id);
+      if (note) Alert.alert(mode === 'edit' ? t('Saved') : t('Customer'), note, [{ text: t('OK'), onPress: () => go(id) }]); else go(id);
     } catch (err) {
-      const e = err instanceof ApiError ? err : new ApiError('server_error', 'Something went wrong. Try again.', 0);
+      const e = err instanceof ApiError ? err : new ApiError('server_error', t('Something went wrong. Try again.'), 0);
       if (e.status === 401 || e.code === 'session_revoked') void signOut();
       if (e.status === 409 || e.code === 'idempotency_conflict') {
-        setTop(RECORDED); setPhase('conflict');
+        setTop(t(RECORDED)); setPhase('conflict');
         void cache.invalidateQueries({ queryKey: ['customers'] }); if (customer) void cache.invalidateQueries({ queryKey: ['customer', String(customer.id)] });
       } else if (isDefinite(e)) {
         key.current = newKey(); sent.current = null; setPhase('idle');
         if (e.field && e.field in v) setErrors((o) => ({ ...o, [e.field as string]: e.message })); else setTop(e.message);
       } else {
         setPhase('ambiguous');
-        setTop(e.code === 'offline' ? 'No connection. Your details are kept: tap Retry when you are back online.' : `${e.message} Tap Retry to send the same details again.`);
+        setTop(e.code === 'offline' ? t('No connection. Your details are kept: tap Retry when you are back online.') : `${e.message} ${t('Tap Retry to send the same details again.')}`);
       }
     } finally {
       busy.current = false; setSaving(false);
@@ -120,11 +125,30 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
   };
 
   const choose = async (source: 'camera' | 'library') => {
-    try { const uri = await pickCustomerPhoto(source); if (uri) setPhoto(uri); } catch (e) { Alert.alert('Photo', e instanceof Error ? e.message : 'Could not use this photo.'); }
+    try { const uri = await pickCustomerPhoto(source); if (uri) setPhoto(uri); } catch (e) { Alert.alert(t('Photo'), e instanceof Error ? t(e.message) : t('Could not use this photo.')); }
   };
 
-  const panHint = customer?.kyc.has_pan ? `Saved (ends ${ends(customer.kyc.pan_masked) ?? '****'})` : 'ABCDE1234F';
-  const idHint = customer?.kyc.has_id_number ? `Saved (ends ${ends(customer.kyc.aadhaar_masked) ?? '****'})` : 'Optional';
+  /** Deletes the customer's saved photo on the server at once (after a confirmation); a new one can still be chosen and saved with the form. */
+  const removeSaved = () => {
+    if (!customer) return;
+    Alert.alert(t('Remove photo'), t("Remove this customer's saved photo? Their initials are shown instead."), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Remove'), style: 'destructive', onPress: async () => {
+        setRemoving(true);
+        try {
+          await api(`/customers/${customer.id}/photo`, { method: 'DELETE' });
+          setPhotoGone(true);
+          void cache.invalidateQueries({ queryKey: ['customer', String(customer.id)] }); void cache.invalidateQueries({ queryKey: ['customers'] });
+        } catch (e) {
+          if (e instanceof ApiError && (e.status === 401 || e.code === 'session_revoked')) void signOut();
+          else Alert.alert(t('Photo'), e instanceof ApiError ? e.message : t('Could not remove the photo. Try again.'));
+        } finally { setRemoving(false); }
+      } },
+    ]);
+  };
+
+  const panHint = customer?.kyc.has_pan ? t('Saved (ends {last4})', { last4: ends(customer.kyc.pan_masked) ?? '****' }) : 'ABCDE1234F';
+  const idHint = customer?.kyc.has_id_number ? t('Saved (ends {last4})', { last4: ends(customer.kyc.aadhaar_masked) ?? '****' }) : t('Optional');
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -132,28 +156,33 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
         {top ? <Text style={[s.banner, phase === 'ambiguous' ? s.bannerWarn : s.bannerError]} accessibilityRole="alert">{top}</Text> : null}
 
         <View style={s.photoRow}>
-          {photo ? <Image source={{ uri: photo }} style={s.photo} accessibilityLabel="Selected customer photo" /> : <View style={[s.photo, s.photoEmpty]}><Text style={s.photoHint}>Photo</Text></View>}
+          {photo ? <Image source={{ uri: photo }} style={s.photo} accessibilityLabel={t('Selected customer photo')} /> : <View style={[s.photo, s.photoEmpty]}><Text style={s.photoHint}>{t('Photo')}</Text></View>}
           <View style={s.photoBtns}>
-            <Pressable style={[s.small, locked && s.off]} disabled={locked} onPress={() => void choose('camera')} accessibilityRole="button" accessibilityLabel="Take a photo"><Text style={s.smallText}>Take photo</Text></Pressable>
-            <Pressable style={[s.small, locked && s.off]} disabled={locked} onPress={() => void choose('library')} accessibilityRole="button" accessibilityLabel="Choose a photo from the gallery"><Text style={s.smallText}>Choose photo</Text></Pressable>
-            {photo ? <Pressable style={s.small} disabled={locked} onPress={() => setPhoto(null)} accessibilityRole="button" accessibilityLabel="Remove the selected photo"><Text style={s.smallText}>Remove</Text></Pressable> : null}
+            <Pressable style={[s.small, locked && s.off]} disabled={locked} onPress={() => void choose('camera')} accessibilityRole="button" accessibilityLabel={t('Take a photo')}><Text style={s.smallText}>{t('Take photo')}</Text></Pressable>
+            <Pressable style={[s.small, locked && s.off]} disabled={locked} onPress={() => void choose('library')} accessibilityRole="button" accessibilityLabel={t('Choose a photo from the gallery')}><Text style={s.smallText}>{t('Choose photo')}</Text></Pressable>
+            {mode === 'edit' && customer?.has_photo && !photoGone ? (
+              <Pressable style={[s.small, (locked || removing) && s.off]} disabled={locked || removing} onPress={removeSaved} accessibilityRole="button" accessibilityLabel={t('Remove the saved photo')}>
+                {removing ? <ActivityIndicator color={color.cloth} /> : <Text style={s.smallText}>{t('Remove saved photo')}</Text>}
+              </Pressable>
+            ) : null}
+            {photo ? <Pressable style={s.small} disabled={locked} onPress={() => setPhoto(null)} accessibilityRole="button" accessibilityLabel={t('Remove the selected photo')}><Text style={s.smallText}>{t('Remove')}</Text></Pressable> : null}
           </View>
         </View>
 
         <Field label="First name" required value={v.first_name} error={errors.first_name} locked={locked} onChangeText={set('first_name')} maxLength={255} autoCapitalize="words" />
         <Field label="Last name" value={v.last_name} error={errors.last_name} locked={locked} onChangeText={set('last_name')} maxLength={255} autoCapitalize="words" />
-        <Field label="Mobile" required value={v.mobile} error={errors.mobile} locked={locked} onChangeText={(t) => set('mobile')(tenDigits(t))} maxLength={16} keyboardType="number-pad" placeholder="10 digit number" />
+        <Field label="Mobile" required value={v.mobile} error={errors.mobile} locked={locked} onChangeText={(t) => set('mobile')(tenDigits(t))} maxLength={16} keyboardType="number-pad" placeholder={t('10 digit number')} />
         <Field label="Address" value={v.address} error={errors.address} locked={locked} onChangeText={set('address')} maxLength={500} multiline />
-        <Field label="State code" value={v.state_code} error={errors.state_code} locked={locked} onChangeText={set('state_code')} maxLength={5} placeholder="e.g. 24" />
-        <Field label="PAN" value={v.pan} error={errors.pan} locked={locked} onChangeText={(t) => set('pan')(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))} maxLength={10} autoCapitalize="characters" autoCorrect={false} placeholder={panHint} hint={mode === 'edit' && customer?.kyc.has_pan ? 'Leave blank to keep the saved PAN.' : undefined} />
-        <Field label="Aadhaar card number" value={v.id_number} error={errors.id_number} locked={locked} onChangeText={set('id_number')} maxLength={50} keyboardType="number-pad" autoCorrect={false} placeholder={idHint} hint={mode === 'edit' && customer?.kyc.has_id_number ? 'Leave blank to keep the saved number.' : undefined} />
+        <Field label="State code" value={v.state_code} error={errors.state_code} locked={locked} onChangeText={set('state_code')} maxLength={5} placeholder={t('e.g. 24')} />
+        <Field label="PAN" value={v.pan} error={errors.pan} locked={locked} onChangeText={(t) => set('pan')(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))} maxLength={10} autoCapitalize="characters" autoCorrect={false} placeholder={panHint} hint={mode === 'edit' && customer?.kyc.has_pan ? t('Leave blank to keep the saved PAN.') : undefined} />
+        <Field label="Aadhaar card number" value={v.id_number} error={errors.id_number} locked={locked} onChangeText={set('id_number')} maxLength={50} keyboardType="number-pad" autoCorrect={false} placeholder={idHint} hint={mode === 'edit' && customer?.kyc.has_id_number ? t('Leave blank to keep the saved number.') : undefined} />
         <Field label="Notes" value={v.notes} error={errors.notes} locked={locked} onChangeText={set('notes')} maxLength={1000} multiline />
 
         {phase === 'conflict' ? (
-          <Pressable style={s.save} onPress={() => (customer ? go(customer.id) : router.replace('/customers'))} accessibilityRole="button" accessibilityLabel="Close"><Text style={s.saveText}>Close</Text></Pressable>
+          <Pressable style={s.save} onPress={() => (customer ? go(customer.id) : router.replace('/customers'))} accessibilityRole="button" accessibilityLabel={t('Close')}><Text style={s.saveText}>{t('Close')}</Text></Pressable>
         ) : (
-          <Pressable style={[s.save, saving && s.off]} disabled={saving} onPress={() => void submit()} accessibilityRole="button" accessibilityLabel={phase === 'ambiguous' ? 'Retry saving' : mode === 'edit' ? 'Save changes' : 'Save customer'}>
-            {saving ? <ActivityIndicator color={color.onCloth} /> : <Text style={s.saveText}>{phase === 'ambiguous' ? 'Retry' : mode === 'edit' ? 'Save changes' : 'Save customer'}</Text>}
+          <Pressable style={[s.save, saving && s.off]} disabled={saving} onPress={() => void submit()} accessibilityRole="button" accessibilityLabel={phase === 'ambiguous' ? t('Retry saving') : mode === 'edit' ? t('Save changes') : t('Save customer')}>
+            {saving ? <ActivityIndicator color={color.onCloth} /> : <Text style={s.saveText}>{phase === 'ambiguous' ? t('Retry') : mode === 'edit' ? t('Save changes') : t('Save customer')}</Text>}
           </Pressable>
         )}
       </ScrollView>
@@ -161,7 +190,9 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
   );
 }
 
-function Field({ label, required, error, hint, locked, ...input }: { label: string; required?: boolean; error?: string; hint?: string; locked: boolean } & React.ComponentProps<typeof TextInput>) {
+function Field({ label: en, required, error, hint, locked, ...input }: { label: string; required?: boolean; error?: string; hint?: string; locked: boolean } & React.ComponentProps<typeof TextInput>) {
+  const t = useT();
+  const label = t(en);
   return (
     <View style={s.field}>
       <Text style={s.label}>{required ? `${label} *` : label}</Text>
@@ -170,7 +201,7 @@ function Field({ label, required, error, hint, locked, ...input }: { label: stri
         editable={!locked}
         placeholderTextColor="#a8a29e"
         style={[s.input, input.multiline && s.multi, error ? s.inputError : null, locked && s.inputLocked]}
-        accessibilityLabel={required ? `${label}, required` : label}
+        accessibilityLabel={required ? `${label}, ${t('required')}` : label}
       />
       {error ? <Text style={s.error} accessibilityRole="alert">{error}</Text> : hint ? <Text style={s.hint}>{hint}</Text> : null}
     </View>
@@ -180,6 +211,7 @@ function Field({ label, required, error, hint, locked, ...input }: { label: stri
 /** Header with Back plus the access / permission gate shared by the add and edit screens. */
 export function FormShell({ title, children }: { title: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const t = useT();
   const router = useRouter();
   const gate = useGate();
   const { profile } = useAuth();
@@ -188,12 +220,12 @@ export function FormShell({ title, children }: { title: string; children: ReactN
   return (
     <View style={s.page}>
       <View style={[s.header, { paddingTop: insets.top + space.sm }]}>
-        <Pressable onPress={back} style={s.backBtn} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8}><Text style={s.backText}>{'‹ Back'}</Text></Pressable>
-        <Text style={s.headerTitle} numberOfLines={1} accessibilityRole="header">{title}</Text>
+        <Pressable onPress={back} style={s.backBtn} accessibilityRole="button" accessibilityLabel={t('Back')} hitSlop={8}><Text style={s.backText}>{`‹ ${t('Back')}`}</Text></Pressable>
+        <Text style={s.headerTitle} numberOfLines={1} accessibilityRole="header">{t(title)}</Text>
       </View>
       {gate ? <View style={s.pad}><GateCard gate={gate} /></View>
         : profile?.access !== 'ok' ? null
-        : !allowed ? <Text style={s.message}>You do not have access to add or edit customers.</Text>
+        : !allowed ? <Text style={s.message}>{t('You do not have access to add or edit customers.')}</Text>
         : children}
     </View>
   );

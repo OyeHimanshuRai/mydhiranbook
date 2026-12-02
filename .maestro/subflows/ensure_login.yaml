@@ -1,0 +1,16 @@
+# Used by every flow: signs in only when the sign-in screen is showing. Needs MDB_EMAIL and MDB_PASSWORD (never stored in the repo).
+appId: shop.mydhiranbook.app
+---
+- runFlow:
+    when:
+      visible: "Sign in"
+    commands:
+      - tapOn: "you@shop.com or 98xxxxxx10"
+      - inputText: ${MDB_EMAIL}
+      - tapOn: "Your password"
+      - inputText: ${MDB_PASSWORD}
+      - hideKeyboard
+      - tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Search loans"
+    timeout: 20000

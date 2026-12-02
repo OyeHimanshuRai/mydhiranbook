@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
+import { useT } from '../../src/i18n';
 import { useNoticeCount } from '../../src/NoticeRow';
 import { color, font } from '../../src/theme';
 import { useSecureScreen } from '../../src/useSecureScreen';
@@ -12,6 +13,7 @@ const marker = ({ focused }: { focused: boolean }) => (
 export default function TabsLayout() {
   useSecureScreen(); // the whole signed-in app: no screenshots in release builds
   const notices = useNoticeCount();
+  const t = useT();
   return (
     <Tabs
       screenOptions={{
@@ -24,10 +26,10 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: color.paper },
       }}
     >
-      <Tabs.Screen name="loans" options={{ title: 'Loans' }} />
-      <Tabs.Screen name="customers" options={{ title: 'Customers' }} />
-      <Tabs.Screen name="notices" options={{ title: 'Notices', tabBarBadge: notices ? notices : undefined, tabBarBadgeStyle: { backgroundColor: color.danger, color: color.onCloth } }} />
-      <Tabs.Screen name="more" options={{ title: 'More' }} />
+      <Tabs.Screen name="loans" options={{ title: t('Loans') }} />
+      <Tabs.Screen name="customers" options={{ title: t('Customers') }} />
+      <Tabs.Screen name="notices" options={{ title: t('Notices'), tabBarBadge: notices ? notices : undefined, tabBarBadgeStyle: { backgroundColor: color.danger, color: color.onCloth } }} />
+      <Tabs.Screen name="more" options={{ title: t('More') }} />
     </Tabs>
   );
 }

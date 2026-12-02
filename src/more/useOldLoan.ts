@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
+import { t } from '../i18n';
 import { newKey } from '../payments/idempotency';
 
 export type OldLoanResult = { replayed: boolean; loan: { loan: { id: number; number: string } } };
@@ -58,7 +59,7 @@ export function useOldLoanSubmit() {
       refresh();
       setResult(data);
     } catch (e) {
-      const err = e instanceof ApiError ? e : new ApiError('server_error', 'Something went wrong. Try again.', 0);
+      const err = e instanceof ApiError ? e : new ApiError('server_error', t('Something went wrong. Try again.'), 0);
       if (err.status === 401 || err.code === 'session_revoked') void signOut();
       if (err.status === 409 || err.code === 'idempotency_conflict' || (err.status === 404 && phaseRef.current === 'ambiguous')) {
         setError(new ApiError(err.code, RECORDED, err.status, err.field));

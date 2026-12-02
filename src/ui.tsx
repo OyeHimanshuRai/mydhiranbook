@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Profile } from './api';
 import { useAuth } from './auth';
+import { useT } from './i18n';
 import { color, font, radius, space } from './theme';
 
 export const GATES = {
@@ -19,10 +20,11 @@ export function useGate() {
 }
 
 export function GateCard({ gate }: { gate: (typeof GATES)[keyof typeof GATES] }) {
+  const t = useT();
   return (
     <View style={[s.gate, gate.tone === 'danger' ? s.gateDanger : s.gateWarn]} accessibilityRole="alert">
-      <Text style={s.gateTitle}>{gate.title}</Text>
-      <Text style={s.gateText}>{gate.text}</Text>
+      <Text style={s.gateTitle}>{t(gate.title)}</Text>
+      <Text style={s.gateText}>{t(gate.text)}</Text>
     </View>
   );
 }
@@ -53,11 +55,12 @@ export function TabScreen({ title, children }: { title: string; children: ReactN
 }
 
 export function ComingNext({ what }: { what: string }) {
+  const t = useT();
   return (
     <View style={s.pad}>
       <View style={s.soon}>
-        <Text style={s.soonTitle}>Coming next</Text>
-        <Text style={s.soonText}>{what} will open here in an upcoming update.</Text>
+        <Text style={s.soonTitle}>{t('Coming next')}</Text>
+        <Text style={s.soonText}>{t('{what} will open here in an upcoming update.', { what })}</Text>
       </View>
     </View>
   );

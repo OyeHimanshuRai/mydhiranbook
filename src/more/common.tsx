@@ -4,6 +4,7 @@ import { ReactNode, useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
+import { useT } from '../i18n';
 import { color, font, radius, space, touch } from '../theme';
 import { GateCard, ScreenHeader, useGate } from '../ui';
 
@@ -23,12 +24,13 @@ export function useSessionGuard(err: ApiError | null) {
 /** A More sub-screen: shop-coloured header with a back button; shows the access gate message instead of the content when the shop is not open. */
 export function Screen({ title, sub, headerExtra, children }: { title: string; sub?: string; headerExtra?: ReactNode; children: ReactNode }) {
   const router = useRouter();
+  const t = useT();
   const gate = useGate();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/more'));
   return (
     <View style={s.page}>
-      <ScreenHeader title={title} sub={sub}>
-        <Pressable style={s.back} onPress={back} accessibilityRole="button" accessibilityLabel="Back"><Text style={s.backText}>‹ Back</Text></Pressable>
+      <ScreenHeader title={t(title)} sub={sub}>
+        <Pressable style={s.back} onPress={back} accessibilityRole="button" accessibilityLabel={t('Back')}><Text style={s.backText}>‹ {t('Back')}</Text></Pressable>
         {headerExtra}
       </ScreenHeader>
       {gate ? <View style={s.pad}><GateCard gate={gate} /></View> : children}
@@ -37,25 +39,28 @@ export function Screen({ title, sub, headerExtra, children }: { title: string; s
 }
 
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
+  const t = useT();
   return (
     <View style={s.card}>
-      {title ? <Text style={s.cardTitle} accessibilityRole="header">{title}</Text> : null}
+      {title ? <Text style={s.cardTitle} accessibilityRole="header">{t(title)}</Text> : null}
       {children}
     </View>
   );
 }
 
 export function KV({ label, value }: { label: string; value: string | number | null | undefined }) {
+  const t = useT();
   const text = value === null || value === undefined || value === '' ? '-' : String(value);
   return (
-    <View style={s.kv} accessible accessibilityLabel={`${label}: ${text}`}>
-      <Text style={s.kvLabel}>{label}</Text>
+    <View style={s.kv} accessible accessibilityLabel={`${t(label)}: ${text}`}>
+      <Text style={s.kvLabel}>{t(label)}</Text>
       <Text style={s.kvValue}>{text}</Text>
     </View>
   );
 }
 
-export function Btn({ label, onPress, busy, disabled, ghost }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean; ghost?: boolean }) {
+export function Btn({ label: en, onPress, busy, disabled, ghost }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean; ghost?: boolean }) {
+  const label = useT()(en);
   const off = disabled || busy;
   return (
     <Pressable
@@ -72,13 +77,15 @@ export function Btn({ label, onPress, busy, disabled, ghost }: { label: string; 
 }
 
 export function ErrorBox({ text }: { text: string }) {
-  return <View style={s.errBox} accessibilityRole="alert" accessibilityLiveRegion="assertive"><Text style={s.errText}>{text}</Text></View>;
+  const t = useT();
+  return <View style={s.errBox} accessibilityRole="alert" accessibilityLiveRegion="assertive"><Text style={s.errText}>{t(text)}</Text></View>;
 }
 
 export function Failure({ error, onRetry }: { error: ApiError | null; onRetry: () => void }) {
+  const t = useT();
   return (
     <View style={s.center}>
-      <Text style={s.errorText} accessibilityRole="alert">{error?.message ?? 'Something went wrong. Try again.'}</Text>
+      <Text style={s.errorText} accessibilityRole="alert">{error?.message ?? t('Something went wrong. Try again.')}</Text>
       <Btn label="Retry" onPress={onRetry} />
     </View>
   );
@@ -87,8 +94,9 @@ export function Failure({ error, onRetry }: { error: ApiError | null; onRetry: (
 /** Same loading / error / offline pattern as the Loans tab: spinner first, retry on failure, a calm banner when offline with older data on screen. */
 export function QueryBody<T>({ q, children }: { q: UseQueryResult<T, Error>; children: (data: T) => ReactNode }) {
   const err = asApiError(q.error);
+  const t = useT();
   useSessionGuard(err);
-  if (q.isPending) return <ActivityIndicator style={s.spinner} color={color.cloth} accessibilityLabel="Loading" />;
+  if (q.isPending) return <ActivityIndicator style={s.spinner} color={color.cloth} accessibilityLabel={t('Loading')} />;
   if (q.data === undefined) return <Failure error={err} onRetry={() => void q.refetch()} />;
   return (
     <>
@@ -99,16 +107,18 @@ export function QueryBody<T>({ q, children }: { q: UseQueryResult<T, Error>; chi
 }
 
 export function Banner({ err, onRetry }: { err: ApiError | null; onRetry: () => void }) {
+  const t = useT();
   const offline = err?.code === 'offline';
   return (
     <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
-      <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>{offline ? 'You are offline. Showing what was loaded last.' : err?.message ?? 'Something went wrong. Try again.'}</Text>
-      {offline ? null : <Pressable onPress={onRetry} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel="Retry"><Text style={s.bannerRetry}>Retry</Text></Pressable>}
+      <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>{offline ? t('You are offline. Showing what was loaded last.') : err?.message ?? t('Something went wrong. Try again.')}</Text>
+      {offline ? null : <Pressable onPress={onRetry} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.bannerRetry}>{t('Retry')}</Text></Pressable>}
     </View>
   );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+export function Chip({ label: en, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const label = useT()(en);
   return (
     <Pressable style={[s.chip, selected && s.chipOn]} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }}>
       <Text style={[s.chipText, selected && s.chipTextOn]}>{label}</Text>

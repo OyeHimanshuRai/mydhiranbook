@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { t } from './i18n';
 import { getDeviceId, getToken } from './session';
 
 // Local development server; override with EXPO_PUBLIC_API_URL (production: https://mydhiranbook.shop).
@@ -22,7 +23,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
   } catch {
-    throw new ApiError('offline', 'No connection. Check your internet and try again.', 0);
+    throw new ApiError('offline', t('No connection. Check your internet and try again.'), 0);
   }
   const json = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || !json) {
@@ -43,7 +44,7 @@ export async function apiForm<T>(path: string, form: FormData, init: { method?: 
       body: form,
     });
   } catch {
-    throw new ApiError('offline', 'No connection. Check your internet and try again.', 0);
+    throw new ApiError('offline', t('No connection. Check your internet and try again.'), 0);
   }
   const json = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || !json) {
@@ -60,7 +61,7 @@ export async function apiText(path: string): Promise<string> {
   try {
     res = await fetch(`${API}/api/mobile/v1${path}`, { headers: { Accept: 'text/html', 'X-App-Version': APP_VERSION, ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   } catch {
-    throw new ApiError('offline', 'No connection. Check your internet and try again.', 0);
+    throw new ApiError('offline', t('No connection. Check your internet and try again.'), 0);
   }
   if (!res.ok) {
     const json = (await res.json().catch(() => null)) as Envelope<unknown> | null;

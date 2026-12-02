@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
+import { useT } from '../i18n';
 import { Card } from '../loanDetail';
 import { AuthImage } from '../newloan/AuthImage';
 import { pickPhoto, uploadPhoto } from '../newloan/photo';
@@ -18,16 +19,20 @@ type Slot = { key: string; label: string; type: string; itemId?: number };
  * are shown as thumbnails fetched with the Authorization header (never a link with a token). The web has no delete for evidence, so
  * neither does the app. Shown only while the loan still needs evidence, and only to people who may create loans.
  */
-export function EvidenceUploadCard({ detail }: { detail: LoanDetail }) {
+export function useEvidenceUploadVisible(detail: LoanDetail): boolean {
   const { profile } = useAuth();
   const { loan, evidence, actions } = detail;
   const canCreate = !!profile?.permissions.includes('dhiran.create') || actions.includes('activate') || actions.includes('cancel');
-  const needed = loan.status === 'pending_evidence' || (loan.status === 'active' && !evidence.ok);
-  return canCreate && needed ? <Uploader detail={detail} /> : null;
+  return canCreate && (loan.status === 'pending_evidence' || (loan.status === 'active' && !evidence.ok));
+}
+
+export function EvidenceUploadCard({ detail }: { detail: LoanDetail }) {
+  return useEvidenceUploadVisible(detail) ? <Uploader detail={detail} /> : null;
 }
 
 function Uploader({ detail }: { detail: LoanDetail }) {
   const loanId = String(detail.loan.id);
+  const t = useT();
   const cache = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<Record<string, { photo: Photo; message: string }>>({});
@@ -38,9 +43,9 @@ function Uploader({ detail }: { detail: LoanDetail }) {
   const files = q.data?.attachments ?? [];
 
   const slots: Slot[] = [
-    ...detail.items.map((i) => ({ key: `item-${i.id}`, label: `Photo: ${i.description}`, type: 'item_photo', itemId: i.id })),
-    { key: 'id_proof_front', label: 'ID proof (front)', type: 'id_proof_front' },
-    { key: 'id_proof_back', label: 'ID proof (back)', type: 'id_proof_back' },
+    ...detail.items.map((i) => ({ key: `item-${i.id}`, label: t('Photo: {name}', { name: i.description }), type: 'item_photo', itemId: i.id })),
+    { key: 'id_proof_front', label: t('ID proof (front)'), type: 'id_proof_front' },
+    { key: 'id_proof_back', label: t('ID proof (back)'), type: 'id_proof_back' },
   ];
   const forSlot = (sl: Slot) => files.filter((a) => (sl.itemId !== undefined ? a.item_id === sl.itemId && a.document_type === 'item_photo' : a.document_type === sl.type));
   const inSlots = new Set(slots.flatMap((sl) => forSlot(sl).map((a) => a.id)));
@@ -54,7 +59,7 @@ function Uploader({ detail }: { detail: LoanDetail }) {
       setFailed((f) => { const { [sl.key]: _gone, ...rest } = f; return rest; });
       await Promise.all([cache.invalidateQueries({ queryKey: ['attachments', loanId] }), cache.invalidateQueries({ queryKey: ['loan', loanId] })]);
     } catch (e) {
-      const message = e instanceof ApiError ? e.message : 'Upload failed. Try again.';
+      const message = e instanceof ApiError ? e.message : t('Upload failed. Try again.');
       setFailed((f) => ({ ...f, [sl.key]: { photo, message } }));
     } finally {
       setBusy(null);
@@ -71,10 +76,10 @@ function Uploader({ detail }: { detail: LoanDetail }) {
 
   return (
     <Card title="Evidence">
-      <Text style={s.status} accessibilityLabel={`Item photo ${detail.evidence.item_photo ? 'added' : 'missing'}. ID proof ${detail.evidence.id_proof ? 'added' : 'missing'}.`}>
-        {`Item photo: ${detail.evidence.item_photo ? 'added' : 'missing'}  ·  ID proof: ${detail.evidence.id_proof ? 'added' : 'missing'}`}
+      <Text style={s.status} accessibilityLabel={`${t('Item photo')} ${detail.evidence.item_photo ? t('added') : t('missing')}. ${t('ID proof')} ${detail.evidence.id_proof ? t('added') : t('missing')}.`}>
+        {`${t('Item photo')}: ${detail.evidence.item_photo ? t('added') : t('missing')}  ·  ${t('ID proof')}: ${detail.evidence.id_proof ? t('added') : t('missing')}`}
       </Text>
-      {q.isError ? <Text style={s.err} accessibilityRole="alert">Could not load the uploaded files. Pull down to refresh.</Text> : null}
+      {q.isError ? <Text style={s.err} accessibilityRole="alert">{t('Could not load the uploaded files. Pull down to refresh.')}</Text> : null}
       {slots.map((sl) => {
         const mine = forSlot(sl);
         const fail = failed[sl.key];
@@ -83,7 +88,7 @@ function Uploader({ detail }: { detail: LoanDetail }) {
           <View key={sl.key} style={s.slot}>
             <Text style={s.slotLabel}>{sl.label}</Text>
             {mine.length ? <View style={s.thumbs}>{mine.map((a) => <Thumb key={a.id} a={a} onOpen={setViewing} />)}</View> : null}
-            {working ? <View style={s.working}><ActivityIndicator color={color.cloth} /><Text style={s.hint}>Uploading...</Text></View> : (
+            {working ? <View style={s.working}><ActivityIndicator color={color.cloth} /><Text style={s.hint}>{t('Uploading...')}</Text></View> : (
               <View style={s.btns}>
                 <Small label="Camera" disabled={busy !== null} onPress={() => void add(sl, 'camera')} />
                 <Small label="Gallery" disabled={busy !== null} onPress={() => void add(sl, 'gallery')} />
@@ -91,20 +96,20 @@ function Uploader({ detail }: { detail: LoanDetail }) {
               </View>
             )}
             {fail ? <Text style={s.err} accessibilityRole="alert">{fail.message}</Text> : null}
-            {notice[sl.key] ? <Text style={s.err} accessibilityRole="alert">{notice[sl.key]}</Text> : null}
+            {notice[sl.key] ? <Text style={s.err} accessibilityRole="alert">{t(notice[sl.key])}</Text> : null}
           </View>
         );
       })}
       {others.length ? (
         <View style={s.slot}>
-          <Text style={s.slotLabel}>Other documents</Text>
+          <Text style={s.slotLabel}>{t('Other documents')}</Text>
           <View style={s.thumbs}>{others.map((a) => <Thumb key={a.id} a={a} onOpen={setViewing} />)}</View>
         </View>
       ) : null}
       <Modal visible={viewing !== null} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
         <View style={s.modal}>
-          {viewing?.is_image ? <AuthImage path={`/attachments/${viewing.id}/file`} style={s.full} fit="contain" /> : <Text style={s.modalText}>This file is a document and cannot be previewed here.</Text>}
-          <Pressable style={s.close} onPress={() => setViewing(null)} accessibilityRole="button" accessibilityLabel="Close preview"><Text style={s.closeText}>Close</Text></Pressable>
+          {viewing?.is_image ? <AuthImage path={`/attachments/${viewing.id}/file`} style={s.full} fit="contain" /> : <Text style={s.modalText}>{t('This file is a document and cannot be previewed here.')}</Text>}
+          <Pressable style={s.close} onPress={() => setViewing(null)} accessibilityRole="button" accessibilityLabel={t('Close preview')}><Text style={s.closeText}>{t('Close')}</Text></Pressable>
         </View>
       </Modal>
     </Card>
@@ -112,8 +117,9 @@ function Uploader({ detail }: { detail: LoanDetail }) {
 }
 
 function Thumb({ a, onOpen }: { a: Attachment; onOpen: (a: Attachment) => void }) {
+  const t = useT();
   return (
-    <Pressable onPress={() => onOpen(a)} accessibilityRole="button" accessibilityLabel={`Open ${a.type_label}${a.owner ? `, ${a.owner}` : ''}`}>
+    <Pressable onPress={() => onOpen(a)} accessibilityRole="button" accessibilityLabel={`${t('Open')} ${a.type_label}${a.owner ? `, ${a.owner}` : ''}`}>
       {a.is_image
         ? <AuthImage path={`/attachments/${a.id}/file?thumb=1`} style={s.thumb} />
         : <View style={[s.thumb, s.doc]}><Text style={s.hint}>PDF</Text></View>}
@@ -121,7 +127,8 @@ function Thumb({ a, onOpen }: { a: Attachment; onOpen: (a: Attachment) => void }
   );
 }
 
-function Small({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+function Small({ label: en, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  const label = useT()(en);
   return (
     <Pressable style={[s.small, disabled && s.dim]} disabled={disabled} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }}>
       <Text style={s.smallText}>{label}</Text>

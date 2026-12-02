@@ -2,8 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
+import { t } from '../i18n';
 import { newKey } from './idempotency';
-import { PayBody, PayOutcome, PayPhase, PaymentKind, PaymentResult, PreclosePreview } from './types';
+import { PayBody, PayOutcome, PayPhase, PaymentKind, InterestPreview, PaymentResult, PreclosePreview } from './types';
 
 const PATH: Record<PaymentKind, string> = { pay_interest: 'pay-interest', repay: 'repay', pre_close: 'pre-close', pay_installment: 'pay-installment' };
 export const RECORDED = 'A payment with this reference was already recorded. Check the payment history before sending another one.';
@@ -20,7 +21,7 @@ const isDefinite = (e: ApiError) =>
   (e.code !== 'request_failed' && e.status >= 400 && e.status < 500 && ![401, 408, 409, 429].includes(e.status));
 
 function toApiError(e: unknown): ApiError {
-  return e instanceof ApiError ? e : new ApiError('server_error', 'Something went wrong. Try again.', 0);
+  return e instanceof ApiError ? e : new ApiError('server_error', t('Something went wrong. Try again.'), 0);
 }
 
 /**
@@ -96,11 +97,16 @@ export function usePayment(loanId: string, kind: PaymentKind) {
 }
 
 /** Pre-close quote, fetched fresh every time the sheet opens. */
-export function usePreclosePreview(loanId: string, enabled: boolean) {
+export const usePreclosePreview = (loanId: string, enabled: boolean) => useServerQuote<PreclosePreview>('preclose', 'pre-close-preview', loanId, enabled);
+
+/** Interest and penalty due today (accrued up to now, not the nightly-booked figure), fetched fresh every time the sheet opens. */
+export const useInterestPreview = (loanId: string, enabled: boolean) => useServerQuote<InterestPreview>('interest-due', 'interest-preview', loanId, enabled);
+
+function useServerQuote<T>(key: string, path: string, loanId: string, enabled: boolean) {
   const { signOut } = useAuth();
   const q = useQuery({
-    queryKey: ['preclose', loanId],
-    queryFn: () => api<PreclosePreview>(`/loans/${encodeURIComponent(loanId)}/pre-close-preview`),
+    queryKey: [key, loanId],
+    queryFn: () => api<T>(`/loans/${encodeURIComponent(loanId)}/${path}`),
     enabled,
     gcTime: 0,
     staleTime: 0,

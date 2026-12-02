@@ -2,11 +2,12 @@ import { ReactNode, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../api';
+import { useT } from '../i18n';
 import { formatDate } from '../LoanCard';
 import { color, font, radius, space, touch } from '../theme';
 import { LoanDetail } from '../types/loan';
 import { isFixedAmount, METHODS, PaymentKind, PaymentMethod } from './types';
-import { RECORDED, usePayment, usePreclosePreview } from './usePayment';
+import { RECORDED, useInterestPreview, usePayment, usePreclosePreview } from './usePayment';
 
 const TITLE: Record<PaymentKind, string> = { pay_interest: 'Pay interest', repay: 'Repay principal', pre_close: 'Pre-close loan', pay_installment: 'Collect installment' };
 const DONE: Record<PaymentKind, string> = { pay_interest: 'Interest payment recorded', repay: 'Repayment recorded', pre_close: 'Loan closed', pay_installment: 'Installment collected' };
@@ -33,9 +34,12 @@ type Props = { kind: PaymentKind; loanId: string; detail: LoanDetail; onClose: (
 /** Mounted only while open, so every open gets a fresh idempotency key and fresh state. */
 export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
   const insets = useSafeAreaInsets();
+  const t = useT();
   const { height } = useWindowDimensions();
   const pay = usePayment(loanId, kind);
   const preview = usePreclosePreview(loanId, kind === 'pre_close');
+  const due = useInterestPreview(loanId, kind === 'pay_interest');
+  const dueText = (v: string | undefined) => v ?? (due.isPending ? '…' : '—'); // the stored loan books nightly, so never show it as "due today"
   const [text, setText] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [localErr, setLocalErr] = useState<string | null>(null);
@@ -60,12 +64,13 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
   const close = () => { if (pay.pending) return; if (locked) pay.refresh(); onClose(); };
 
   const review = () => {
-    if (!noAmount && !(AMOUNT_RE.test(text) && Number(text) > 0)) { setLocalErr('Enter an amount like 250 or 250.50, more than zero.'); return; }
+    if (!noAmount && !(AMOUNT_RE.test(text) && Number(text) > 0)) { setLocalErr(t('Enter an amount like 250 or 250.50, more than zero.')); return; }
     setLocalErr(null);
+    const mth = t(methodLabel);
     setSummary(
-      isClose ? `Close this loan and collect ${pv?.collect_formatted ?? ''}?`
-        : isInst ? `Collect ${inst?.amount_formatted ?? ''} by ${methodLabel}?`
-        : `Record ${inr(text)} ${kind === 'repay' ? 'principal repayment' : 'interest payment'} by ${methodLabel}?`,
+      isClose ? t('Close this loan and collect {amount}?', { amount: pv?.collect_formatted ?? '' })
+        : isInst ? t('Collect {amount} by {method}?', { amount: inst?.amount_formatted ?? '', method: mth })
+        : t('Record {amount} {what} by {method}?', { amount: inr(text), what: t(kind === 'repay' ? 'principal repayment' : 'interest payment'), method: mth }),
     );
     setConfirming(true);
   };
@@ -84,9 +89,9 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
     body = (
       <View style={s.stack}>
         <View style={s.okBox} accessibilityRole="alert" accessibilityLiveRegion="polite">
-          <Text style={s.okTitle}>{'✓ '}{DONE[kind]}</Text>
+          <Text style={s.okTitle}>{'✓ '}{t(DONE[kind])}</Text>
           {p ? <Text style={s.okText}>{[p.amount_formatted, formatDate(p.date) ?? p.date].filter(Boolean).join(' · ')}</Text> : null}
-          {pay.result.replayed ? <Text style={s.okText}>This was already recorded, nothing was charged twice.</Text> : null}
+          {pay.result.replayed ? <Text style={s.okText}>{t('This was already recorded, nothing was charged twice.')}</Text> : null}
         </View>
         <Btn label="Done" onPress={onClose} />
       </View>
@@ -94,7 +99,7 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
   } else if (recorded) {
     body = (
       <View style={s.stack}>
-        <View style={s.warnBox} accessibilityRole="alert" accessibilityLiveRegion="assertive"><Text style={s.warnText}>{RECORDED}</Text></View>
+        <View style={s.warnBox} accessibilityRole="alert" accessibilityLiveRegion="assertive"><Text style={s.warnText}>{t(RECORDED)}</Text></View>
         <Btn label="Check payment history" onPress={checkLoan} />
       </View>
     );
@@ -105,8 +110,8 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
         {isClose || isInst || locked ? <Line label="Payment method" value={methodLabel} /> : null}
         {locked ? (
           <>
-            <ErrorBox text={`${boxErr ?? 'Something went wrong.'} We could not confirm whether this payment was recorded.`} />
-            <Text style={s.muted}>The values are locked so a retry is exactly the same payment. Retrying is safe: it cannot be recorded twice.</Text>
+            <ErrorBox text={`${boxErr ?? t('Something went wrong.')} ${t('We could not confirm whether this payment was recorded.')}`} />
+            <Text style={s.muted}>{t('The values are locked so a retry is exactly the same payment. Retrying is safe: it cannot be recorded twice.')}</Text>
             <View style={s.rowBtns}>
               <Btn label="Check the loan first" kind="ghost" disabled={pay.pending} onPress={checkLoan} />
               <Btn label={pay.pending ? 'Sending' : 'Retry the same payment'} busy={pay.pending} disabled={pay.pending} onPress={() => void confirm()} />
@@ -126,19 +131,19 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
   } else {
     body = (
       <View style={s.stack}>
-        {kind === 'pay_interest' ? (<><Line label="Interest due" value={m.outstanding_interest_formatted} /><Line label="Penalty due" value={m.outstanding_penalty_formatted} /></>) : null}
+        {kind === 'pay_interest' ? (<><Line label="Interest due" value={dueText(due.data?.interest_due_formatted)} /><Line label="Penalty due" value={dueText(due.data?.penalty_due_formatted)} /></>) : null}
         {kind === 'repay' ? <Line label="Outstanding principal" value={m.outstanding_principal_formatted} /> : null}
         {isInst ? (
           inst ? (
             <View style={s.stack}>
-              <Text style={s.confirm}>Installment due {formatDate(inst.due_date) ?? inst.due_date ?? ''} · {inst.amount_formatted}</Text>
-              {inst.late ? <Text style={s.lateText}>Late</Text> : null}
+              <Text style={s.confirm}>{t('Installment due')} {formatDate(inst.due_date) ?? inst.due_date ?? ''} · {inst.amount_formatted}</Text>
+              {inst.late ? <Text style={s.lateText}>{t('Late')}</Text> : null}
             </View>
           ) : <ErrorBox text="No installment is due right now. Close this and refresh the loan." />
         ) : null}
         {isClose ? <Preview loading={preview.isPending} error={preview.err?.message ?? null} data={pv} onRetry={() => void preview.refetch()} /> : isInst ? null : (
           <View>
-            <Text style={s.label}>Amount (₹)</Text>
+            <Text style={s.label}>{t('Amount (₹)')}</Text>
             <TextInput
               style={[s.input, amountErr ? s.inputBad : null]}
               value={text}
@@ -147,7 +152,7 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
               maxLength={11}
               placeholder="0.00"
               placeholderTextColor={color.soft}
-              accessibilityLabel="Amount in rupees"
+              accessibilityLabel={t('Amount in rupees')}
               returnKeyType="done"
               autoFocus
             />
@@ -155,13 +160,13 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
           </View>
         )}
         <View>
-          <Text style={s.label}>Payment method</Text>
+          <Text style={s.label}>{t('Payment method')}</Text>
           <View style={s.chips} accessibilityRole="radiogroup">
             {METHODS.map((o) => {
               const on = o.key === method;
               return (
-                <Pressable key={o.key} style={[s.chip, on && s.chipOn]} onPress={() => edit(() => setMethod(o.key))} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={o.label}>
-                  <Text style={[s.chipText, on && s.chipTextOn]}>{o.label}</Text>
+                <Pressable key={o.key} style={[s.chip, on && s.chipOn]} onPress={() => edit(() => setMethod(o.key))} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={t(o.label)}>
+                  <Text style={[s.chipText, on && s.chipTextOn]}>{t(o.label)}</Text>
                 </Pressable>
               );
             })}
@@ -177,14 +182,14 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
       <KeyboardAvoidingView style={s.backdrop} behavior="padding">
-        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Close" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={t('Close')} />
         <View style={[s.sheet, { maxHeight: height * 0.92, paddingBottom: insets.bottom + space.md }]} accessibilityViewIsModal>
           <View style={s.head}>
             <View style={{ flex: 1 }}>
-              <Text style={s.title} accessibilityRole="header">{TITLE[kind]}</Text>
+              <Text style={s.title} accessibilityRole="header">{t(TITLE[kind])}</Text>
               <Text style={s.muted}>{detail.loan.number}</Text>
             </View>
-            <Pressable style={s.x} onPress={close} disabled={pay.pending} accessibilityRole="button" accessibilityLabel="Close"><Text style={s.xText}>✕</Text></Pressable>
+            <Pressable style={s.x} onPress={close} disabled={pay.pending} accessibilityRole="button" accessibilityLabel={t('Close')}><Text style={s.xText}>✕</Text></Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.sm }}>{body}</ScrollView>
         </View>
@@ -194,36 +199,40 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
 }
 
 function Line({ label, value }: { label: string; value: string }) {
+  const t = useT();
   return (
-    <View style={s.line} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text style={s.muted}>{label}</Text>
+    <View style={s.line} accessible accessibilityLabel={`${t(label)}: ${value}`}>
+      <Text style={s.muted}>{t(label)}</Text>
       <Text style={s.lineVal}>{value}</Text>
     </View>
   );
 }
 
 function Preview({ loading, error, data, onRetry }: { loading: boolean; error: string | null; data: { collect_formatted: string; through_date: string; allowed: boolean; reason: string | null } | undefined; onRetry: () => void }) {
-  if (loading) return <ActivityIndicator color={color.cloth} accessibilityLabel="Loading pre-close amount" />;
+  const t = useT();
+  if (loading) return <ActivityIndicator color={color.cloth} accessibilityLabel={t('Loading pre-close amount')} />;
   if (!data) {
     return (
       <View style={s.stack}>
-        <ErrorBox text={error ?? 'Could not load the pre-close amount.'} />
+        <ErrorBox text={error ?? t('Could not load the pre-close amount.')} />
         <Btn label="Retry" kind="ghost" onPress={onRetry} />
       </View>
     );
   }
   return data.allowed ? (
-    <Text style={s.confirm}>Collect {data.collect_formatted} to close this loan (up to {formatDate(data.through_date) ?? data.through_date})</Text>
+    <Text style={s.confirm}>{t('Collect {amount} to close this loan (up to {date})', { amount: data.collect_formatted, date: formatDate(data.through_date) ?? data.through_date })}</Text>
   ) : (
-    <ErrorBox text={data.reason ?? 'This loan cannot be pre-closed right now.'} />
+    <ErrorBox text={data.reason ?? t('This loan cannot be pre-closed right now.')} />
   );
 }
 
 function ErrorBox({ text }: { text: string }) {
-  return <View style={s.errBox} accessibilityRole="alert" accessibilityLiveRegion="assertive"><Text style={s.errText}>{text}</Text></View>;
+  const t = useT();
+  return <View style={s.errBox} accessibilityRole="alert" accessibilityLiveRegion="assertive"><Text style={s.errText}>{t(text)}</Text></View>;
 }
 
-function Btn({ label, onPress, disabled, busy, kind = 'solid', danger }: { label: string; onPress: () => void; disabled?: boolean; busy?: boolean; kind?: 'solid' | 'ghost'; danger?: boolean }) {
+function Btn({ label: en, onPress, disabled, busy, kind = 'solid', danger }: { label: string; onPress: () => void; disabled?: boolean; busy?: boolean; kind?: 'solid' | 'ghost'; danger?: boolean }) {
+  const label = useT()(en);
   const ghost = kind === 'ghost';
   return (
     <Pressable

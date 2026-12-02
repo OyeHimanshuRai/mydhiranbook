@@ -5,20 +5,23 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { api, ApiError } from '../../../src/api';
 import { useAuth } from '../../../src/auth';
 import { CustomerForm, EditCustomer, FormShell } from '../../../src/customers/CustomerForm';
+import { useT } from '../../../src/i18n';
 import { color, font, radius, space, touch } from '../../../src/theme';
 
 export default function EditCustomer_() {
   const { id: rawId } = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(rawId) ? rawId[0] : rawId;
+  const t = useT();
   return (
     <FormShell title="Edit customer">
-      {id && /^\d+$/.test(id) ? <Loader id={id} /> : <Text style={s.message}>This customer is no longer available.</Text>}
+      {id && /^\d+$/.test(id) ? <Loader id={id} /> : <Text style={s.message}>{t('This customer is no longer available.')}</Text>}
     </FormShell>
   );
 }
 
 function Loader({ id }: { id: string }) {
   const { signOut } = useAuth();
+  const t = useT();
   // Always fresh: the form starts from what is saved right now.
   const q = useQuery({
     queryKey: ['customer-edit', id],
@@ -33,8 +36,8 @@ function Loader({ id }: { id: string }) {
     const gone = err?.code === 'not_found';
     return (
       <View style={s.center}>
-        <Text style={s.message} accessibilityRole="alert">{gone ? 'This customer is no longer available.' : err?.message ?? 'Something went wrong. Try again.'}</Text>
-        {gone ? null : <Pressable style={s.retry} onPress={() => void q.refetch()} accessibilityRole="button" accessibilityLabel="Retry"><Text style={s.retryText}>Retry</Text></Pressable>}
+        <Text style={s.message} accessibilityRole="alert">{gone ? t('This customer is no longer available.') : err?.message ?? t('Something went wrong. Try again.')}</Text>
+        {gone ? null : <Pressable style={s.retry} onPress={() => void q.refetch()} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryText}>{t('Retry')}</Text></Pressable>}
       </View>
     );
   }

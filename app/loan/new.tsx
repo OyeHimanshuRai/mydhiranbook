@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/auth';
+import { useT } from '../../src/i18n';
 import { Card, Row } from '../../src/loanDetail';
 import { fetchBorrower, useCreateLoan, useLoanDraft, useLoanPreview } from '../../src/newloan/hooks';
 import { uploadPhoto } from '../../src/newloan/photo';
@@ -15,6 +16,7 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 
 export default function NewLoan() {
   const { profile } = useAuth();
+  const t = useT();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/loans'));
@@ -22,15 +24,16 @@ export default function NewLoan() {
   return (
     <View style={s.page}>
       <View style={[s.header, { paddingTop: insets.top + space.sm }]}>
-        <Pressable style={s.backBtn} onPress={back} accessibilityRole="button" accessibilityLabel="Back"><Text style={s.backText}>‹</Text></Pressable>
-        <Text style={s.title} accessibilityRole="header">New loan</Text>
+        <Pressable style={s.backBtn} onPress={back} accessibilityRole="button" accessibilityLabel={t('Back')}><Text style={s.backText}>‹</Text></Pressable>
+        <Text style={s.title} accessibilityRole="header">{t('New loan')}</Text>
       </View>
-      {allowed ? <Wizard /> : <Text style={s.denied} accessibilityRole="alert">You do not have permission to create loans.</Text>}
+      {allowed ? <Wizard /> : <Text style={s.denied} accessibilityRole="alert">{t('You do not have permission to create loans.')}</Text>}
     </View>
   );
 }
 
 function Wizard() {
+  const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ customer_id?: string | string[] }>();
@@ -91,7 +94,7 @@ function Wizard() {
     return (
       <View style={s.body}>
         <Card title="Loan created">
-          <Text style={s.text}>{`The loan was created, but ${skipped.failed} item ${skipped.failed === 1 ? 'photo was' : 'photos were'} not uploaded. Add ${skipped.failed === 1 ? 'it' : 'them'} on the loan screen.`}</Text>
+          <Text style={s.text}>{skipped.failed === 1 ? t('The loan was created, but 1 item photo was not uploaded. Add it on the loan screen.') : t('The loan was created, but {n} item photos were not uploaded. Add them on the loan screen.', { n: skipped.failed })}</Text>
           <Btn label="Open loan" onPress={() => router.replace(`/loan/${skipped.id}`)} />
         </Card>
       </View>
@@ -101,11 +104,11 @@ function Wizard() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <Text style={s.stepLabel} accessibilityLabel={`Step ${shown} of 4: ${STEPS[shown - 1]}`}>{`Step ${shown} of 4 · ${STEPS[shown - 1]}`}</Text>
+        <Text style={s.stepLabel} accessibilityLabel={t('Step {n} of 4: {name}', { n: shown, name: t(STEPS[shown - 1]) })}>{t('Step {n} of 4', { n: shown })} · {t(STEPS[shown - 1])}</Text>
 
         {draft.found && !locked ? (
           <View style={s.notice} accessibilityRole="alert">
-            <Text style={s.noticeText}>You have an unsaved loan from earlier. The borrower is not saved: choose them again.</Text>
+            <Text style={s.noticeText}>{t('You have an unsaved loan from earlier. The borrower is not saved: choose them again.')}</Text>
             <View style={s.row}>
               <Btn label="Restore" onPress={restore} />
               <Btn label="Discard" kind="plain" onPress={() => void draft.discard()} />
@@ -134,26 +137,26 @@ function Wizard() {
             </Card>
             <Card title="Terms">
               <Row label="Loan amount" value={terms.principal ? `Rs ${terms.principal}` : null} />
-              <Row label="Interest rate" value={terms.rate ? `${terms.rate}% per month` : 'Shop default'} />
-              <Row label="Tenure" value={terms.tenure ? `${terms.tenure} months` : 'Shop default'} />
-              <Row label="Interest type" value={terms.interestType || 'Shop default'} />
-              <Row label="Paid out by" value={terms.method.replace('_', ' ')} />
+              <Row label="Interest rate" value={terms.rate ? `${terms.rate}% ${t('per month')}` : t('Shop default')} />
+              <Row label="Tenure" value={terms.tenure ? `${terms.tenure} ${t('months')}` : t('Shop default')} />
+              <Row label="Interest type" value={terms.interestType || t('Shop default')} />
+              <Row label="Paid out by" value={t(terms.method.replace('_', ' '))} />
             </Card>
             <PreviewPanel data={preview.data} loading={preview.loading} error={preview.error} />
             {create.phase === 'ambiguous' ? (
               <View style={s.notice} accessibilityRole="alert">
-                <Text style={s.noticeText}>We could not confirm whether the loan was created. Your details are locked. Try again to send the same request safely, or look in the Loans list first.</Text>
+                <Text style={s.noticeText}>{t('We could not confirm whether the loan was created. Your details are locked. Try again to send the same request safely, or look in the Loans list first.')}</Text>
                 <Btn label="Open Loans" kind="plain" onPress={() => router.replace('/loans')} />
               </View>
             ) : null}
             {create.phase === 'conflict' ? (
               <View style={s.notice} accessibilityRole="alert">
-                <Text style={s.noticeText}>This request was already recorded. Check the Loans list before creating another loan.</Text>
+                <Text style={s.noticeText}>{t('This request was already recorded. Check the Loans list before creating another loan.')}</Text>
                 <Btn label="Open Loans" onPress={() => router.replace('/loans')} />
               </View>
             ) : null}
-            {create.error && create.phase !== 'conflict' ? <Text style={s.error} accessibilityRole="alert">{create.error.message}</Text> : null}
-            {uploading ? <Text style={s.text} accessibilityRole="alert">{`Loan created. Uploading photos ${uploading.done} of ${uploading.total}...`}</Text> : null}
+            {create.error && create.phase !== 'conflict' ? <Text style={s.error} accessibilityRole="alert">{t(create.error.message)}</Text> : null}
+            {uploading ? <Text style={s.text} accessibilityRole="alert">{t('Loan created. Uploading photos {done} of {total}...', { done: uploading.done, total: uploading.total })}</Text> : null}
           </>
         ) : null}
       </ScrollView>

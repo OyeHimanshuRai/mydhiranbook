@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useT } from './i18n';
 import { color, font, radius, space, toneFor, touch } from './theme';
 
 export type Loan = {
@@ -27,15 +28,16 @@ export function formatDate(iso: string | null): string | null {
 
 function LoanCardBase({ loan }: { loan: Loan }) {
   const router = useRouter();
+  const t = useT();
   const tone = toneFor(loan.status);
   const matures = formatDate(loan.maturity_date);
-  const who = loan.customer?.name ?? 'No customer';
+  const who = loan.customer?.name ?? t('No customer');
   return (
     <Pressable
       style={({ pressed }) => [s.card, pressed && { opacity: 0.85, backgroundColor: color.paper }]}
       onPress={() => router.push(`/loan/${loan.id}`)}
       accessibilityRole="button"
-      accessibilityLabel={`Loan ${loan.number}, ${loan.status_label}, ${who}, principal ${loan.principal_formatted}, outstanding ${loan.outstanding_formatted}`}
+      accessibilityLabel={`${t('Loan')} ${loan.number}, ${loan.status_label}, ${who}, ${t('Principal')} ${loan.principal_formatted}, ${t('Outstanding')} ${loan.outstanding_formatted}`}
     >
       <View style={s.top}>
         <Text style={s.number} numberOfLines={1}>{loan.number}</Text>
@@ -47,15 +49,15 @@ function LoanCardBase({ loan }: { loan: Loan }) {
       {loan.customer?.mobile ? <Text style={s.mobile}>{loan.customer.mobile}</Text> : null}
       <View style={s.money}>
         <View style={s.col}>
-          <Text style={s.label}>Principal</Text>
+          <Text style={s.label}>{t('Principal')}</Text>
           <Text style={s.amount}>{loan.principal_formatted}</Text>
         </View>
         <View style={s.col}>
-          <Text style={s.label}>Outstanding</Text>
+          <Text style={s.label}>{t('Outstanding')}</Text>
           <Text style={s.amount}>{loan.outstanding_formatted}</Text>
         </View>
       </View>
-      {matures ? <Text style={s.matures}>Matures {matures}</Text> : null}
+      {matures ? <Text style={s.matures}>{t('Matures {date}', { date: matures })}</Text> : null}
     </Pressable>
   );
 }

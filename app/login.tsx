@@ -3,10 +3,12 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleShee
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../src/api';
 import { useAuth } from '../src/auth';
+import { useT } from '../src/i18n';
 import { color, font, radius, space } from '../src/theme';
 
 export default function Login() {
   const { signIn } = useAuth();
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [identity, setIdentity] = useState('');
   const [password, setPassword] = useState('');
@@ -17,7 +19,7 @@ export default function Login() {
     if (busy) return;
     setBusy(true); setError(null);
     try { await signIn(identity.trim(), password); }
-    catch (e) { setError(e instanceof ApiError ? e.message : 'Could not sign in. Try again.'); }
+    catch (e) { setError(e instanceof ApiError ? e.message : t('Could not sign in. Try again.')); }
     finally { setBusy(false); }
   };
 
@@ -26,16 +28,16 @@ export default function Login() {
       <View style={[s.hero, { paddingTop: insets.top + space.xl }]}>
         <Text style={s.mark}>mdb.</Text>
         <Text style={s.title}>MyDhiranBook</Text>
-        <Text style={s.sub}>Your pledge book, in your pocket.</Text>
+        <Text style={s.sub}>{t('Your pledge book, in your pocket.')}</Text>
       </View>
       <View style={s.card}>
-        <Text style={s.label}>Email or mobile number</Text>
-        <TextInput style={s.input} value={identity} onChangeText={setIdentity} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="username" placeholder="you@shop.com or 98xxxxxx10" placeholderTextColor="#a8a29e" />
-        <Text style={s.label}>Password</Text>
-        <TextInput style={s.input} value={password} onChangeText={setPassword} secureTextEntry textContentType="password" placeholder="Your password" placeholderTextColor="#a8a29e" onSubmitEditing={submit} />
+        <Text style={s.label}>{t('Email or mobile number')}</Text>
+        <TextInput style={s.input} value={identity} onChangeText={setIdentity} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="username" placeholder={t('you@shop.com or 98xxxxxx10')} placeholderTextColor="#a8a29e" />
+        <Text style={s.label}>{t('Password')}</Text>
+        <TextInput style={s.input} value={password} onChangeText={setPassword} secureTextEntry textContentType="password" placeholder={t('Your password')} placeholderTextColor="#a8a29e" onSubmitEditing={submit} />
         {error ? <Text style={s.error} accessibilityRole="alert">{error}</Text> : null}
         <Pressable style={({ pressed }) => [s.button, (pressed || busy) && { opacity: 0.85 }]} onPress={submit} disabled={busy || !identity || !password} accessibilityRole="button">
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.buttonText}>Sign in</Text>}
+          {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.buttonText}>{t('Sign in')}</Text>}
         </Pressable>
       </View>
     </KeyboardAvoidingView>

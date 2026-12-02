@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
+import { useT } from '../../src/i18n';
 import { Loan, LoanCard } from '../../src/LoanCard';
 import { color, font, radius, space, touch } from '../../src/theme';
 import { ScreenHeader, TabScreen } from '../../src/ui';
@@ -42,12 +43,14 @@ function loansPath(page: number, search: string, status: string, filters: Filter
 
 export default function Loans() {
   const { profile } = useAuth();
+  const t = useT();
   // Gate message replaces the content (and no request is made) unless access is ok.
-  return profile?.access === 'ok' ? <LoansList /> : <TabScreen title="Loans">{null}</TabScreen>;
+  return profile?.access === 'ok' ? <LoansList /> : <TabScreen title={t('Loans')}>{null}</TabScreen>;
 }
 
 function LoansList() {
   const { signOut, profile } = useAuth();
+  const t = useT();
   const canCreate = !!profile?.permissions.includes('dhiran.create');
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
@@ -110,7 +113,7 @@ function LoansList() {
 
   let body;
   if (q.isPending) body = <Skeleton />;
-  else if (q.isError && !q.data) body = <ErrorState message={err?.message ?? 'Something went wrong. Try again.'} onRetry={() => void q.refetch()} />;
+  else if (q.isError && !q.data) body = <ErrorState message={err?.message ?? t('Something went wrong. Try again.')} onRetry={() => void q.refetch()} />;
   else body = (
     <FlatList
       data={loans}
@@ -123,10 +126,10 @@ function LoansList() {
       onEndReached={onEnd}
       onEndReachedThreshold={0.5}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}
-      ListEmptyComponent={<Text style={s.empty}>No loans match</Text>}
+      ListEmptyComponent={<Text style={s.empty}>{t('No loans match')}</Text>}
       ListFooterComponent={
         q.isFetchingNextPage ? <ActivityIndicator style={s.footer} color={color.cloth} />
-          : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel="Retry loading more loans"><Text style={s.retryText}>Could not load more. Tap to retry</Text></Pressable>
+          : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel={t('Retry loading more loans')}><Text style={s.retryText}>{t('Could not load more. Tap to retry')}</Text></Pressable>
           : null
       }
     />
@@ -134,10 +137,10 @@ function LoansList() {
 
   return (
     <View style={s.page}>
-      <ScreenHeader title="Loans" sub={total === null ? undefined : `${total} ${total === 1 ? 'loan' : 'loans'}`}>
+      <ScreenHeader title={t('Loans')} sub={total === null ? undefined : `${total} ${total === 1 ? t('loan') : t('loans')}`}>
         {canCreate ? (
-          <Pressable style={s.newLoan} onPress={() => router.push('/loan/new')} accessibilityRole="button" accessibilityLabel="New loan">
-            <Text style={s.newLoanText}>+ New loan</Text>
+          <Pressable style={s.newLoan} onPress={() => router.push('/loan/new')} accessibilityRole="button" accessibilityLabel={t('New loan')}>
+            <Text style={s.newLoanText}>+ {t('New loan')}</Text>
           </Pressable>
         ) : null}
         <TextInput
@@ -145,17 +148,17 @@ function LoansList() {
           value={input}
           onChangeText={setInput}
           maxLength={100}
-          placeholder="Search loans"
+          placeholder={t('Search loans')}
           placeholderTextColor="#a8a29e"
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
           clearButtonMode="while-editing"
-          accessibilityLabel="Search loans"
+          accessibilityLabel={t('Search loans')}
         />
       </ScreenHeader>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipScroll} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
-        <Chip label="All" selected={status === ''} onPress={() => setStatus('')} />
+        <Chip label={t('All')} selected={status === ''} onPress={() => setStatus('')} />
         {Object.entries(statuses).map(([key, label]) => (
           <Chip key={key} label={label} selected={status === key} onPress={() => setStatus(key)} />
         ))}
@@ -165,10 +168,10 @@ function LoansList() {
           {NOTICE_KEYS.map((k) => {
             const v = filters[k];
             if (!v) return null;
-            const label = (NOTICE_FILTERS[k] as Record<string, string>)[v];
+            const label = t((NOTICE_FILTERS[k] as Record<string, string>)[v]);
             return (
-              <Pressable key={k} style={s.filterChip} onPress={() => clearFilter(k)} accessibilityRole="button" accessibilityLabel={`Filtered: ${label}. Tap to clear`}>
-                <Text style={s.filterText}>Filtered: {label} ✕</Text>
+              <Pressable key={k} style={s.filterChip} onPress={() => clearFilter(k)} accessibilityRole="button" accessibilityLabel={t('Filtered: {label}. Tap to clear', { label })}>
+                <Text style={s.filterText}>{t('Filtered: {label}', { label })} ✕</Text>
               </Pressable>
             );
           })}
@@ -177,9 +180,9 @@ function LoansList() {
       {q.isError && q.data ? (
         <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
           <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>
-            {offline ? 'You are offline. Showing the last loaded loans.' : err?.message ?? 'Something went wrong. Try again.'}
+            {offline ? t('You are offline. Showing the last loaded loans.') : err?.message ?? t('Something went wrong. Try again.')}
           </Text>
-          {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel="Retry"><Text style={s.retryText}>Retry</Text></Pressable>}
+          {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryText}>{t('Retry')}</Text></Pressable>}
         </View>
       ) : null}
       {body}
@@ -188,12 +191,13 @@ function LoansList() {
 }
 
 function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const t = useT();
   return (
     <Pressable
       style={[s.chip, selected && s.chipOn]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Show ${label} loans`}
+      accessibilityLabel={t('Show {label} loans', { label })}
       accessibilityState={{ selected }}
     >
       <Text style={[s.chipText, selected && s.chipTextOn]}>{label}</Text>
@@ -202,8 +206,9 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
 }
 
 function Skeleton() {
+  const t = useT();
   return (
-    <View style={s.list} accessibilityLabel="Loading loans">
+    <View style={s.list} accessibilityLabel={t('Loading loans')}>
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <View key={i} style={s.skelCard}>
           <View style={[s.bar, { width: '45%' }]} />
@@ -216,10 +221,11 @@ function Skeleton() {
 }
 
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const t = useT();
   return (
     <View style={s.center}>
       <Text style={s.errorText} accessibilityRole="alert">{message}</Text>
-      <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry"><Text style={s.retryBtnText}>Retry</Text></Pressable>
+      <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryBtnText}>{t('Retry')}</Text></Pressable>
     </View>
   );
 }

@@ -1,0 +1,11 @@
+# Sign out from More; the sign-in screen must come back.
+appId: shop.mydhiranbook.app
+---
+- launchApp
+- runFlow: subflows/ensure_login.yaml
+- tapOn: "More"
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 15000
+- assertVisible: "Email or mobile number"

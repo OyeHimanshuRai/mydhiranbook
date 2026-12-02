@@ -1,0 +1,15 @@
+# After a fresh sign-in reports are locked (the unlock lives on the device session). Checks the locked screen; does not unlock.
+# Needs a user holding dhiran.reports.
+appId: shop.mydhiranbook.app
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/ensure_login.yaml
+- tapOn: "More"
+- tapOn: "Reports.*"
+- extendedWaitUntil:
+    visible: "Reports are locked"
+    timeout: 15000
+- assertVisible: "Your password"
+- assertVisible: "Unlock reports"
+- assertNotVisible: "Active loans"

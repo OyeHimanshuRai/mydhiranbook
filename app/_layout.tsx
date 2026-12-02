@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { APP_VERSION } from '../src/api';
 import { AppLockProvider } from '../src/appLock';
 import { AuthProvider, useAuth } from '../src/auth';
+import { encStore } from '../src/cacheStore';
 import { usePushTap } from '../src/push';
 import { getToken } from '../src/session';
 import { color } from '../src/theme';
@@ -16,7 +17,7 @@ import { color } from '../src/theme';
 const DAY = 24 * 60 * 60 * 1000;
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000, gcTime: DAY } } });
 
-// Offline cache. Plaintext JSON in the app's private storage (the phone's own encryption protects it, the app does not add its own).
+// Offline cache. AES-256-GCM encrypted at rest (src/cacheStore.ts: ciphertext in AsyncStorage, the random key in SecureStore, deleted on every wipe).
 // Only lists and details of loans and customers and the notices; reports, KYC, attachments and documents are never written to disk.
 const CACHE_KEY = 'mdb_query_cache';
 const OWNER_KEY = 'mdb_query_cache_owner'; // user id the saved cache belongs to
@@ -32,12 +33,12 @@ const persister: Persister = {
     pending = client;
     timer ??= setTimeout(() => {
       timer = null;
-      if (persistAllowed && pending) AsyncStorage.setItem(CACHE_KEY, JSON.stringify(pending)).catch(() => {});
+      if (persistAllowed && pending) encStore.set(CACHE_KEY, JSON.stringify(pending)).catch(() => {});
     }, 1000);
   },
   restoreClient: async () => {
-    const raw = await AsyncStorage.getItem(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as PersistedClient) : undefined;
+    const text = await encStore.get(CACHE_KEY);
+    return text ? (JSON.parse(text) as PersistedClient) : undefined;
   },
   removeClient: async () => { await wipeSaved(); },
 };
@@ -46,7 +47,7 @@ async function wipeSaved() {
   persistAllowed = false;
   pending = null;
   if (timer) { clearTimeout(timer); timer = null; }
-  await AsyncStorage.multiRemove([CACHE_KEY, OWNER_KEY]).catch(() => {});
+  await encStore.wipe([CACHE_KEY, OWNER_KEY]);
 }
 
 const persistOptions = {

@@ -1,0 +1,22 @@
+# Loans list -> filter Active -> open the first loan -> detail shows the server's money -> back to the list.
+# Needs at least one active loan in the shop.
+appId: shop.mydhiranbook.app
+---
+- launchApp
+- runFlow: subflows/ensure_login.yaml
+- assertVisible: "Search loans"
+- tapOn: "Show Active loans"
+# Loan cards carry the label "Loan <number>, <status>, <customer>, principal ..., outstanding ..."
+- extendedWaitUntil:
+    visible: "Loan .*"
+    timeout: 15000
+- tapOn:
+    text: "Loan .*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Total outstanding .*"
+    timeout: 15000
+- assertVisible: "Principal.*"
+- assertVisible: "Actions"
+- tapOn: "Back"
+- assertVisible: "Search loans"

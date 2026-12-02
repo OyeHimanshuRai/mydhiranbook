@@ -3,7 +3,7 @@ import { api, ApiError, loginRequest, Profile } from './api';
 import { registerPush, unregisterPush } from './push';
 import { clearToken, getPref, getToken, saveToken, setPref } from './session';
 
-type State = { ready: boolean; profile: Profile | null; signIn: (identity: string, password: string) => Promise<void>; signOut: () => Promise<void>; refresh: () => Promise<void> };
+type State = { ready: boolean; profile: Profile | null; signIn: (identity: string, password: string) => Promise<void>; signOut: () => Promise<void>; deleteAccount: (password: string) => Promise<void>; refresh: () => Promise<void> };
 const Ctx = createContext<State>(null as unknown as State);
 export const useAuth = () => useContext(Ctx);
 
@@ -38,5 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   const signOut = async () => { await unregisterPush(); try { await api('/auth/logout', { method: 'POST' }); } catch { /* token is dropped either way */ } await clearToken(); setProfile(null); };
 
-  return <Ctx.Provider value={{ ready, profile, signIn, signOut, refresh }}>{children}</Ctx.Provider>;
+  // The server ends every session and token of this person; this phone then drops its token and profile, and the Gate wipes the offline cache and its key.
+  const deleteAccount = async (password: string) => { await api('/account/delete', { method: 'POST', body: { password } }); await clearToken(); setProfile(null); };
+
+  return <Ctx.Provider value={{ ready, profile, signIn, signOut, deleteAccount, refresh }}>{children}</Ctx.Provider>;
 }

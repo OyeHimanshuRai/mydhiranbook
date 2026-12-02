@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ImageStyle, StyleProp, StyleSheet, Text, View } from 'react-native';
 import { API } from '../api';
+import { useT } from '../i18n';
 import { getToken } from '../session';
 import { color, font } from '../theme';
 
@@ -35,6 +36,7 @@ async function load(path: string): Promise<string> {
 
 /** An image served by the API (path is relative to /api/mobile/v1). */
 export function AuthImage({ path, style, fit = 'cover' }: { path: string; style: StyleProp<ImageStyle>; fit?: 'cover' | 'contain' }) {
+  const t = useT();
   const [uri, setUri] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -46,7 +48,7 @@ export function AuthImage({ path, style, fit = 'cover' }: { path: string; style:
   if (uri) return <Image source={{ uri }} style={style} resizeMode={fit} accessibilityIgnoresInvertColors />;
   return (
     <View style={[style as object, s.box]}>
-      {failed ? <Text style={s.fail}>Not available</Text> : <ActivityIndicator color={color.cloth} />}
+      {failed ? <Text style={s.fail}>{t('Not available')}</Text> : <ActivityIndicator color={color.cloth} />}
     </View>
   );
 }

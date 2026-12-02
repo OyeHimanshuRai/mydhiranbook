@@ -1,12 +1,14 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
-import * as Notifications from 'expo-notifications';
+import type * as NotificationsApi from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { api } from './api';
 
-const native = Platform.OS !== 'web';
+// Expo Go (Android) dropped push and logs an error just for loading expo-notifications, so there it is never loaded.
+const native = Platform.OS !== 'web' && Constants.appOwnership !== 'expo';
+const Notifications: typeof NotificationsApi = native ? require('expo-notifications') : (null as never);
 
 // A push that arrives while the app is open still shows as a banner.
 if (native) {
@@ -41,7 +43,7 @@ export function usePushTap(signedIn: boolean): void {
   const handled = useRef<string | null>(null);
   useEffect(() => {
     if (!native || !signedIn) return;
-    const open = (r: Notifications.NotificationResponse | null) => {
+    const open = (r: NotificationsApi.NotificationResponse | null) => {
       if (!r || r.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
       if (r.notification.request.content.data?.screen !== 'notices') return;
       const id = r.notification.request.identifier;

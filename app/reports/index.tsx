@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { api } from '../../src/api';
+import { useT } from '../../src/i18n';
 import { asApiError, QueryBody, retryOnce, Screen, ui } from '../../src/more/common';
 import { ReportInfo } from '../../src/more/types';
 import { UnlockCard } from '../../src/more/UnlockCard';
@@ -10,6 +11,7 @@ import { color, font, radius, space, touch } from '../../src/theme';
 export default function Reports() {
   const router = useRouter();
   const cache = useQueryClient();
+  const t = useT();
   const q = useQuery({ queryKey: ['reports', 'list'], queryFn: () => api<{ reports: ReportInfo[] }>('/reports'), retry: retryOnce });
   const locked = asApiError(q.error)?.code === 'report_locked';
 
@@ -25,7 +27,7 @@ export default function Reports() {
                   <Text style={s.go}>›</Text>
                 </Pressable>
               ))}
-              <Text style={ui.hint}>To print or export a report, open it on the website.</Text>
+              <Text style={ui.hint}>{t('Open a report, then tap Share to send it as a PDF or CSV.')}</Text>
             </>
           )}</QueryBody>
         </ScrollView>

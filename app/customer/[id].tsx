@@ -7,6 +7,7 @@ import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { Avatar } from '../../src/CustomerCard';
 import { useCustomerPhoto } from '../../src/customers/photo';
+import { useT } from '../../src/i18n';
 import { LoanCard } from '../../src/LoanCard';
 import { color, font, radius, space, toneFor, touch } from '../../src/theme';
 import type { CustomerDetailResponse } from '../../src/types/customer';
@@ -22,29 +23,31 @@ export default function CustomerScreen() {
   const id = Array.isArray(rawId) ? rawId[0] : rawId;
   const gate = useGate();
   const { profile } = useAuth();
+  const t = useT();
   return (
     <View style={s.page}>
       <TopBar editId={!gate && profile?.access === 'ok' && id && /^\d+$/.test(id) && profile.permissions.includes('dhiran.create') ? id : undefined} />
       {gate ? <View style={s.pad}><GateCard gate={gate} /></View>
         : profile?.access === 'ok' && id && /^\d+$/.test(id) ? <Detail id={id} />
-        : <Message text="This customer is no longer available." />}
+        : <Message text={t('This customer is no longer available.')} />}
     </View>
   );
 }
 
 function TopBar({ title, editId }: { title?: string; editId?: string }) {
   const insets = useSafeAreaInsets();
+  const t = useT();
   const router = useRouter();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/customers'));
   return (
     <View style={[s.header, { paddingTop: insets.top + space.sm }]}>
-      <Pressable onPress={back} style={s.backBtn} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8}>
-        <Text style={s.backText}>{'‹ Back'}</Text>
+      <Pressable onPress={back} style={s.backBtn} accessibilityRole="button" accessibilityLabel={t('Back')} hitSlop={8}>
+        <Text style={s.backText}>{`‹ ${t('Back')}`}</Text>
       </Pressable>
-      <Text style={s.headerTitle} numberOfLines={1} accessibilityRole="header">{title ?? 'Customer'}</Text>
+      <Text style={s.headerTitle} numberOfLines={1} accessibilityRole="header">{title ?? t('Customer')}</Text>
       {editId ? (
-        <Pressable onPress={() => router.push(`/customer/edit/${editId}`)} style={s.backBtn} accessibilityRole="button" accessibilityLabel="Edit customer" hitSlop={8}>
-          <Text style={s.backText}>Edit</Text>
+        <Pressable onPress={() => router.push(`/customer/edit/${editId}`)} style={s.backBtn} accessibilityRole="button" accessibilityLabel={t('Edit customer')} hitSlop={8}>
+          <Text style={s.backText}>{t('Edit')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -53,6 +56,7 @@ function TopBar({ title, editId }: { title?: string; editId?: string }) {
 
 function Detail({ id }: { id: string }) {
   const { signOut } = useAuth();
+  const t = useT();
   const [pulling, setPulling] = useState(false);
 
   const q = useQuery({
@@ -71,7 +75,7 @@ function Detail({ id }: { id: string }) {
 
   if (q.isPending) return <Skeleton />;
   if (!q.data) {
-    const text = err?.code === 'not_found' ? 'This customer is no longer available.' : err?.message ?? 'Something went wrong. Try again.';
+    const text = err?.code === 'not_found' ? t('This customer is no longer available.') : err?.message ?? t('Something went wrong. Try again.');
     return <Message text={text} onRetry={err?.code === 'not_found' ? undefined : () => void q.refetch()} />;
   }
 
@@ -91,9 +95,9 @@ function Detail({ id }: { id: string }) {
         {q.isError ? (
           <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
             <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>
-              {offline ? 'You are offline. Showing the last loaded details.' : err?.message ?? 'Something went wrong. Try again.'}
+              {offline ? t('You are offline. Showing the last loaded details.') : err?.message ?? t('Something went wrong. Try again.')}
             </Text>
-            {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel="Retry"><Text style={s.link}>Retry</Text></Pressable>}
+            {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.link}>{t('Retry')}</Text></Pressable>}
           </View>
         ) : null}
 
@@ -107,11 +111,11 @@ function Detail({ id }: { id: string }) {
           </View>
           {customer.mobile ? (
             <View style={s.contactRow}>
-              <Pressable style={[s.actionBtn, s.callBtn]} onPress={() => open(`tel:${tel}`)} accessibilityRole="button" accessibilityLabel={`Call ${customer.mobile}`}>
-                <Text style={s.callText} numberOfLines={1}>{`Call ${customer.mobile}`}</Text>
+              <Pressable style={[s.actionBtn, s.callBtn]} onPress={() => open(`tel:${tel}`)} accessibilityRole="button" accessibilityLabel={t('Call {mobile}', { mobile: customer.mobile })}>
+                <Text style={s.callText} numberOfLines={1}>{t('Call {mobile}', { mobile: customer.mobile })}</Text>
               </Pressable>
               {canWhatsApp ? (
-                <Pressable style={[s.actionBtn, s.waBtn]} onPress={() => open(`https://wa.me/91${digits}`)} accessibilityRole="button" accessibilityLabel={`Open WhatsApp chat with ${customer.name}`}>
+                <Pressable style={[s.actionBtn, s.waBtn]} onPress={() => open(`https://wa.me/91${digits}`)} accessibilityRole="button" accessibilityLabel={t('Open WhatsApp chat with {name}', { name: customer.name })}>
                   <Text style={s.waText}>WhatsApp</Text>
                 </Pressable>
               ) : null}
@@ -138,8 +142,8 @@ function Detail({ id }: { id: string }) {
               {statusCounts.map(([key, n]) => {
                 const tone = toneFor(key);
                 return (
-                  <View key={key} style={[s.pill, { backgroundColor: tone.bg }]} accessible accessibilityLabel={`${statusLabel(key)}: ${n}`}>
-                    <Text style={[s.pillText, { color: tone.fg }]}>{`${statusLabel(key)} ${n}`}</Text>
+                  <View key={key} style={[s.pill, { backgroundColor: tone.bg }]} accessible accessibilityLabel={`${t(statusLabel(key))}: ${n}`}>
+                    <Text style={[s.pillText, { color: tone.fg }]}>{`${t(statusLabel(key))} ${n}`}</Text>
                   </View>
                 );
               })}
@@ -147,8 +151,8 @@ function Detail({ id }: { id: string }) {
           ) : null}
         </Card>
 
-        <Text style={s.sectionTitle} accessibilityRole="header">Loans</Text>
-        {loans.length ? loans.map((l) => <LoanCard key={l.id} loan={l} />) : <Text style={s.empty}>No loans for this customer yet</Text>}
+        <Text style={s.sectionTitle} accessibilityRole="header">{t('Loans')}</Text>
+        {loans.length ? loans.map((l) => <LoanCard key={l.id} loan={l} />) : <Text style={s.empty}>{t('No loans for this customer yet')}</Text>}
       </ScrollView>
     </>
   );
@@ -157,62 +161,69 @@ function Detail({ id }: { id: string }) {
 /** The private photo (fetched with the signed-in token, shown from memory); initials until it arrives or when there is none. */
 function ProfilePhoto({ id, name, hasPhoto, stamp }: { id: number; name: string; hasPhoto: boolean; stamp: number }) {
   const { uri } = useCustomerPhoto(id, hasPhoto, stamp);
-  return uri ? <Image source={{ uri }} style={s.photo} accessibilityLabel={`Photo of ${name}`} /> : <Avatar name={name} size={56} />;
+  const t = useT();
+  return uri ? <Image source={{ uri }} style={s.photo} accessibilityLabel={t('Photo of {name}', { name })} /> : <Avatar name={name} size={56} />;
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
+  const t = useT();
   return (
     <View style={s.card}>
-      <Text style={s.cardTitle} accessibilityRole="header">{title}</Text>
+      <Text style={s.cardTitle} accessibilityRole="header">{t(title)}</Text>
       {children}
     </View>
   );
 }
 
 function Field({ label, value }: { label: string; value: string | null }) {
+  const t = useT();
   return (
-    <View style={s.field} accessible accessibilityLabel={`${label}: ${value || 'not recorded'}`}>
-      <Text style={s.label}>{label}</Text>
-      <Text style={value ? s.value : s.missing}>{value || 'Not recorded'}</Text>
+    <View style={s.field} accessible accessibilityLabel={`${t(label)}: ${value || t('not recorded')}`}>
+      <Text style={s.label}>{t(label)}</Text>
+      <Text style={value ? s.value : s.missing}>{value || t('Not recorded')}</Text>
     </View>
   );
 }
 
 function KycRow({ label, on, masked }: { label: string; on: boolean; masked: string | null }) {
+  const t = useT();
   return (
-    <View style={s.kycRow} accessible accessibilityLabel={`${label}: ${on ? `on file${masked ? `, ${masked}` : ''}` : 'missing'}`}>
+    <View style={s.kycRow} accessible accessibilityLabel={`${label}: ${on ? `${t('on file')}${masked ? `, ${masked}` : ''}` : t('missing')}`}>
       <View style={{ flex: 1 }}>
         <Text style={s.label}>{label}</Text>
         {on && masked ? <Text style={s.value}>{masked}</Text> : null}
       </View>
       <View style={[s.pill, { backgroundColor: on ? color.okBg : color.warnBg }]}>
-        <Text style={[s.pillText, { color: on ? color.ok : color.warn }]}>{on ? 'On file' : 'Missing'}</Text>
+        <Text style={[s.pillText, { color: on ? color.ok : color.warn }]}>{on ? t('On file') : t('Missing')}</Text>
       </View>
     </View>
   );
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  const t = useT();
   return (
-    <View style={s.stat} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text style={s.label}>{label}</Text>
+    <View style={s.stat} accessible accessibilityLabel={`${t(label)}: ${value}`}>
+      <Text style={s.label}>{t(label)}</Text>
       <Text style={s.amount}>{value}</Text>
     </View>
   );
 }
 
 function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
+  const t = useT();
   return (
     <View style={s.center}>
       <Text style={s.messageText} accessibilityRole="alert">{text}</Text>
-      {onRetry ? <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry"><Text style={s.retryBtnText}>Retry</Text></Pressable> : null}
+      {onRetry ? <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryBtnText}>{t('Retry')}</Text></Pressable> : null}
     </View>
   );
 }
 
 function Skeleton() {
+  const t = useT();
   return (
-    <View style={s.scroll} accessibilityLabel="Loading customer">
+    <View style={s.scroll} accessibilityLabel={t('Loading customer')}>
       {[0, 1, 2].map((i) => (
         <View key={i} style={s.card}>
           <View style={[s.bar, { width: '40%' }]} />

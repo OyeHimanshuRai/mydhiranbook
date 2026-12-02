@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useT } from '../i18n';
 import { color, font, radius, space } from '../theme';
 import { Btn, Card, Chip, ErrorBox, ui } from './common';
 import { useOldLoanSubmit } from './useOldLoan';
@@ -16,12 +17,14 @@ const weight = (t: string) => { let v = t.replace(/[^0-9.]/g, ''); const i = v.i
 const digits = (t: string, max: number) => t.replace(/\D/g, '').slice(0, max);
 const date = (t: string) => t.replace(/[^0-9-]/g, '').slice(0, 10);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
 /** The old loan form. Mounted fresh for every open (so each open has its own idempotency key); the server decides every rule. */
 export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
   const router = useRouter();
+  const t = useT();
   const { submit, pending, error, result, phase } = useOldLoanSubmit();
-  const [f, setF] = useState({ ticket: '', loanDate: '', lent: '', owed: '', rate: '', type: 'flat', tenure: '', paidUntil: '', unpaid: '', first: '', last: '', mobile: '', address: '' });
+  const [f, setF] = useState({ ticket: '', loanDate: '', lent: '', owed: '', rate: '', type: 'flat', tenure: '', paidUntil: '', unpaid: '', first: '', last: '', mobile: '', address: '', pan: '', aadhaar: '' });
   const [items, setItems] = useState<Item[]>([blankItem()]);
   const [local, setLocal] = useState<string | null>(null);
   const locked = phase === 'ambiguous' || phase === 'conflict' || pending; // after an unresolved attempt the typed values cannot change
@@ -33,8 +36,8 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
     return (
       <ScrollView contentContainerStyle={ui.body}>
         <View style={s.done} accessibilityRole="alert" accessibilityLiveRegion="polite">
-          <Text style={s.doneTitle}>{'✓ '}Old loan {result.loan.loan.number} brought in</Text>
-          <Text style={s.doneText}>It is active now. Add the item photo and ID proof from the loan page.</Text>
+          <Text style={s.doneTitle}>{'✓ '}{t('Old loan {number} brought in', { number: result.loan.loan.number })}</Text>
+          <Text style={s.doneText}>{t('It is active now. Add the item photo and ID proof from the loan page.')}</Text>
         </View>
         <Btn label="Open loan" onPress={() => router.replace(`/loan/${result.loan.loan.id}`)} />
         <Btn label="Add another" ghost onPress={onAnother} />
@@ -46,13 +49,14 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
   const send = () => {
     setLocal(null);
     const required = [f.ticket, f.loanDate, f.lent, f.owed, f.rate, f.tenure, f.paidUntil, f.first, f.mobile];
-    if (required.some((v) => v.trim() === '')) return setLocal('Fill in every field marked with a star.');
-    if (!DATE_RE.test(f.loanDate) || !DATE_RE.test(f.paidUntil)) return setLocal('Write dates as YYYY-MM-DD, for example 2026-03-15.');
-    if (items.some((i) => i.description.trim() === '' || (i.metal === 'other' ? i.value === '' : i.gross === '' || i.purity === '' || i.rate === ''))) return setLocal('Every item needs its details (weight, purity and rate per gram, or an appraised value).');
+    if (required.some((v) => v.trim() === '')) return setLocal(t('Fill in every field marked with a star.'));
+    if (f.pan && !PAN_RE.test(f.pan)) return setLocal(t('PAN looks like ABCDE1234F.'));
+    if (!DATE_RE.test(f.loanDate) || !DATE_RE.test(f.paidUntil)) return setLocal(t('Write dates as YYYY-MM-DD, for example 2026-03-15.'));
+    if (items.some((i) => i.description.trim() === '' || (i.metal === 'other' ? i.value === '' : i.gross === '' || i.purity === '' || i.rate === ''))) return setLocal(t('Every item needs its details (weight, purity and rate per gram, or an appraised value).'));
     const goldRate = items.find((i) => i.metal === 'gold')?.rate;
     const silverRate = items.find((i) => i.metal === 'silver')?.rate;
     void submit({
-      borrower: { first_name: f.first.trim(), last_name: f.last.trim() || null, mobile: f.mobile, address: f.address.trim() || null },
+      borrower: { first_name: f.first.trim(), last_name: f.last.trim() || null, mobile: f.mobile, address: f.address.trim() || null, pan: f.pan || null, id_number: f.aadhaar || null },
       paper_loan_number: f.ticket.trim(), loan_date: f.loanDate, principal_amount: f.lent, principal_owed: f.owed,
       interest_rate_monthly: f.rate, interest_type: f.type, tenure_months: f.tenure, interest_paid_until: f.paidUntil,
       ...(f.unpaid !== '' ? { unpaid_interest: f.unpaid } : {}), // blank = the server works it out from the paid-up date
@@ -63,20 +67,20 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
     });
   };
 
-  const input = (label: string, value: string, onChange: (v: string) => void, opts: { field?: string; keyboard?: 'default' | 'numeric' | 'decimal-pad' | 'number-pad' | 'phone-pad'; placeholder?: string; max?: number } = {}) => (
+  const input = (enLabel: string, value: string, onChange: (v: string) => void, opts: { field?: string; keyboard?: 'default' | 'numeric' | 'decimal-pad' | 'number-pad' | 'phone-pad'; placeholder?: string; max?: number } = {}) => { const label = t(enLabel); return (
     <View>
       <Text style={ui.label}>{label}</Text>
       <TextInput
         style={[ui.input, opts.field && bad(opts.field) ? ui.inputBad : null, locked && { opacity: 0.6 }]}
         value={value} onChangeText={onChange} editable={!locked} keyboardType={opts.keyboard ?? 'default'}
-        placeholder={opts.placeholder} placeholderTextColor="#a8a29e" maxLength={opts.max ?? 100} autoCorrect={false}
+        placeholder={opts.placeholder ? t(opts.placeholder) : undefined} placeholderTextColor="#a8a29e" maxLength={opts.max ?? 100} autoCorrect={false}
         accessibilityLabel={label}
       />
     </View>
-  );
+  ); };
   const choice = <T extends string>(label: string, value: T, options: readonly (readonly [T, string])[], onChange: (v: T) => void) => (
     <View>
-      <Text style={ui.label}>{label}</Text>
+      <Text style={ui.label}>{t(label)}</Text>
       <View style={s.chips}>{options.map(([k, l]) => <Chip key={k} label={l} selected={value === k} onPress={() => { if (!locked) onChange(k); }} />)}</View>
     </View>
   );
@@ -85,7 +89,7 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={ui.body} keyboardShouldPersistTaps="handled">
-        <Text style={ui.hint}>Enter the loan as it stands today, from your paper book. * means required.</Text>
+        <Text style={ui.hint}>{t('Enter the loan as it stands today, from your paper book. * means required.')}</Text>
         <Card title="Loan">
           {input('Ticket number *', f.ticket, set('ticket'), { field: 'paper_loan_number', max: 30 })}
           {input('Date the loan was given * (YYYY-MM-DD)', f.loanDate, (v) => set('loanDate')(date(v)), { field: 'loan_date', keyboard: 'numeric', placeholder: '2026-03-15' })}
@@ -96,16 +100,18 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
           {input('Tenure (months) *', f.tenure, (v) => set('tenure')(digits(v, 2)), { field: 'tenure_months', keyboard: 'number-pad', max: 2 })}
           {input('Interest paid up to * (YYYY-MM-DD)', f.paidUntil, (v) => set('paidUntil')(date(v)), { field: 'interest_paid_until', keyboard: 'numeric', placeholder: '2026-09-15' })}
           {input('Unpaid interest (optional)', f.unpaid, (v) => set('unpaid')(money(v)), { field: 'unpaid_interest', keyboard: 'decimal-pad' })}
-          <Text style={ui.hint}>Leave unpaid interest blank and it is worked out from the paid-up date.</Text>
+          <Text style={ui.hint}>{t('Leave unpaid interest blank and it is worked out from the paid-up date.')}</Text>
         </Card>
         <Card title="Borrower">
           {input('First name *', f.first, set('first'), { field: 'borrower.first_name', max: 100 })}
           {input('Last name', f.last, set('last'), { field: 'borrower.last_name', max: 100 })}
           {input('Mobile *', f.mobile, (v) => set('mobile')(digits(v, 10)), { field: 'borrower.mobile', keyboard: 'phone-pad', max: 10 })}
+          {input('PAN (optional)', f.pan, (v) => set('pan')(v.toUpperCase().replace(/[^A-Z0-9]/g, '')), { field: 'borrower.pan', max: 10, placeholder: 'ABCDE1234F' })}
+          {input('Aadhaar card number (optional)', f.aadhaar, (v) => set('aadhaar')(digits(v, 12)), { field: 'borrower.id_number', keyboard: 'number-pad', max: 12 })}
           {input('Address', f.address, set('address'), { field: 'borrower.address', max: 500 })}
         </Card>
         {items.map((it, i) => (
-          <Card key={i} title={`Item ${i + 1}`}>
+          <Card key={i} title={t('Item {n}', { n: i + 1 })}>
             {input('What is it? *', it.description, (v) => setItem(i, { description: v }), { field: `items.${i}.description`, max: 255 })}
             {choice('Metal *', it.metal, METALS, (m) => setItem(i, { metal: m, purity: m === 'silver' ? '925' : m === 'gold' ? '22' : '' }))}
             {it.metal === 'other' ? (
@@ -124,7 +130,7 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
         {items.length < 20 && !locked ? <Btn label="Add another item" ghost onPress={() => setItems((p) => [...p, blankItem()])} /> : null}
 
         {shown ? <ErrorBox text={shown} /> : null}
-        {phase === 'ambiguous' ? <Text style={ui.hint} accessibilityLiveRegion="polite">No answer from the server. Tap Send again: the same request is sent and it is never saved twice.</Text> : null}
+        {phase === 'ambiguous' ? <Text style={ui.hint} accessibilityLiveRegion="polite">{t('No answer from the server. Tap Send again: the same request is sent and it is never saved twice.')}</Text> : null}
         {phase === 'conflict'
           ? <Btn label="Back to old loans" onPress={() => (router.canGoBack() ? router.back() : router.replace('/old-loans'))} />
           : <Btn label={phase === 'ambiguous' ? 'Send again' : 'Bring in old loan'} busy={pending} onPress={send} />}

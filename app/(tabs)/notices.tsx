@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
+import { useT } from '../../src/i18n';
 import { fetchNotices, NOTICES_KEY, NoticeRow } from '../../src/NoticeRow';
 import { color, font, radius, space, touch } from '../../src/theme';
 import { NoticeLine } from '../../src/types/notice';
@@ -11,12 +12,14 @@ import { ScreenHeader, TabScreen } from '../../src/ui';
 
 export default function Notices() {
   const { profile } = useAuth();
+  const t = useT();
   // Gate message replaces the content (and no request is made) unless access is ok.
-  return profile?.access === 'ok' ? <NoticeList /> : <TabScreen title="Notices">{null}</TabScreen>;
+  return profile?.access === 'ok' ? <NoticeList /> : <TabScreen title={t('Notices')}>{null}</TabScreen>;
 }
 
 function NoticeList() {
   const { signOut } = useAuth();
+  const t = useT();
   const router = useRouter();
   const cache = useQueryClient();
   const [pulling, setPulling] = useState(false);
@@ -50,11 +53,11 @@ function NoticeList() {
   const onRefresh = async () => { setPulling(true); try { await q.refetch(); } finally { setPulling(false); } };
 
   const data = q.data;
-  const sub = data ? `${dateLabel()} · ${data.total} ${data.total === 1 ? 'notice' : 'notices'}` : dateLabel();
+  const sub = data ? `${dateLabel()} · ${data.total} ${data.total === 1 ? t('notice') : t('notices')}` : dateLabel();
 
   let body;
   if (q.isPending) body = <Skeleton />;
-  else if (!data) body = <ErrorState message={err?.message ?? 'Something went wrong. Try again.'} onRetry={() => void q.refetch()} />;
+  else if (!data) body = <ErrorState message={err?.message ?? t('Something went wrong. Try again.')} onRetry={() => void q.refetch()} />;
   else body = (
     <FlatList
       data={data.lines}
@@ -64,8 +67,8 @@ function NoticeList() {
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}
       ListEmptyComponent={data.total === 0 ? (
         <View style={s.clear}>
-          <Text style={s.clearTitle}>All clear today</Text>
-          <Text style={s.clearText}>Nothing needs your attention right now.</Text>
+          <Text style={s.clearTitle}>{t('All clear today')}</Text>
+          <Text style={s.clearText}>{t('Nothing needs your attention right now.')}</Text>
         </View>
       ) : null}
     />
@@ -73,14 +76,14 @@ function NoticeList() {
 
   return (
     <View style={s.page}>
-      <ScreenHeader title="Notices" sub={sub} />
-      {unseen ? <View style={s.badgeRow}><Text style={s.badge}>New today</Text></View> : null}
+      <ScreenHeader title={t('Notices')} sub={sub} />
+      {unseen ? <View style={s.badgeRow}><Text style={s.badge}>{t('New today')}</Text></View> : null}
       {q.isError && data ? (
         <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
           <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>
-            {offline ? 'You are offline. Showing the last loaded notices.' : err?.message ?? 'Something went wrong. Try again.'}
+            {offline ? t('You are offline. Showing the last loaded notices.') : err?.message ?? t('Something went wrong. Try again.')}
           </Text>
-          {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel="Retry"><Text style={s.retryText}>Retry</Text></Pressable>}
+          {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryText}>{t('Retry')}</Text></Pressable>}
         </View>
       ) : null}
       {body}
@@ -91,8 +94,9 @@ function NoticeList() {
 const dateLabel = () => new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
 function Skeleton() {
+  const t = useT();
   return (
-    <View style={s.list} accessibilityLabel="Loading notices">
+    <View style={s.list} accessibilityLabel={t('Loading notices')}>
       {[0, 1, 2, 3].map((i) => (
         <View key={i} style={s.skelCard}>
           <View style={[s.skelBar, { width: '70%' }]} />
@@ -104,10 +108,11 @@ function Skeleton() {
 }
 
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const t = useT();
   return (
     <View style={s.center}>
       <Text style={s.errorText} accessibilityRole="alert">{message}</Text>
-      <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry"><Text style={s.retryBtnText}>Retry</Text></Pressable>
+      <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryBtnText}>{t('Retry')}</Text></Pressable>
     </View>
   );
 }

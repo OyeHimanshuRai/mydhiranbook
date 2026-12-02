@@ -1,8 +1,10 @@
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../src/api';
+import { useT } from '../../src/i18n';
+import { ReportFormat, shareReport } from '../../src/reports/shareReport';
 import { LoanCard } from '../../src/LoanCard';
 import { asApiError, Banner, Card, Chip, day, Failure, KV, retryOnce, Screen, ui, useSessionGuard } from '../../src/more/common';
 import { CashRow, InterestRow, ReportKey, ReportPage } from '../../src/more/types';
@@ -23,9 +25,11 @@ export default function ReportScreen() {
 }
 
 function Report({ rkey }: { rkey: ReportKey }) {
+  const tr = useT();
   const cache = useQueryClient();
   const [period, setPeriod] = useState(DEFAULT_MONTH.includes(rkey) ? 'this_month' : '');
   const [pulling, setPulling] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const periods = DEFAULT_MONTH.includes(rkey) ? PERIODS : [ANY, ...PERIODS];
 
   const q = useInfiniteQuery({
@@ -44,10 +48,30 @@ function Report({ rkey }: { rkey: ReportKey }) {
   if (err?.code === 'report_locked') return <UnlockCard onUnlocked={() => void cache.invalidateQueries({ queryKey: ['reports'] })} />;
 
   const onRefresh = async () => { setPulling(true); try { await q.refetch(); } finally { setPulling(false); } };
+  // Export = the server's own PDF page / CSV for the period on screen, fetched on demand and never stored (not in the query cache); the temp file is deleted after sharing.
+  const share = async (format: ReportFormat) => {
+    if (!first) return;
+    setSharing(true);
+    try {
+      await shareReport(rkey, period, format, first);
+    } catch (e) {
+      const a = asApiError(e);
+      // The hour ran out (unlock card shows again) or the session ended (the guard above signs out): both come from refetching the report.
+      if (a?.code === 'report_locked' || a?.status === 401 || a?.code === 'session_revoked') void cache.invalidateQueries({ queryKey: ['reports'] });
+      else Alert.alert(tr('Share report'), e instanceof Error ? tr(e.message) : tr('Could not share the report. Try again.'));
+    } finally {
+      setSharing(false);
+    }
+  };
+  const pickFormat = () => Alert.alert(tr('Share report'), tr('Choose a file type.'), [
+    { text: 'PDF', onPress: () => void share('pdf') },
+    { text: tr('CSV (spreadsheet)'), onPress: () => void share('csv') },
+    { text: tr('Cancel'), style: 'cancel' },
+  ]);
   const onEnd = () => { if (q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError) void q.fetchNextPage(); };
 
   let body;
-  if (q.isPending) body = <ActivityIndicator style={{ marginVertical: space.xl }} color={color.cloth} accessibilityLabel="Loading report" />;
+  if (q.isPending) body = <ActivityIndicator style={{ marginVertical: space.xl }} color={color.cloth} accessibilityLabel={tr('Loading report')} />;
   else if (q.isError && !q.data) body = <Failure error={err} onRetry={() => void q.refetch()} />;
   else body = (
     <FlatList
@@ -60,10 +84,10 @@ function Report({ rkey }: { rkey: ReportKey }) {
       onEndReached={onEnd}
       onEndReachedThreshold={0.5}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}
-      ListEmptyComponent={<Text style={ui.empty}>Nothing in this report</Text>}
+      ListEmptyComponent={<Text style={ui.empty}>{tr('Nothing in this report')}</Text>}
       ListFooterComponent={
         q.isFetchingNextPage ? <ActivityIndicator style={{ paddingVertical: space.md }} color={color.cloth} />
-          : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel="Retry loading more"><Text style={s.retryText}>Could not load more. Tap to retry</Text></Pressable>
+          : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel={tr('Retry loading more')}><Text style={s.retryText}>{tr('Could not load more. Tap to retry')}</Text></Pressable>
           : null
       }
     />
@@ -71,7 +95,15 @@ function Report({ rkey }: { rkey: ReportKey }) {
 
   return (
     <>
-      <Text style={s.title} accessibilityRole="header">{first?.label ?? ''}{first?.from && first.to && rkey !== 'overdue' ? `  ${day(first.from)} to ${day(first.to)}` : ''}</Text>
+      <View style={s.head}>
+        <Text style={s.title} accessibilityRole="header">{first?.label ?? ''}{first?.from && first.to && rkey !== 'overdue' ? `  ${day(first.from)} ${tr('to')} ${day(first.to)}` : ''}</Text>
+        <Pressable
+          style={[s.share, (!first || sharing) && { opacity: 0.5 }]} onPress={pickFormat} disabled={!first || sharing}
+          accessibilityRole="button" accessibilityLabel={tr('Share report as PDF or CSV')} accessibilityState={{ disabled: !first || sharing, busy: sharing }}
+        >
+          {sharing ? <ActivityIndicator color={color.cloth} /> : <Text style={s.shareText}>{tr('Share')}</Text>}
+        </Pressable>
+      </View>
       {rkey === 'overdue' ? null : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={ui.chipScroll} contentContainerStyle={ui.chips}>
           {periods.map(([k, label]) => <Chip key={k || 'any'} label={label} selected={period === k} onPress={() => setPeriod(k)} />)}
@@ -146,7 +178,10 @@ function Row({ rkey, item }: { rkey: ReportKey; item: ReportPage['rows'][number]
 }
 
 const s = StyleSheet.create({
-  title: { color: color.ink, fontSize: font.body, fontWeight: '700', paddingHorizontal: space.md, paddingTop: space.md },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.md },
+  title: { color: color.ink, fontSize: font.body, fontWeight: '700', flexShrink: 1 },
+  share: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth },
+  shareText: { color: color.cloth, fontSize: font.small, fontWeight: '700' },
   row: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.xs },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
   strong: { color: color.ink, fontSize: font.body, fontWeight: '700', flexShrink: 1 },
