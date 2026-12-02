@@ -90,8 +90,8 @@ const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: color.paper },
   hidden: { display: 'none' },
   lock: { flex: 1, backgroundColor: color.paper, alignItems: 'center', justifyContent: 'center', padding: space.lg, gap: space.md },
-  title: { color: color.ink, fontSize: font.title, fontWeight: '800', textAlign: 'center' },
+  title: { color: color.ink, fontSize: font.title, fontWeight: '700', textAlign: 'center' },
   sub: { color: color.soft, fontSize: font.body, textAlign: 'center' },
   btn: { minHeight: touch, minWidth: 160, borderRadius: radius.md, backgroundColor: color.cloth, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg },
-  btnText: { color: color.onCloth, fontSize: font.body, fontWeight: '700' },
+  btnText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
 });

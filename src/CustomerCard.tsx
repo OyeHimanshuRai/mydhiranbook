@@ -47,12 +47,12 @@ export const CustomerCard = memo(CustomerCardBase);
 const s = StyleSheet.create({
   card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.md },
   avatar: { backgroundColor: 'rgba(122,26,29,0.12)', alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: color.cloth, fontWeight: '700' },
+  avatarText: { color: color.cloth, fontWeight: '600' },
   mid: { flex: 1, gap: 2 },
-  name: { color: color.ink, fontSize: font.body, fontWeight: '700' },
+  name: { color: color.ink, fontSize: font.body, fontWeight: '600' },
   sub: { color: color.soft, fontSize: font.small },
   code: { color: color.soft, fontSize: 12 },
   right: { alignItems: 'flex-end', maxWidth: '42%', gap: 2 },
-  active: { color: color.ok, backgroundColor: color.okBg, fontSize: 12, lineHeight: 16, fontWeight: '700', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
-  amount: { color: color.ink, fontSize: font.body, lineHeight: 22, fontWeight: '800' },
+  active: { color: color.ok, backgroundColor: color.okBg, fontSize: 12, lineHeight: 16, fontWeight: '600', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  amount: { color: color.ink, fontSize: font.body, lineHeight: 22, fontWeight: '700' },
 });

@@ -79,5 +79,5 @@ function Person({ p, onChanged, onEdit }: { p: StaffRow; onChanged: () => void; 
 
 const s = StyleSheet.create({
   card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.sm },
-  name: { color: color.ink, fontSize: font.body, fontWeight: '700' },
+  name: { color: color.ink, fontSize: font.body, fontWeight: '600' },
 });

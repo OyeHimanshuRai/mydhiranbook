@@ -62,9 +62,9 @@ const s = StyleSheet.create({
   body: { padding: space.md, gap: space.md },
   menu: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, overflow: 'hidden' },
   row: { minHeight: touch + space.md, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
-  name: { color: color.ink, fontSize: font.body, fontWeight: '700' },
+  name: { color: color.ink, fontSize: font.body, fontWeight: '600' },
   hint: { color: color.soft, fontSize: font.small, marginTop: 2 },
   go: { color: color.soft, fontSize: font.title },
   signOut: { alignSelf: 'center', paddingHorizontal: space.lg, minHeight: touch, justifyContent: 'center', marginTop: space.md },
-  signOutText: { color: color.cloth, fontWeight: '700', fontSize: font.body },
+  signOutText: { color: color.cloth, fontWeight: '600', fontSize: font.body },
 });

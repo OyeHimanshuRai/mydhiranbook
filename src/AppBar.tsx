@@ -97,11 +97,11 @@ const s = StyleSheet.create({
   bar: { backgroundColor: color.cloth, paddingHorizontal: space.md, paddingBottom: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: space.xs },
   titles: { flex: 1, justifyContent: 'center' },
-  title: { color: color.onCloth, fontSize: font.title, lineHeight: 30, fontWeight: '700' },
+  title: { color: color.onCloth, fontSize: font.title, lineHeight: 30, fontWeight: '600' },
   sub: { color: color.onClothSoft, fontSize: font.small, lineHeight: 18 },
   field: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: color.card, borderRadius: radius.md, paddingLeft: space.md, minHeight: 48 },
   input: { flex: 1, minHeight: 48, fontSize: font.body, color: color.ink, paddingVertical: 0 },
   icon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  badgeText: { color: color.cloth, fontSize: 11, lineHeight: 15, fontWeight: '800' },
+  badgeText: { color: color.cloth, fontSize: 11, lineHeight: 15, fontWeight: '700' },
 });

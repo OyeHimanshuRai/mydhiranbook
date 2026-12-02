@@ -89,5 +89,5 @@ const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   row: { minHeight: touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
   label: { color: color.ink, fontSize: font.small, flex: 1 },
-  ok: { color: color.ok, fontSize: font.small, fontWeight: '600' },
+  ok: { color: color.ok, fontSize: font.small, fontWeight: '500' },
 });

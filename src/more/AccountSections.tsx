@@ -118,5 +118,5 @@ export function DevicesCard() {
 const s = StyleSheet.create({
   link: { color: color.accent, fontSize: font.small },
   device: { borderTopWidth: 1, borderTopColor: color.line, paddingTop: space.sm, gap: space.xs },
-  deviceName: { color: color.ink, fontSize: font.body, fontWeight: '700', borderRadius: radius.sm },
+  deviceName: { color: color.ink, fontSize: font.body, fontWeight: '600', borderRadius: radius.sm },
 });

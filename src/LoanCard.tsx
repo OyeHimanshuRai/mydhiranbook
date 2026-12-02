@@ -80,9 +80,9 @@ const s = StyleSheet.create({
   edge: { width: 5 }, // status colour at a glance while scrolling
   body: { flex: 1, padding: space.md, gap: space.xs },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  number: { color: color.ink, fontSize: font.body + 1, lineHeight: 24, fontWeight: '800', flexShrink: 1 },
+  number: { color: color.ink, fontSize: font.body + 1, lineHeight: 24, fontWeight: '700', flexShrink: 1 },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  pillText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  pillText: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
   who: { gap: 1 },
   name: { color: color.ink, fontSize: font.body, lineHeight: 22 },
   mobile: { color: color.soft, fontSize: font.small, lineHeight: 18 },
@@ -91,7 +91,7 @@ const s = StyleSheet.create({
   colMain: { flex: 1, gap: 2 },
   side: { flex: 1.1, gap: 2 },
   sideRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.sm },
-  label: { color: color.soft, fontSize: 12, lineHeight: 16, fontWeight: '600' },
-  amount: { color: color.ink, fontSize: font.small + 1, lineHeight: 20, fontWeight: '600' },
-  amountMain: { color: color.ink, fontSize: font.body + 2, lineHeight: 24, fontWeight: '800' },
+  label: { color: color.soft, fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  amount: { color: color.ink, fontSize: font.small + 1, lineHeight: 20, fontWeight: '500' },
+  amountMain: { color: color.ink, fontSize: font.body + 2, lineHeight: 24, fontWeight: '700' },
 });

@@ -23,7 +23,7 @@ const tabIcon = (name: string) =>
 const tabLabel = (text: string) =>
   function TabLabel({ focused, color: tint }: { focused: boolean; color: string }) {
     return (
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ color: tint, fontSize: 12, lineHeight: 18, fontWeight: focused ? '700' : '600', marginTop: 2 }}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ color: tint, fontSize: 12, lineHeight: 18, fontWeight: focused ? '600' : '500', marginTop: 2 }}>
         {text}
       </Text>
     );
@@ -63,7 +63,7 @@ export default function TabsLayout() {
           tabBarLabel: tabLabel(t('Notices')),
           tabBarAccessibilityLabel: notices ? t('Notices, {n} new', { n: notices }) : t('Notices'),
           tabBarBadge: badge,
-          tabBarBadgeStyle: { backgroundColor: color.danger, color: color.onCloth, fontSize: 11, fontWeight: '700', minWidth: 18, height: 18, lineHeight: 16 },
+          tabBarBadgeStyle: { backgroundColor: color.danger, color: color.onCloth, fontSize: 11, fontWeight: '600', minWidth: 18, height: 18, lineHeight: 16 },
         }}
       />
       <Tabs.Screen name="more" options={{ title: t('More'), tabBarIcon: tabIcon('ellipsis-horizontal'), tabBarLabel: tabLabel(t('More')), tabBarAccessibilityLabel: t('More') }} />

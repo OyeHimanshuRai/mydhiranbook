@@ -47,13 +47,13 @@ export default function Login() {
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.cloth },
   hero: { paddingHorizontal: space.lg, paddingBottom: space.xl },
-  mark: { color: color.onCloth, fontSize: font.big, fontWeight: '800', letterSpacing: -1 },
-  title: { color: color.onCloth, fontSize: 34, fontWeight: '700', marginTop: space.lg, letterSpacing: -0.5 },
+  mark: { color: color.onCloth, fontSize: font.big, fontWeight: '700', letterSpacing: -1 },
+  title: { color: color.onCloth, fontSize: 34, fontWeight: '600', marginTop: space.lg, letterSpacing: -0.5 },
   sub: { color: color.onClothSoft, fontSize: font.body, marginTop: space.sm },
   card: { flex: 1, backgroundColor: color.paper, borderTopLeftRadius: radius.lg * 1.5, borderTopRightRadius: radius.lg * 1.5, padding: space.lg, gap: space.sm },
-  label: { color: color.soft, fontSize: font.small, fontWeight: '600', marginTop: space.sm },
+  label: { color: color.soft, fontSize: font.small, fontWeight: '500', marginTop: space.sm },
   input: { backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: 14, fontSize: font.body, color: color.ink },
   error: { color: color.danger, backgroundColor: color.dangerBg, padding: space.md, borderRadius: radius.md, fontSize: font.small },
   button: { backgroundColor: color.cloth, borderRadius: radius.md, paddingVertical: 16, alignItems: 'center', marginTop: space.md, minHeight: 52, justifyContent: 'center' },
-  buttonText: { color: '#fff', fontSize: font.body, fontWeight: '700' },
+  buttonText: { color: '#fff', fontSize: font.body, fontWeight: '600' },
 });

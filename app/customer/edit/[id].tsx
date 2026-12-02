@@ -48,5 +48,5 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.lg, gap: space.md },
   message: { color: color.soft, fontSize: font.body, textAlign: 'center' },
   retry: { minHeight: touch, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: color.cloth, justifyContent: 'center' },
-  retryText: { color: color.onCloth, fontSize: font.body, fontWeight: '700' },
+  retryText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
 });

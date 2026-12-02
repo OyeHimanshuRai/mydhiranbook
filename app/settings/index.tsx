@@ -91,5 +91,5 @@ function Notifications({ n, onSaved }: { n: NotificationSettings; onSaved: (n: N
 const s = StyleSheet.create({
   switchRow: { minHeight: touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
   switchLabel: { color: color.ink, fontSize: font.small, flex: 1 },
-  ok: { color: color.ok, fontSize: font.small, fontWeight: '600' },
+  ok: { color: color.ok, fontSize: font.small, fontWeight: '500' },
 });

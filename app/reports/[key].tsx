@@ -178,12 +178,12 @@ function Row({ rkey, item }: { rkey: ReportKey; item: ReportPage['rows'][number]
 
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.md },
-  title: { color: color.ink, fontSize: font.body, fontWeight: '700', flexShrink: 1 },
+  title: { color: color.ink, fontSize: font.body, fontWeight: '600', flexShrink: 1 },
   row: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.xs },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
-  strong: { color: color.ink, fontSize: font.body, fontWeight: '700', flexShrink: 1 },
+  strong: { color: color.ink, fontSize: font.body, fontWeight: '600', flexShrink: 1 },
   soft: { color: color.soft, fontSize: font.small },
   text: { color: color.ink, fontSize: font.small },
   retry: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  retryText: { color: color.cloth, fontSize: font.small, fontWeight: '700' },
+  retryText: { color: color.cloth, fontSize: font.small, fontWeight: '600' },
 });

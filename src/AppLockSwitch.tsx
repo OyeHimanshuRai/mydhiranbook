@@ -34,7 +34,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.sm },
   row: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.md },
   text: { flex: 1, gap: space.xs },
-  label: { color: color.ink, fontSize: font.body, fontWeight: '700' },
+  label: { color: color.ink, fontSize: font.body, fontWeight: '600' },
   hint: { color: color.soft, fontSize: font.small, lineHeight: 18 },
   note: { color: color.danger, fontSize: font.small },
 });

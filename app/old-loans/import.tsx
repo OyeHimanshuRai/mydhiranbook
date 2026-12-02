@@ -75,11 +75,11 @@ function LoanRow({ loan }: { loan: ImportLoan }) {
 
 const s = StyleSheet.create({
   done: { backgroundColor: color.okBg, borderRadius: 12, padding: space.md, gap: space.xs },
-  doneTitle: { color: color.ok, fontSize: font.title, fontWeight: '700' },
+  doneTitle: { color: color.ok, fontSize: font.title, fontWeight: '600' },
   doneText: { color: color.ok, fontSize: font.body },
   row: { backgroundColor: color.card, borderRadius: 12, borderWidth: 1, padding: space.md, gap: space.xs },
   rowOk: { borderColor: color.line }, rowBad: { borderColor: color.danger },
-  ticket: { color: color.ink, fontSize: font.body, fontWeight: '700' },
-  ok: { color: color.ok, fontSize: font.small, fontWeight: '700' },
+  ticket: { color: color.ink, fontSize: font.body, fontWeight: '600' },
+  ok: { color: color.ok, fontSize: font.small, fontWeight: '600' },
   bad: { color: color.danger, fontSize: font.small },
 });

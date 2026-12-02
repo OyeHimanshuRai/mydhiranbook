@@ -139,22 +139,22 @@ function Small({ label: en, icon, onPress, disabled }: { label: string; icon?: k
 }
 
 const s = StyleSheet.create({
-  status: { color: color.ink, fontSize: font.small, fontWeight: '600' },
+  status: { color: color.ink, fontSize: font.small, fontWeight: '500' },
   slot: { gap: space.sm, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: color.line },
-  slotLabel: { color: color.ink, fontSize: font.body, fontWeight: '600' },
+  slotLabel: { color: color.ink, fontSize: font.body, fontWeight: '500' },
   thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   thumb: { width: 72, height: 72, borderRadius: radius.sm, overflow: 'hidden' },
   doc: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#ece7e1' },
   btns: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   small: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, justifyContent: 'center' },
-  smallText: { color: color.cloth, fontSize: font.small, lineHeight: 20, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
+  smallText: { color: color.cloth, fontSize: font.small, lineHeight: 20, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
   dim: { opacity: 0.5 },
   working: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch },
   hint: { color: color.soft, fontSize: font.small },
-  err: { color: color.danger, fontSize: font.small, fontWeight: '600' },
+  err: { color: color.danger, fontSize: font.small, fontWeight: '500' },
   modal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center', padding: space.md },
   full: { width: '100%', height: '80%' },
   modalText: { color: color.onCloth, fontSize: font.body, textAlign: 'center' },
   close: { minHeight: touch, paddingHorizontal: space.lg, justifyContent: 'center', marginTop: space.md },
-  closeText: { color: color.onCloth, fontSize: font.body, fontWeight: '700' },
+  closeText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
 });

@@ -57,7 +57,7 @@ const s = StyleSheet.create({
   pressed: { opacity: 0.7 },
   bar: { alignSelf: 'stretch', width: 6 },
   text: { flex: 1, paddingVertical: space.md, paddingLeft: space.md, gap: space.xs },
-  label: { color: color.ink, fontSize: font.body, fontWeight: '700' },
+  label: { color: color.ink, fontSize: font.body, fontWeight: '600' },
   hint: { color: color.soft, fontSize: font.small, lineHeight: 18 },
   note: { color: color.soft, fontSize: font.small, fontStyle: 'italic' },
   chevron: { color: color.soft, fontSize: font.title, paddingLeft: space.sm },

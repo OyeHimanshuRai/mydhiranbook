@@ -70,7 +70,7 @@ function Log({ id }: { id: string }) {
 const s = StyleSheet.create({
   list: { padding: space.md, gap: space.sm },
   line: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.xs },
-  summary: { color: color.ink, fontSize: font.body, fontWeight: '600' },
+  summary: { color: color.ink, fontSize: font.body, fontWeight: '500' },
   meta: { color: color.soft, fontSize: font.small },
   message: { color: color.soft, fontSize: font.body, textAlign: 'center', padding: space.lg },
   spinner: { marginVertical: space.xl },

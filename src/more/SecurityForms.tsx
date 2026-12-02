@@ -157,10 +157,10 @@ export function EditProfileForm() {
 
 const s = StyleSheet.create({
   row: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderTopWidth: 1, borderTopColor: color.line, paddingVertical: space.sm },
-  rowLabel: { color: color.ink, fontSize: font.body, fontWeight: '700' },
+  rowLabel: { color: color.ink, fontSize: font.body, fontWeight: '600' },
   chevron: { color: color.soft, fontSize: font.title },
   fieldError: { color: color.danger, fontSize: font.small, marginTop: space.xs },
   fixed: { color: color.ink, fontSize: font.body },
   ok: { backgroundColor: color.okBg, borderRadius: radius.md, padding: space.md },
-  okText: { color: color.ok, fontSize: font.body, fontWeight: '600' },
+  okText: { color: color.ok, fontSize: font.body, fontWeight: '500' },
 });

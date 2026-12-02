@@ -257,14 +257,14 @@ function TextBox({ label, value, onChange, err, rows }: { label: string; value: 
 
 const s = StyleSheet.create({
   field: { gap: space.xs, marginBottom: space.sm },
-  group: { color: color.ink, fontSize: font.small, fontWeight: '700', marginTop: space.sm, marginBottom: space.xs },
+  group: { color: color.ink, fontSize: font.small, fontWeight: '600', marginTop: space.sm, marginBottom: space.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  err: { color: color.danger, fontSize: font.small, fontWeight: '600' },
-  ok: { color: color.ok, fontSize: font.small, fontWeight: '600' },
+  err: { color: color.danger, fontSize: font.small, fontWeight: '500' },
+  ok: { color: color.ok, fontSize: font.small, fontWeight: '500' },
   switchRow: { minHeight: touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
   switchLabel: { color: color.ink, fontSize: font.small, flex: 1 },
   docHead: { minHeight: touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, borderTopWidth: 1, borderTopColor: color.line },
-  docTitle: { color: color.ink, fontSize: font.body, fontWeight: '600', flex: 1 },
+  docTitle: { color: color.ink, fontSize: font.body, fontWeight: '500', flex: 1 },
   docCount: { color: color.soft, fontSize: font.small },
   area: { paddingTop: space.sm },
 });

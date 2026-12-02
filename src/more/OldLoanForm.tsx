@@ -140,6 +140,6 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
 const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   done: { backgroundColor: color.okBg, borderRadius: radius.md, padding: space.md, gap: space.xs },
-  doneTitle: { color: color.ok, fontSize: font.title, fontWeight: '700' },
+  doneTitle: { color: color.ok, fontSize: font.title, fontWeight: '600' },
   doneText: { color: color.ok, fontSize: font.body },
 });

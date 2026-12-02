@@ -92,7 +92,7 @@ export default function OldLoans() {
 }
 
 const s = StyleSheet.create({
-  missing: { color: color.warn, fontSize: font.small, fontWeight: '600', marginTop: space.xs, marginLeft: space.sm },
+  missing: { color: color.warn, fontSize: font.small, fontWeight: '500', marginTop: space.xs, marginLeft: space.sm },
   retry: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  retryText: { color: color.cloth, fontSize: font.small, fontWeight: '700' },
+  retryText: { color: color.cloth, fontSize: font.small, fontWeight: '600' },
 });

@@ -38,6 +38,6 @@ export default function Reports() {
 
 const s = StyleSheet.create({
   row: { minHeight: touch + space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.md },
-  name: { color: color.ink, fontSize: font.body, fontWeight: '700' },
+  name: { color: color.ink, fontSize: font.body, fontWeight: '600' },
   go: { color: color.soft, fontSize: font.title },
 });

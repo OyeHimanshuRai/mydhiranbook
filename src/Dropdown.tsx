@@ -60,15 +60,15 @@ export function Dropdown({ label, options, value, onChange, error, open, onOpenC
 }
 
 const s = StyleSheet.create({
-  label: { color: color.soft, fontSize: font.small, fontWeight: '600', marginBottom: space.xs },
+  label: { color: color.soft, fontSize: font.small, fontWeight: '500', marginBottom: space.xs },
   field: { minHeight: touch + 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, paddingHorizontal: space.md, backgroundColor: color.paper },
   fieldOpen: { borderColor: color.cloth },
   fieldBad: { borderColor: color.danger },
-  fieldText: { flex: 1, color: color.ink, fontSize: font.body, fontWeight: '600' },
+  fieldText: { flex: 1, color: color.ink, fontSize: font.body, fontWeight: '500' },
   placeholder: { color: '#a8a29e', fontWeight: '400' },
   list: { marginTop: space.xs, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, backgroundColor: color.card, overflow: 'hidden' },
   opt: { minHeight: touch + 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   optText: { flex: 1, color: color.ink, fontSize: font.body },
-  optOn: { color: color.cloth, fontWeight: '700' },
+  optOn: { color: color.cloth, fontWeight: '600' },
   err: { color: color.danger, fontSize: font.small, marginTop: space.xs },
 });

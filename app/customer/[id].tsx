@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ReactNode, useEffect, useState } from 'react';
 import { Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -38,7 +38,7 @@ function TopBar({ id, canEdit }: { id?: string; canEdit: boolean }) {
   const t = useT();
   const router = useRouter();
   // Passive observer of the profile query that Detail fetches: shows the name once it has loaded.
-  const name = useQuery<CustomerDetailResponse>({ queryKey: ['customer', id], enabled: false }).data?.customer.name;
+  const name = useQuery<CustomerDetailResponse>({ queryKey: ['customer', id], queryFn: skipToken }).data?.customer.name; // reads the cache the detail query below fills; never fetches
   return (
     <AppBar
       title={name ?? t('Customer')}
@@ -98,7 +98,7 @@ function Detail({ id }: { id: string }) {
           <View style={s.who}>
             <ProfilePhoto id={customer.id} name={customer.name} hasPhoto={customer.has_photo} stamp={q.dataUpdatedAt} />
             <View style={{ flex: 1 }}>
-              <Text style={s.name}>{customer.name}</Text>
+              <Text style={s.name} numberOfLines={3} maxFontSizeMultiplier={1.3}>{customer.name}</Text>
               {customer.customer_code ? <Text style={s.soft}>{customer.customer_code}</Text> : null}
             </View>
           </View>
@@ -233,38 +233,38 @@ const s = StyleSheet.create({
   pad: { padding: space.md },
   scroll: { padding: space.md, gap: space.md },
   card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.md },
-  cardTitle: { color: color.cloth, fontSize: font.small, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  cardTitle: { color: color.cloth, fontSize: font.small, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
   photo: { width: 56, height: 56, borderRadius: 28 },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  name: { color: color.ink, fontSize: font.title, fontWeight: '700' },
+  name: { color: color.ink, fontSize: font.title, fontWeight: '600' },
   soft: { color: color.soft, fontSize: font.small },
   contactRow: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
   actionBtn: { minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, justifyContent: 'center', alignItems: 'center' },
   callBtn: { flex: 1, minWidth: 140, backgroundColor: color.cloth },
-  callText: { color: color.onCloth, fontSize: font.body, fontWeight: '700' },
+  callText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
   waBtn: { backgroundColor: color.okBg, borderWidth: 1, borderColor: color.ok },
-  waText: { color: color.ok, fontSize: font.body, fontWeight: '700' },
+  waText: { color: color.ok, fontSize: font.body, fontWeight: '600' },
   field: { gap: 2 },
   label: { color: color.soft, fontSize: 12 },
   value: { color: color.ink, fontSize: font.body },
   missing: { color: color.soft, fontSize: font.body, fontStyle: 'italic' },
   kycRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: touch },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  pillText: { fontSize: 12, fontWeight: '700' },
+  pillText: { fontSize: 12, fontWeight: '600' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   stats: { flexDirection: 'row', gap: space.md },
   stat: { flex: 1 },
-  amount: { color: color.ink, fontSize: font.body, fontWeight: '700' },
-  sectionTitle: { color: color.ink, fontSize: font.body, fontWeight: '700', marginTop: space.sm },
+  amount: { color: color.ink, fontSize: font.body, fontWeight: '600' },
+  sectionTitle: { color: color.ink, fontSize: font.body, fontWeight: '600', marginTop: space.sm },
   empty: { color: color.soft, fontSize: font.body, textAlign: 'center', paddingVertical: space.lg },
   banner: { borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: touch },
   bannerCalm: { backgroundColor: color.warnBg }, bannerError: { backgroundColor: color.dangerBg },
-  bannerText: { flex: 1, fontSize: font.small, fontWeight: '600', paddingVertical: space.sm },
+  bannerText: { flex: 1, fontSize: font.small, fontWeight: '500', paddingVertical: space.sm },
   bannerBtn: { minHeight: touch, justifyContent: 'center', paddingHorizontal: space.sm },
-  link: { color: color.cloth, fontSize: font.small, fontWeight: '700' },
+  link: { color: color.cloth, fontSize: font.small, fontWeight: '600' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.lg, gap: space.md },
   messageText: { color: color.soft, fontSize: font.body, textAlign: 'center' },
   retryBtn: { minHeight: touch, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: color.cloth, justifyContent: 'center' },
-  retryBtnText: { color: color.onCloth, fontSize: font.body, fontWeight: '700' },
+  retryBtnText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
   bar: { height: 14, borderRadius: 7, backgroundColor: '#ece7e1' },
 });
