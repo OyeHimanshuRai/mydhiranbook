@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BtnContent } from '../BtnContent';
 import { useT } from '../i18n';
 import { color, font, radius, space, touch } from '../theme';
 import { METHODS, PaymentMethod } from '../payments/types';
@@ -90,7 +91,7 @@ export function Btn({ label: en, onPress, disabled, busy, kind = 'solid', danger
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}
     >
-      {busy ? <ActivityIndicator color={color.onCloth} /> : <Text style={[ss.btnText, ghost && { color: color.cloth }]}>{label}</Text>}
+      {busy ? <ActivityIndicator color={color.onCloth} /> : <BtnContent en={en} label={label} tint={ghost ? color.cloth : color.onCloth} textStyle={ss.btnText} />}
     </Pressable>
   );
 }

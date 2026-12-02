@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { ReactNode, useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppBarFilter, AppBarSearch } from '../AppBar';
+import { BtnContent } from '../BtnContent';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
@@ -70,7 +71,7 @@ export function Btn({ label: en, onPress, busy, disabled, ghost }: { label: stri
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!off, busy: !!busy }}
     >
-      {busy ? <ActivityIndicator color={ghost ? color.cloth : color.onCloth} /> : <Text style={[s.btnText, ghost && { color: color.cloth }]}>{label}</Text>}
+      {busy ? <ActivityIndicator color={ghost ? color.cloth : color.onCloth} /> : <BtnContent en={en} label={label} tint={ghost ? color.cloth : color.onCloth} textStyle={s.btnText} />}
     </Pressable>
   );
 }

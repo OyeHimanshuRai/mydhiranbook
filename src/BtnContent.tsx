@@ -1,0 +1,55 @@
+import { Ionicons } from '@expo/vector-icons';
+import { StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
+
+type IconName = keyof typeof Ionicons.glyphMap;
+
+// First match wins, so the specific ones come first. Matched on the English label, before it is translated.
+const ICONS: [RegExp, IconName][] = [
+  [/^(sending|working|saving)/i, 'time-outline'],
+  [/retry|try again|send again/i, 'refresh'],
+  [/^cancel loan/i, 'close-circle-outline'],
+  [/pay interest/i, 'cash-outline'],
+  [/repay/i, 'return-down-back-outline'],
+  [/collect installment/i, 'calendar-outline'],
+  [/^release/i, 'lock-open-outline'],
+  [/^renew|open the renewed/i, 'repeat'],
+  [/pre-close/i, 'checkmark-done-outline'],
+  [/^activate/i, 'flash-outline'],
+  [/send notice/i, 'mail-outline'],
+  [/forfeit/i, 'warning-outline'],
+  [/sign out/i, 'log-out-outline'],
+  [/delete my account/i, 'trash-outline'],
+  [/unlock/i, 'lock-open-outline'],
+  [/copy link/i, 'copy-outline'],
+  [/^share/i, 'share-outline'],
+  [/template/i, 'document-text-outline'],
+  [/choose .*file|import|bring in old loan/i, 'cloud-upload-outline'],
+  [/bring in/i, 'download-outline'],
+  [/^back/i, 'arrow-back'],
+  [/^(cancel|not now|discard)/i, 'close'],
+  [/recover|restore/i, 'arrow-undo-outline'],
+  [/remove|^(yes, )?delete/i, 'trash-outline'],
+  [/^reset/i, 'reload-outline'],
+  [/^(add|create)/i, 'add'],
+  [/^(edit|change)/i, 'create-outline'],
+  [/^(open|check)/i, 'open-outline'],
+  [/load more/i, 'chevron-down'],
+  [/^(next|continue|review)/i, 'arrow-forward'],
+  [/confirm|^(yes, )?save|^done/i, 'checkmark'],
+];
+
+/** The icon for a button label (English), or undefined when none fits. */
+export const iconFor = (en: string): IconName | undefined => ICONS.find(([re]) => re.test(en))?.[1];
+
+/** Icon + text for a button: the same look everywhere. `label` is the translated text, `en` the English one used to pick the icon. */
+export function BtnContent({ en, label, tint, textStyle, icon }: { en: string; label: string; tint: string; textStyle?: StyleProp<TextStyle>; icon?: IconName | false }) {
+  const name = icon === false ? undefined : icon ?? iconFor(en);
+  return (
+    <View style={s.row}>
+      {name ? <Ionicons name={name} size={20} color={tint} /> : null}
+      <Text style={[textStyle, { color: tint }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.3}>{label}</Text>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 1 } });

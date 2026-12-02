@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BtnContent } from './BtnContent';
 import { Avatar } from './CustomerCard';
 import { useT } from './i18n';
 import { formatDate } from './LoanCard';
@@ -225,7 +226,7 @@ export function ActivityCard({ activity, loanId }: { activity: NonNullable<LoanD
       {activity.length > 10 && !loanId ? <Text style={s.muted}>{t('Latest 10 of {n}. The full log is on the website.', { n: activity.length })}</Text> : null}
       {loanId ? ( // the activity list is only sent to people with the audit right, so the link shows only to them
         <Pressable style={s.logLink} onPress={() => router.push(`/loan/activity/${loanId}`)} accessibilityRole="link" accessibilityLabel={t('Show full log')}>
-          <Text style={s.logLinkText}>{t('Show full log')}</Text>
+          <BtnContent en="Show full log" label={t('Show full log')} icon="list-outline" tint={color.cloth} textStyle={s.logLinkText} />
         </Pressable>
       ) : null}
     </Card>
@@ -252,7 +253,7 @@ export function ActionsCard({ actions, onAction }: { actions: string[]; onAction
                 accessibilityRole="button"
                 accessibilityLabel={label}
               >
-                <Text style={[s.actionText, { color: close ? color.danger : color.onCloth }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>{label}</Text>
+                <BtnContent en={ACTION_LABELS[a] ?? a} label={label} tint={close ? color.danger : color.onCloth} textStyle={s.actionText} />
               </Pressable>
             );
           }
@@ -316,8 +317,8 @@ const s = StyleSheet.create({
 
   log: { gap: 2 },
   logText: { color: color.ink, fontSize: font.body, lineHeight: 22 },
-  logLink: { minHeight: touch, justifyContent: 'center' },
-  logLinkText: { color: color.cloth, fontSize: font.body, fontWeight: '700' },
+  logLink: { minHeight: touch, justifyContent: 'center', alignItems: 'flex-start' },
+  logLinkText: { fontSize: font.body, fontWeight: '700' },
 
   actionsWrap: { gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

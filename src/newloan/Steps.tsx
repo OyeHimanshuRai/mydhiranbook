@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
+import { BtnContent } from '../BtnContent';
 import { ActivityIndicator, Image, KeyboardTypeOptions, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useT } from '../i18n';
 import { Card, Row } from '../loanDetail';
@@ -46,13 +47,8 @@ export function Chips<T extends string>({ label: en, value, options, onChange, l
 export function Btn({ label: en, onPress, kind = 'primary', disabled, busy, icon }: { label: string; onPress: () => void; kind?: 'primary' | 'plain'; disabled?: boolean; busy?: boolean; icon?: keyof typeof Ionicons.glyphMap }) {
   const label = useT()(en);
   return (
-    <Pressable style={[s.btn, icon && s.btnIcon, kind === 'plain' && s.btnPlain, (disabled || busy) && s.dim]} disabled={disabled || busy} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}>
-      {busy ? <ActivityIndicator color={kind === 'plain' ? color.cloth : color.onCloth} /> : (
-        <>
-          {icon ? <Ionicons name={icon} size={20} color={kind === 'plain' ? color.cloth : color.onCloth} /> : null}
-          <Text style={[s.btnText, kind === 'plain' && s.btnTextPlain]}>{label}</Text>
-        </>
-      )}
+    <Pressable style={[s.btn, kind === 'plain' && s.btnPlain, (disabled || busy) && s.dim]} disabled={disabled || busy} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}>
+      {busy ? <ActivityIndicator color={kind === 'plain' ? color.cloth : color.onCloth} /> : <BtnContent en={en} label={label} icon={icon} tint={kind === 'plain' ? color.cloth : color.onCloth} textStyle={s.btnText} />}
     </Pressable>
   );
 }

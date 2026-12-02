@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { ReactNode, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api, ApiError } from '../api';
+import { BtnContent } from '../BtnContent';
 import { AppBar } from '../AppBar';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
@@ -180,10 +181,10 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
         <Field label="Notes" value={v.notes} error={errors.notes} locked={locked} onChangeText={set('notes')} maxLength={1000} multiline />
 
         {phase === 'conflict' ? (
-          <Pressable style={s.save} onPress={() => (customer ? go(customer.id) : router.replace('/customers'))} accessibilityRole="button" accessibilityLabel={t('Close')}><Text style={s.saveText}>{t('Close')}</Text></Pressable>
+          <Pressable style={s.save} onPress={() => (customer ? go(customer.id) : router.replace('/customers'))} accessibilityRole="button" accessibilityLabel={t('Close')}><BtnContent en="Close" label={t('Close')} icon="close" tint={color.onCloth} textStyle={s.saveText} /></Pressable>
         ) : (
           <Pressable style={[s.save, saving && s.off]} disabled={saving} onPress={() => void submit()} accessibilityRole="button" accessibilityLabel={phase === 'ambiguous' ? t('Retry saving') : mode === 'edit' ? t('Save changes') : t('Save customer')}>
-            {saving ? <ActivityIndicator color={color.onCloth} /> : <Text style={s.saveText}>{phase === 'ambiguous' ? t('Retry') : mode === 'edit' ? t('Save changes') : t('Save customer')}</Text>}
+            {saving ? <ActivityIndicator color={color.onCloth} /> : <BtnContent en={phase === 'ambiguous' ? 'Retry' : 'Save'} label={phase === 'ambiguous' ? t('Retry') : mode === 'edit' ? t('Save changes') : t('Save customer')} tint={color.onCloth} textStyle={s.saveText} />}
           </Pressable>
         )}
       </ScrollView>
