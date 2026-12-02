@@ -1,6 +1,6 @@
 // MyDhiranBook tokens, matched to the web app (oxblood cloth, warm paper).
 export const color = {
-  cloth: '#7a1a1d', clothDark: '#5c1214', onCloth: '#ffffff', onClothSoft: 'rgba(255,255,255,0.78)',
+  cloth: '#7a1a1d', clothDark: '#5c1214', clothTint: '#f1dede', onCloth: '#ffffff', onClothSoft: 'rgba(255,255,255,0.78)',
   paper: '#f7f3ee', card: '#ffffff', ink: '#1c1917', soft: '#57534e', line: '#e7e0d8',
   accent: '#1d2a4a', danger: '#b42318', dangerBg: '#fdecea', warn: '#92590a', warnBg: '#fdf3e0', ok: '#1b6b3a', okBg: '#e6f4ea',
 };

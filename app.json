@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
-    "backgroundColor": "#7a1a1d",
+    "backgroundColor": "#ffffff",
     "newArchEnabled": true,
     "runtimeVersion": { "policy": "appVersion" },
     "splash": { "image": "./assets/splash.png", "resizeMode": "contain", "backgroundColor": "#7a1a1d" },

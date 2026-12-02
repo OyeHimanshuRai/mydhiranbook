@@ -1,35 +1,72 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../../src/i18n';
 import { useNoticeCount } from '../../src/NoticeRow';
-import { color, font } from '../../src/theme';
+import { color } from '../../src/theme';
 import { useSecureScreen } from '../../src/useSecureScreen';
 
-// No icon package: a short bar above the label marks the active tab.
-const marker = ({ focused }: { focused: boolean }) => (
-  <View style={{ width: 24, height: 4, borderRadius: 2, backgroundColor: focused ? color.cloth : 'transparent' }} />
-);
+type IconName = keyof typeof Ionicons.glyphMap;
+
+// Icon + label on every tab (the active one gets a filled icon on a soft pill): never colour alone, thumb-sized, labels never clipped.
+const tabIcon = (name: string) =>
+  function TabIcon({ focused, color: tint }: { focused: boolean; color: string }) {
+    return (
+      <View style={{ width: 60, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? color.clothTint : 'transparent' }}>
+        <Ionicons name={(focused ? name : `${name}-outline`) as IconName} size={24} color={tint} />
+      </View>
+    );
+  };
+
+// A label that follows the phone's text size up to 1.3x, with a line height that keeps Devanagari and Gujarati marks from clipping.
+const tabLabel = (text: string) =>
+  function TabLabel({ focused, color: tint }: { focused: boolean; color: string }) {
+    return (
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ color: tint, fontSize: 12, lineHeight: 18, fontWeight: focused ? '700' : '600', marginTop: 2 }}>
+        {text}
+      </Text>
+    );
+  };
 
 export default function TabsLayout() {
   useSecureScreen(); // the whole signed-in app: no screenshots in release builds
   const notices = useNoticeCount();
   const t = useT();
+  const insets = useSafeAreaInsets();
+  const badge = notices ? (notices > 99 ? '99+' : notices) : undefined;
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarIcon: marker,
         tabBarActiveTintColor: color.cloth,
         tabBarInactiveTintColor: color.soft,
-        tabBarLabelStyle: { fontSize: font.small, fontWeight: '600' },
-        tabBarStyle: { backgroundColor: color.card, borderTopColor: color.line },
+        tabBarHideOnKeyboard: true,
+        tabBarStyle: {
+          backgroundColor: color.card,
+          borderTopColor: color.line,
+          height: 68 + insets.bottom,
+          paddingTop: 8,
+          paddingBottom: Math.max(insets.bottom, 10), // clear of the gesture bar / home indicator
+        },
+        tabBarItemStyle: { minHeight: 48 },
         sceneStyle: { backgroundColor: color.paper },
       }}
     >
-      <Tabs.Screen name="loans" options={{ title: t('Loans') }} />
-      <Tabs.Screen name="customers" options={{ title: t('Customers') }} />
-      <Tabs.Screen name="notices" options={{ title: t('Notices'), tabBarBadge: notices ? notices : undefined, tabBarBadgeStyle: { backgroundColor: color.danger, color: color.onCloth } }} />
-      <Tabs.Screen name="more" options={{ title: t('More') }} />
+      <Tabs.Screen name="loans" options={{ title: t('Loans'), tabBarIcon: tabIcon('wallet'), tabBarLabel: tabLabel(t('Loans')), tabBarAccessibilityLabel: t('Loans') }} />
+      <Tabs.Screen name="customers" options={{ title: t('Customers'), tabBarIcon: tabIcon('people'), tabBarLabel: tabLabel(t('Customers')), tabBarAccessibilityLabel: t('Customers') }} />
+      <Tabs.Screen
+        name="notices"
+        options={{
+          title: t('Notices'),
+          tabBarIcon: tabIcon('notifications'),
+          tabBarLabel: tabLabel(t('Notices')),
+          tabBarAccessibilityLabel: notices ? t('Notices, {n} new', { n: notices }) : t('Notices'),
+          tabBarBadge: badge,
+          tabBarBadgeStyle: { backgroundColor: color.danger, color: color.onCloth, fontSize: 11, fontWeight: '700', minWidth: 18, height: 18, lineHeight: 16 },
+        }}
+      />
+      <Tabs.Screen name="more" options={{ title: t('More'), tabBarIcon: tabIcon('ellipsis-horizontal'), tabBarLabel: tabLabel(t('More')), tabBarAccessibilityLabel: t('More') }} />
     </Tabs>
   );
 }
