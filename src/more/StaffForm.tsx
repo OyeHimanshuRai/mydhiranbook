@@ -5,8 +5,9 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useT } from '../i18n';
 import { newKey } from '../payments/idempotency';
+import { Dropdown } from '../Dropdown';
 import { space } from '../theme';
-import { Btn, Card, Chip, ErrorBox, ui } from './common';
+import { Btn, Card, ErrorBox, ui } from './common';
 import { StaffPerson, StaffRole } from './staffTypes';
 
 function Field({ label, value, onChange, keyboard, max, secure, hint }: {
@@ -77,10 +78,7 @@ export function StaffForm({ roles, person }: { roles: StaffRole[]; person?: Staf
       <Field label="Mobile number (used to sign in)" value={mobile} onChange={(v) => setMobile(v.replace(/\D/g, '').slice(0, 10))} keyboard="number-pad" max={10} />
       <Field label="Email (optional)" value={email} onChange={setEmail} keyboard="email-address" max={190} />
       <View style={{ gap: space.xs }}>
-        <Text style={ui.label}>{t('Role')}</Text>
-        <View style={s.chips}>
-          {roles.map((r) => <Chip key={r.id} label={r.display_name} selected={roleId === r.id} onPress={() => setRoleId(r.id)} />)}
-        </View>
+        <Dropdown label="Role" options={roles.map((r) => ({ value: String(r.id), label: r.display_name }))} value={roleId === null || roleId === undefined ? '' : String(roleId)} onChange={(v) => setRoleId(Number(v))} />
         {roles.length === 0 ? <Text style={ui.hint}>{t('No role is available to you.')}</Text> : null}
       </View>
       {person ? null : (

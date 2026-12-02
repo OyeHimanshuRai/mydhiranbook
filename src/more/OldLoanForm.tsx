@@ -2,8 +2,9 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useT } from '../i18n';
+import { Dropdown } from '../Dropdown';
 import { color, font, radius, space } from '../theme';
-import { Btn, Card, Chip, ErrorBox, ui } from './common';
+import { Btn, Card, ErrorBox, ui } from './common';
 import { useOldLoanSubmit } from './useOldLoan';
 
 type Metal = 'gold' | 'silver' | 'other';
@@ -79,10 +80,7 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
     </View>
   ); };
   const choice = <T extends string>(label: string, value: T, options: readonly (readonly [T, string])[], onChange: (v: T) => void) => (
-    <View>
-      <Text style={ui.label}>{t(label)}</Text>
-      <View style={s.chips}>{options.map(([k, l]) => <Chip key={k} label={l} selected={value === k} onPress={() => { if (!locked) onChange(k); }} />)}</View>
-    </View>
+    <Dropdown label={label} options={options.map(([k, l]) => ({ value: k, label: l }))} value={value} onChange={(v) => onChange(v as T)} disabled={locked} />
   );
 
   const shown = local ?? error?.message ?? null;

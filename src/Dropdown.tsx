@@ -11,26 +11,27 @@ export type DropdownOption = { value: string; label: string };
  * Labels are English or already translated; both go through t(). Uncontrolled unless `open` + `onOpenChange` are given
  * (the filter drawer uses that to keep one dropdown open at a time).
  */
-export function Dropdown({ label, options, value, onChange, error, open, onOpenChange }: {
+export function Dropdown({ label, options, value, onChange, error, open, onOpenChange, disabled }: {
   label: string; options: DropdownOption[]; value: string; onChange: (v: string) => void; error?: string | null;
-  open?: boolean; onOpenChange?: (open: boolean) => void;
+  open?: boolean; onOpenChange?: (open: boolean) => void; disabled?: boolean;
 }) {
   const t = useT();
   const [inner, setInner] = useState(false);
-  const isOpen = open ?? inner;
+  const isOpen = !disabled && (open ?? inner);
   const setOpen = (o: boolean) => (onOpenChange ? onOpenChange(o) : setInner(o));
   const current = options.find((o) => o.value === value);
   return (
     <View>
       <Text style={s.label}>{t(label)}</Text>
       <Pressable
-        style={[s.field, isOpen && s.fieldOpen, !!error && s.fieldBad]}
+        style={[s.field, isOpen && s.fieldOpen, !!error && s.fieldBad, disabled && { opacity: 0.5 }]}
         onPress={() => setOpen(!isOpen)}
+        disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={`${t(label)}: ${current ? t(current.label) : ''}`}
-        accessibilityState={{ expanded: isOpen }}
+        accessibilityState={{ expanded: isOpen, disabled: !!disabled }}
       >
-        <Text style={s.fieldText} numberOfLines={1} maxFontSizeMultiplier={1.3}>{current ? t(current.label) : ''}</Text>
+        <Text style={[s.fieldText, !current && s.placeholder]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{current ? t(current.label) : t('Select')}</Text>
         <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={20} color={color.soft} />
       </Pressable>
       {isOpen ? (
@@ -64,6 +65,7 @@ const s = StyleSheet.create({
   fieldOpen: { borderColor: color.cloth },
   fieldBad: { borderColor: color.danger },
   fieldText: { flex: 1, color: color.ink, fontSize: font.body, fontWeight: '600' },
+  placeholder: { color: '#a8a29e', fontWeight: '400' },
   list: { marginTop: space.xs, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, backgroundColor: color.card, overflow: 'hidden' },
   opt: { minHeight: touch + 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingHorizontal: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   optText: { flex: 1, color: color.ink, fontSize: font.body },

@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { useT } from '../../src/i18n';
-import { Btn, Card, Chip, ErrorBox, QueryBody, retryOnce, Screen, ui } from '../../src/more/common';
+import { Dropdown } from '../../src/Dropdown';
+import { Btn, Card, ErrorBox, QueryBody, retryOnce, Screen, ui } from '../../src/more/common';
 import { RoleRow, RolesData } from '../../src/more/staffTypes';
 import { color, font, space, touch } from '../../src/theme';
 
@@ -19,7 +20,7 @@ export default function Roles() {
           const role = d.roles.find((r) => r.id === pick) ?? d.roles.find((r) => r.editable) ?? d.roles[0];
           return (
             <>
-              <View style={s.chips}>{d.roles.map((r) => <Chip key={r.id} label={r.display_name} selected={r.id === role?.id} onPress={() => setPick(r.id)} />)}</View>
+              <Dropdown label="Role" options={d.roles.map((r) => ({ value: String(r.id), label: r.display_name }))} value={role ? String(role.id) : ''} onChange={(v) => setPick(Number(v))} />
               {/* keyed by the saved permissions, so the switches start again from what the server holds after a save or refresh */}
               {role ? <Editor key={`${role.id}:${role.permission_ids.join(',')}`} role={role} data={d} /> : null}
             </>

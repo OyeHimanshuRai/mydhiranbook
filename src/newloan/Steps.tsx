@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { BtnContent } from '../BtnContent';
+import { Dropdown } from '../Dropdown';
 import { ActivityIndicator, Image, KeyboardTypeOptions, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useT } from '../i18n';
 import { Card, Row } from '../loanDetail';
@@ -28,20 +29,7 @@ export function Field({ label: en, value, onChange, keyboard = 'default', placeh
 }
 
 export function Chips<T extends string>({ label: en, value, options, onChange, locked }: { label: string; value: T; options: { key: T; label: string }[]; onChange: (v: T) => void; locked?: boolean }) {
-  const t = useT();
-  const label = t(en);
-  return (
-    <View style={s.field}>
-      <Text style={s.label}>{label}</Text>
-      <View style={s.chips}>
-        {options.map((o) => (
-          <Pressable key={o.key} disabled={locked} style={[s.chip, value === o.key && s.chipOn, locked && s.dim]} onPress={() => onChange(o.key)} accessibilityRole="button" accessibilityLabel={`${label}: ${t(o.label)}`} accessibilityState={{ selected: value === o.key }}>
-            <Text style={[s.chipText, value === o.key && s.chipTextOn]}>{t(o.label)}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
+  return <View style={s.field}><Dropdown label={en} options={options.map((o) => ({ value: o.key, label: o.label }))} value={value} onChange={(v) => onChange(v as T)} disabled={locked} /></View>;
 }
 
 export function Btn({ label: en, onPress, kind = 'primary', disabled, busy, icon }: { label: string; onPress: () => void; kind?: 'primary' | 'plain'; disabled?: boolean; busy?: boolean; icon?: keyof typeof Ionicons.glyphMap }) {

@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useT } from '../i18n';
+import { Dropdown } from '../Dropdown';
 import { color, font, space, touch } from '../theme';
-import { Btn, Card, Chip, ErrorBox, KV, ui } from './common';
+import { Btn, Card, ErrorBox, KV, ui } from './common';
 import { LoanSettings, ReceiptSettings, SettingsData } from './types';
 
 type Msg = { ok: boolean; text: string } | null;
@@ -149,9 +150,7 @@ export function LoanDefaultsCard({ loan, canEdit, offline, onSaved }: { loan: Lo
         if ('opts' in x) {
           return (
             <View key={x.k} style={s.field}>
-              <Text style={ui.label}>{t(x.label)}</Text>
-              <View style={s.chips}>{x.opts.map(([v, l]) => <Chip key={v} label={l} selected={vals[x.k] === v} onPress={() => set(x.k, v)} />)}</View>
-              {sv.errs[x.k] ? <Text style={s.err} accessibilityRole="alert">{t(sv.errs[x.k])}</Text> : null}
+              <Dropdown label={x.label} options={x.opts.map(([v, l]) => ({ value: v, label: l }))} value={String(vals[x.k] ?? '')} onChange={(v) => set(x.k, v)} error={sv.errs[x.k] ? t(sv.errs[x.k]) : null} />
             </View>
           );
         }
