@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 /** Mobile sign-in. Same identity rules, throttles and failed-sign-in cap as the web; the result is a device-bound token instead of a cookie. */
 class AuthController
 {
-    private const PERMISSIONS = ['dhiran.view', 'dhiran.create', 'dhiran.pay', 'dhiran.release', 'dhiran.renew', 'dhiran.reports', 'dhiran.settings', 'dhiran.forfeit', 'dhiran.audit'];
+    private const PERMISSIONS = ['dhiran.view', 'dhiran.create', 'dhiran.pay', 'dhiran.release', 'dhiran.renew', 'dhiran.reports', 'dhiran.settings', 'dhiran.forfeit', 'dhiran.audit', 'staff.view', 'staff.manage', 'settings.edit'];
 
     public function login(Request $r)
     {

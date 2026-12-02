@@ -172,6 +172,12 @@ class MobileLoanActionsTest extends TestCase
 
         $again = $this->act('POST', "/loans/{$loan->id}/renew", $body)->assertOk()->assertJsonPath('data.replayed', true);
         $this->assertSame($newId, $again->json('data.payment.renewed_loan_id'), 'a replay still tells the app which loan to open');
+        $this->assertSame($loan->id, $again->json('data.renewed_from_id'), 'a replay keeps every field of the first answer');
+        $this->assertSame($newId, $again->json('data.loan.loan.id'), 'a replay shows the NEW loan, not the one that was renewed');
+        $this->assertSame('active', $again->json('data.loan.loan.status'));
+        $this->assertSame($r->json('data.loan.loan.loan_number'), $again->json('data.loan.loan.loan_number'));
+        $this->assertSame($r->json('data.payment.id'), $again->json('data.payment.id'));
+        $this->assertEqualsCanonicalizing(array_keys($r->json('data')), array_keys($again->json('data')), 'same fields as the first answer');
         $this->assertSame(1, DhiranLoan::withoutGlobalScopes()->where('renewed_from_id', $loan->id)->count(), 'a retry never renews twice');
         $this->assertEquals($collected, DhiranCashEntry::withoutGlobalScopes()->where('id', '>', $lastCash)->where('type', 'in')->sum('amount'));
         $this->act('POST', "/loans/{$loan->id}/renew", ['tenure_months' => 6] + $body)->assertStatus(409)->assertJsonPath('errors.0.code', 'idempotency_conflict');

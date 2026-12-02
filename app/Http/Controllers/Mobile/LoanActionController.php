@@ -66,8 +66,8 @@ class LoanActionController
         } catch (\LogicException $e) {
             throw new BusinessRule($e->getMessage(), 0, $e);
         }
-        // The idempotency middleware keeps only `payment` for a replay, and a replay is answered with the OLD loan; so `payment` always carries the
-        // new loan's id (the app opens it from there) next to the renewal-interest payment when one was taken.
+        // `payment` carries the new loan's id (the app opens it from there) next to the renewal-interest payment when one was taken. A replay (MobileSubmitOnce)
+        // repeats `payment` and `renewed_from_id` and rebuilds `loan` fresh from this response's loan id.
         $paid = DhiranPayment::where('dhiran_loan_id', $loan->id)->where('type', 'renewal_interest')->latest('id')->first();
         $new->unsetRelations();
 

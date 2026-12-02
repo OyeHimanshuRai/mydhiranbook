@@ -3,15 +3,20 @@
 namespace Tests\Feature\Mobile;
 
 use App\Models\Customer;
+use App\Models\Dhiran\DhiranAttachment;
 use App\Models\Dhiran\DhiranLoan;
 use App\Models\Dhiran\DhiranPayment;
 use App\Models\Dhiran\LoanEvent;
 use App\Models\Role;
 use App\Models\Shop;
 use App\Models\User;
+use App\Services\CustomerProfilePhotoService;
+use App\Services\Dhiran\DhiranAttachmentService;
 use App\Services\DhiranService;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /** Receipts and certificates for the phone: the web's own printable pages, served as self-contained HTML (no print script, no form token, no web links needed). */
@@ -22,13 +27,15 @@ class MobileDocumentsTest extends TestCase
     private const PASS = 'Synthetic-pass-12345';
     private Shop $shop;
     private string $token;
+    private User $owner;
 
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('local');
         $this->shop = self::createDhiranShop(['name' => 'Doc Co']);
         \App\Models\Dhiran\DhiranSettings::getForShop($this->shop->id)->update(['is_enabled' => true]);
-        self::userWithRole($this->shop, ['name' => 'O', 'email' => 'd@x.test', 'password' => self::PASS, 'email_verified_at' => now()]);
+        $this->owner = self::userWithRole($this->shop, ['name' => 'O', 'email' => 'd@x.test', 'password' => self::PASS, 'email_verified_at' => now()]);
         $this->token = $this->login('d@x.test');
     }
 
@@ -140,6 +147,79 @@ class MobileDocumentsTest extends TestCase
         $this->assertSelfContained($notice);
         $this->assertStringNotContainsString('notice-editor', $notice->getContent()); // no edit form (and its token) in the app copy
         $this->assertSame(1, $this->printLines($noticed));
+    }
+
+    /** Give the loan a profile photo for its customer and $count loan-level item photos, and switch both photo options on in the shop's receipt settings. */
+    private function withPhotos(DhiranLoan $loan, int $count = 2): void
+    {
+        TenantContext::runFor($this->shop->id, function () use ($loan, $count) {
+            app(CustomerProfilePhotoService::class)->save(Customer::findOrFail($loan->customer_id), UploadedFile::fake()->image('profile.jpg', 600, 800), '');
+            for ($i = 0; $i < $count; $i++) {
+                app(DhiranAttachmentService::class)->store(UploadedFile::fake()->image("item$i.jpg", 1200, 900), $this->shop->id, DhiranAttachment::OWNER_LOAN, $loan->id, 'item_photo', $this->owner->id);
+            }
+        });
+        $this->showPhotos(true);
+    }
+
+    private function showPhotos(bool $on): void
+    {
+        \App\Models\Dhiran\DhiranSettings::getForShop($this->shop->id)->update(['receipt_customer_photo' => $on, 'receipt_item_photos' => $on]); // both start off
+    }
+
+    public function test_pledge_receipt_carries_the_photos_the_web_receipt_shows_as_small_inline_images(): void
+    {
+        $loan = $this->loan();
+        $this->withPhotos($loan, 2);
+        $this->showPhotos(false);
+        $this->assertStringNotContainsString('<img', $this->act("/loans/{$loan->id}/documents/pledge_receipt")->getContent(), 'photos off in the settings: none on the phone either');
+
+        $this->showPhotos(true);
+        $r = $this->act("/loans/{$loan->id}/documents/pledge_receipt");
+        $this->assertSelfContained($r);
+        $html = $r->getContent();
+        $this->assertSame(3, substr_count($html, 'src="data:image/jpeg;base64,'), 'the customer photo and both item photos');
+        $this->assertStringNotContainsString('src="http', $html);
+        $this->assertStringNotContainsString('dhiran/attachments', $html, 'no link back to the web app');
+        $this->assertStringNotContainsString('/borrowers/', $html);
+        preg_match_all('#src="data:image/jpeg;base64,([^"]+)"#', $html, $m);
+        foreach ($m[1] as $b64) {
+            $size = getimagesizefromstring(base64_decode($b64, true));
+            $this->assertLessThanOrEqual(300, max($size[0], $size[1]), 'downscaled');
+        }
+        $this->assertLessThan(150_000, strlen($html), 'the page stays small');
+    }
+
+    public function test_pledge_receipt_inlines_at_most_twelve_item_photos(): void
+    {
+        $loan = $this->loan();
+        $this->withPhotos($loan, 15);
+        $html = $this->act("/loans/{$loan->id}/documents/pledge_receipt")->assertOk()->getContent();
+        $this->assertSame(13, substr_count($html, 'src="data:image/jpeg;base64,'), '12 item photos and the customer photo');
+    }
+
+    public function test_pledge_receipt_skips_a_photo_whose_file_is_gone(): void
+    {
+        $loan = $this->loan();
+        $this->withPhotos($loan, 1);
+        Storage::disk('local')->delete(Storage::disk('local')->allFiles()); // every stored file vanishes; the rows stay
+        $r = $this->act("/loans/{$loan->id}/documents/pledge_receipt");
+        $this->assertSelfContained($r);
+        $this->assertStringNotContainsString('<img', $r->getContent());
+    }
+
+    public function test_item_tag_height_hint_grows_with_the_content(): void
+    {
+        $few = $this->loan();
+        $many = TenantContext::runFor($this->shop->id, function () {
+            $c = Customer::create(['first_name' => 'Many', 'last_name' => 'Items', 'mobile' => '9000000890']);
+            $items = array_map(fn ($n) => ['description' => "Heavy bridal necklace set with many stones number $n", 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000], range(1, 8));
+            return app(DhiranService::class)->createLoan($this->shop, $c, $items, ['principal_amount' => 50000, 'gold_rate_on_date' => 6000, 'interest_rate_monthly' => 2, 'interest_type' => 'flat', 'tenure_months' => 6, 'min_lock_months' => 0]);
+        });
+        $hint = fn ($loan) => collect($this->act("/loans/{$loan->id}/documents")->assertOk()->json('data.documents'))->firstWhere('key', 'item_tag')['height_pt'];
+        $this->assertIsInt($hint($few));
+        $this->assertGreaterThanOrEqual(220, $hint($few));
+        $this->assertGreaterThan($hint($few) + 150, $hint($many), 'eight long items need a much taller page than one');
+        $this->assertLessThanOrEqual(1600, $hint($many));
     }
 
     public function test_documents_that_are_not_available_yet_are_refused_with_the_envelope(): void

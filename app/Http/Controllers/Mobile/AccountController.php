@@ -1,11 +1,23 @@
 <?php
 namespace App\Http\Controllers\Mobile;
 
+use App\Models\AuditLog;
 use App\Models\MobileDeviceSession;
+use App\Models\Role;
 use App\Models\Shop;
+use App\Models\User;
+use App\Support\BusinessRule;
 use App\Support\MobileApi;
+use App\Support\TenantContext;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 /** The More > Account pages for the phone: referral link, "Your access" (read-only, no payment data) and the signed-in person's own devices. */
 class AccountController
@@ -73,6 +85,53 @@ class AccountController
         Cache::forget("report_unlock:{$session->id}");
 
         return MobileApi::ok(['revoked' => true, 'current' => (bool) ($request->attributes->get('mobile_session')?->id === $session->id)]);
+    }
+
+    /**
+     * "Delete my account" (store requirement). Password re-entry (JSON body only, never the URL), same 5-wrong-then-15-minutes lockout as the report unlock.
+     * Same soft removal the web uses for staff (is_active off, terminated), plus the login name, email, mobile and password are wiped so nothing personal stays and nobody can
+     * recover the login. The shop keeps its loans and records; the last active owner is refused so a shop is never orphaned. Every device session and token ends.
+     */
+    public function destroy(Request $request)
+    {
+        $data = Validator::make($request->json()->all(), ['password' => ['required', 'string', 'max:200']])->validate();
+        $user = $request->user();
+        $fails = 'pw-reverify:' . $user->id; // per person, so signing in on a fresh device does not reset the guesses
+        if (RateLimiter::tooManyAttempts($fails, 5)) { throw new ThrottleRequestsException('Too many wrong passwords.'); }
+        if (! Hash::check($data['password'], (string) $user->password)) {
+            RateLimiter::hit($fails, 900);
+            throw \Illuminate\Validation\ValidationException::withMessages(['password' => 'This password is not correct.']);
+        }
+        RateLimiter::clear($fails);
+
+        TenantContext::runFor((int) $user->shop_id, function () use ($user, $request) {
+            DB::transaction(function () use ($user, $request) {
+                $roleId = Role::withoutTenant()->where('shop_id', $user->shop_id)->where('name', 'owner')->value('id');
+                $owners = User::where('shop_id', $user->shop_id)->where('role_id', $roleId)->lockForUpdate()->get(); // two owners deleting at once must not both pass
+                if ($owners->contains('id', $user->id) && $owners->where('is_active', true)->where('id', '!=', $user->id)->isEmpty()) {
+                    throw new BusinessRule('You are the only owner of this shop, so the account cannot be deleted here. Please contact support.');
+                }
+
+                $user->forceFill([
+                    'name' => 'Deleted user', 'first_name' => null, 'last_name' => null, 'email' => null, 'mobile_number' => null,
+                    'password' => Str::random(64), 'remember_token' => null, 'is_active' => false,
+                    'employment_status' => 'terminated', 'terminated_at' => now(), 'terminated_by_user_id' => $user->id, 'terminated_with_role_name' => $user->assignedRole?->name,
+                ])->save();
+
+                $live = MobileDeviceSession::where('user_id', $user->id)->whereNull('ended_at')->pluck('id');
+                $live->each(fn ($id) => Cache::forget("report_unlock:{$id}"));
+                MobileDeviceSession::where('user_id', $user->id)->update(['push_token' => null]);
+                MobileDeviceSession::whereIn('id', $live)->update(['ended_at' => now(), 'ended_reason' => 'account_deleted']);
+                $user->tokens()->delete();
+                if (config('session.driver') === 'database') { DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete(); } // any open web sign-in too
+
+                AuditLog::create(['user_id' => $user->id, 'action' => 'account_deleted', 'model_type' => 'User', 'model_id' => $user->id,
+                    'description' => "User #{$user->id} deleted their own account from the phone app", 'ip' => $request->ip()]);
+            });
+        });
+        Log::info('mobile.account_deleted', ['user_id' => $user->id, 'shop_id' => $user->shop_id]);
+
+        return MobileApi::ok(['deleted' => true]);
     }
 
     private function own(Request $request)

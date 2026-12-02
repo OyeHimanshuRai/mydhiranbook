@@ -777,11 +777,12 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $shop = $loan->shop; // the lender named on the receipt (the view fell back to "Dhiran" without it)
 
         $show = DhiranSettings::receiptVisibility((int) $loan->shop_id, 'pledge');
-        $customerPhotoUrl = null;
+        $customerPhotoUrl = $customerPhotoPath = null; // the path is for the phone app's self-contained copy; the web page uses the URL
         $itemPhotos = collect();
         $disk = \Illuminate\Support\Facades\Storage::disk('local');
         if ($show('customer_photo') && ($photo = $loan->customer?->profilePhoto) && $disk->exists($photo->file_path)) {
             $customerPhotoUrl = $photo->url();
+            $customerPhotoPath = $photo->file_path;
         }
         if ($show('item_photos')) {
             $items = $loan->items->keyBy('id');
@@ -795,13 +796,14 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
                 ->filter(fn ($attachment) => $disk->exists($attachment->file_path))
                 ->map(fn ($attachment) => [
                     'url' => route('dhiran.attachments.show', $attachment),
+                    'path' => $attachment->file_path,
                     'label' => $attachment->owner_type === \App\Models\Dhiran\DhiranAttachment::OWNER_ITEM
                         ? $items[$attachment->owner_id]->description : 'Pledged items',
                 ])->values();
         }
         \App\Services\Dhiran\LoanLog::forLoan($loan, 'document.printed', 'print', 'Pledge receipt opened for printing');
 
-        return view('dhiran.receipt', compact('loan', 'shop', 'show', 'customerPhotoUrl', 'itemPhotos'));
+        return view('dhiran.receipt', compact('loan', 'shop', 'show', 'customerPhotoUrl', 'customerPhotoPath', 'itemPhotos'));
     }
 
     /** The loan's log, filtered the way the page asks (what / who / from / to), newest first. */
@@ -1179,39 +1181,8 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
     {
         $shopId = auth()->user()->shop_id;
 
-        // Exactly the fields the settings page sends; each is a setting that new loans read.
-        $data = $request->validate([
-            'default_interest_rate_monthly' => 'required|numeric|min:0|max:10',
-            'default_interest_type'         => 'required|in:flat,daily,compound',
-            'default_penalty_rate_monthly'  => 'required|numeric|min:0|max:10',
-            'default_min_interest_months'   => 'required|integer|min:0|max:12',
-            'default_ltv_ratio'             => 'required|numeric|min:1|max:100',
-            'high_value_threshold'          => 'required|numeric|min:0|max:999999999999.99', // decimal(14,2)
-            'high_value_ltv_ratio'          => 'required|numeric|min:1|max:100',
-            'min_loan_amount'               => 'required|numeric|min:0|max:999999999999.99',
-            'max_loan_amount'               => 'required|numeric|gte:min_loan_amount|max:999999999999.99',
-            'processing_fee_type'           => 'required|in:flat,percent',
-            'processing_fee_value'          => ['required', 'numeric', 'min:0', 'max:' . ($request->input('processing_fee_type') === 'percent' ? 100 : 99999999.99)], // decimal(10,2); a percentage is at most 100
-            'default_tenure_months'         => 'required|integer|min:1|max:60',
-            'default_min_lock_months'       => 'required|integer|min:0|max:60',
-            'grace_period_days'             => 'required|integer|min:0|max:90',
-            'forfeiture_notice_days'        => 'required|integer|min:0|max:365',
-            'loan_number_prefix'            => ['nullable', 'string', 'max:10', 'regex:/^[A-Za-z0-9\-_]{1,10}$/'],
-            'sms_reminders_enabled'         => 'nullable|boolean',
-            'reminder_days_before_due'      => 'nullable|integer|min:1|max:30',
-            'advance_interest_enabled'      => 'nullable|boolean',
-            'advance_interest_default_months' => 'nullable|integer|min:1|max:3',
-            'loan_number_digits'            => 'nullable|integer|min:1|max:8',
-        ]);
-
-        if (! empty($data['loan_number_prefix'])) { $data['loan_number_prefix'] = strtoupper($data['loan_number_prefix']); } // DH-1 and dh-1 are one prefix
-        $data['sms_reminders_enabled'] = $request->boolean('sms_reminders_enabled');
-        $data['advance_interest_enabled'] = $request->boolean('advance_interest_enabled');
-        $data['advance_interest_default_months'] = $data['advance_interest_default_months'] ?? 1;
-        $data['loan_number_digits'] = $data['loan_number_digits'] ?? DhiranSettings::getForShop($shopId)->loan_number_digits ?? 6;
-
-        $settings = DhiranSettings::getForShop($shopId);
-        $settings->update($data);
+        $data = $request->validate(\App\Services\Dhiran\SettingsSaver::loanRules($request->input('processing_fee_type')));
+        \App\Services\Dhiran\SettingsSaver::saveLoan($shopId, $data, $request);
 
         return redirect()->route('dhiran.settings')
             ->with('success', 'Settings updated.');

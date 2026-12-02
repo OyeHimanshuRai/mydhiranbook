@@ -5,8 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Dhiran\DhiranLoan;
 use App\Models\Dhiran\DhiranSettings;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
-use Illuminate\Validation\Rule;
 
 class DhiranReceiptSettingsController extends Controller
 {
@@ -72,20 +70,8 @@ class DhiranReceiptSettingsController extends Controller
     /** The form posts the fields that stay printed (checked switches); everything else listed is stored as hidden. */
     public function update(Request $request)
     {
-        $keys = DhiranSettings::receiptKeys();
-        $data = $request->validate([
-            'show'   => 'nullable|array',
-            'show.*' => ['string', Rule::in($keys)],
-            'receipt_terms_text' => 'nullable|string|max:5000',
-            'closure_certificate_text' => 'nullable|string|max:5000',
-        ]);
-
-        $photos = [];
-        foreach (DhiranSettings::RECEIPT_PHOTO_OPTIONS as $key => $column) {
-            $photos[$column] = in_array($key, $data['show'] ?? [], true);
-        }
-        DhiranSettings::getForShop(auth()->user()->shop_id)
-            ->update(['hidden_receipt_fields' => array_values(array_diff($keys, $data['show'] ?? []))] + $photos + Arr::except($data, 'show')); // text fields are saved only when posted
+        $data = $request->validate(\App\Services\Dhiran\SettingsSaver::receiptRules());
+        \App\Services\Dhiran\SettingsSaver::saveReceipt(auth()->user()->shop_id, $data);
 
         return redirect()->route('dhiran.settings.receipt.edit')->with('success', 'Receipt settings saved.');
     }

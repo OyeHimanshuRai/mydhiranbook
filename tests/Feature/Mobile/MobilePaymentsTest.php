@@ -186,6 +186,39 @@ class MobilePaymentsTest extends TestCase
         $this->assertSame('active', DhiranLoan::withoutGlobalScopes()->findOrFail($locked->id)->status);
     }
 
+    public function test_interest_preview_shows_what_is_due_today_and_matches_what_the_pay_path_accepts(): void
+    {
+        $loan = $this->activeLoan(null, '9000000906', ['loan_date' => today()->subDays(30)->toDateString(), 'interest_accrued_through' => today()->subDays(30)->toDateString(), 'outstanding_interest' => 0]);
+        $viewer = $this->viewerToken();
+        $this->act('GET', "/loans/{$loan->id}/interest-preview", [], $viewer)->assertStatus(403);
+        $this->act('GET', "/loans/{$loan->id}/interest-preview", [], 'invalid-token')->assertStatus(401);
+
+        $paymentsBefore = $this->payments($loan);
+        $prev = $this->act('GET', "/loans/{$loan->id}/interest-preview")->assertOk();
+        $this->assertTrue($prev->json('data.allowed'));
+        $this->assertGreaterThan(0.0, (float) $prev->json('data.interest_due'), 'interest accrued to today, not the stored 0');
+        $this->assertSame(\App\Support\IndianNumber::rupee((float) $prev->json('data.interest_due'), 2), $prev->json('data.interest_due_formatted'));
+        $this->assertSame($prev->json('data.interest_due'), number_format((float) DhiranLoan::withoutGlobalScopes()->findOrFail($loan->id)->outstanding_interest, 2, '.', ''));
+        $this->assertSame($paymentsBefore, $this->payments($loan), 'a preview records no payment');
+        $this->assertSame(0, $this->keys());
+
+        $closed = $this->activeLoan(null, '9000000907', ['status' => 'closed']);
+        $c = $this->act('GET', "/loans/{$closed->id}/interest-preview")->assertOk();
+        $this->assertFalse($c->json('data.allowed'));
+        $this->assertSame('0.00', $c->json('data.interest_due'));
+
+        $theirs = $this->activeLoan(self::createDhiranShop(['name' => 'Other Preview Co']), '9000000998');
+        $this->act('GET', "/loans/{$theirs->id}/interest-preview")->assertStatus(404);
+    }
+
+    private function viewerToken(): string
+    {
+        $role = new Role(); $role->forceFill(['name' => 'view_only_prev', 'display_name' => 'View', 'shop_id' => $this->shop->id])->save();
+        $role->permissions()->sync(Permission::where('name', 'dhiran.view')->pluck('id'));
+        User::create(['mobile_number' => '9000000911', 'email' => 'vp@x.test', 'password' => self::PASS, 'realm' => 'dhiran', 'is_active' => true, 'email_verified_at' => now(), 'shop_id' => $this->shop->id, 'role_id' => $role->id]);
+        return $this->login('vp@x.test', 'device-cccccccc');
+    }
+
     public function test_installments_for_paid_in_advance_loans_are_collected_once_and_only_when_due(): void
     {
         $due = $this->activeLoan(null, '9000000905', ['advance_interest_months' => 3, 'interest_periods_paid' => 1, 'loan_date' => today()->subMonth()->addDays(3)->toDateString()]);

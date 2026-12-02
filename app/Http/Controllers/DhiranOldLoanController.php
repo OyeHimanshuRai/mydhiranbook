@@ -123,20 +123,7 @@ class DhiranOldLoanController extends Controller implements \Illuminate\Routing\
             return redirect()->route('dhiran.old-loans.upload')->with('error', $e->getMessage());
         }
 
-        $in = 0;
-        $skipped = [];
-        foreach ($loans as $loan) {
-            if ($loan['problems']) {
-                $skipped[] = $loan['ticket'];
-                continue;
-            }
-            try {
-                $this->oldLoans->bringIn($loan['data'], $shopId);
-                $in++;
-            } catch (\LogicException|ValidationException) { // e.g. archived borrower: skip this loan, keep the rest
-                $skipped[] = $loan['ticket'];
-            }
-        }
+        [$in, $skipped] = $this->oldLoans->bringInAll($loans, $shopId);
         Storage::disk('local')->delete(substr($path, strlen(Storage::disk('local')->path(''))));
 
         $message = "{$in} old " . Str::plural('loan', $in) . ' brought in' .($skipped ? '; ' . count($skipped) . ' skipped (' . implode(', ', array_slice($skipped, 0, 10)) . (count($skipped) > 10 ? ', …' : '') . '). Fix those rows and upload them again.' : '.');

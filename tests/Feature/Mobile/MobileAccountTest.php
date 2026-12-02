@@ -140,4 +140,99 @@ class MobileAccountTest extends TestCase
         for ($i = 0; $i < 20; $i++) { $this->act('DELETE', '/sessions/999999')->assertStatus(404); }
         $this->act('DELETE', '/sessions/999999')->assertStatus(429)->assertJsonPath('errors.0.code', 'rate_limited');
     }
+    // ---- Delete my account ----
+
+    /** A second owner with its own phone, so the first owner is allowed to delete (a shop must keep one active owner). */
+    private function secondOwner(): array
+    {
+        $u = self::userWithRole($this->shop, ['name' => 'Second', 'email' => 'second@x.test', 'password' => self::PASS, 'email_verified_at' => now()], 'owner');
+        return [$u, $this->login('second@x.test', 'device-gggggggg')];
+    }
+
+    public function test_delete_needs_a_token_and_a_password_in_the_json_body_only(): void
+    {
+        $this->app['auth']->forgetGuards();
+        $this->withoutHeader('Authorization')->postJson('/api/mobile/v1/account/delete', ['password' => self::PASS])->assertStatus(401);
+        $this->secondOwner();
+        $this->act('POST', '/account/delete', [])->assertStatus(422)->assertJsonPath('errors.0.field', 'password');
+        $this->act('POST', '/account/delete', ['password' => ['x']])->assertStatus(422);
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => 'Bearer ' . $this->token])->postJson('/api/mobile/v1/account/delete?password=' . self::PASS)->assertStatus(422); // a URL password is never read
+        $this->assertTrue($this->owner->fresh()->is_active);
+    }
+
+    public function test_wrong_password_is_refused_and_five_wrong_guesses_lock_it_even_for_the_right_one(): void
+    {
+        $this->secondOwner();
+        $this->act('POST', '/account/delete', ['password' => 'nope'])->assertStatus(422)->assertJsonPath('errors.0.field', 'password');
+        $this->assertTrue($this->owner->fresh()->is_active);
+        for ($i = 0; $i < 4; $i++) { \Illuminate\Support\Facades\RateLimiter::hit('pw-reverify:' . $this->owner->id, 900); }
+        $this->act('POST', '/account/delete', ['password' => self::PASS])->assertStatus(429)->assertJsonPath('errors.0.code', 'rate_limited');
+        $this->assertTrue($this->owner->fresh()->is_active);
+        $this->act('GET', '/sessions')->assertOk(); // the person is still signed in
+    }
+
+    public function test_the_only_owner_cannot_delete_and_nothing_changes(): void
+    {
+        $this->act('POST', '/account/delete', ['password' => self::PASS])->assertStatus(422)->assertJsonPath('errors.0.code', 'business_rule');
+        $this->assertTrue($this->owner->fresh()->is_active);
+        $this->assertSame('a@x.test', $this->owner->fresh()->email);
+        $this->act('GET', '/sessions')->assertOk();
+        // another owner who is switched off does not count
+        [$second] = $this->secondOwner();
+        $second->forceFill(['is_active' => false])->save();
+        $this->act('POST', '/account/delete', ['password' => self::PASS])->assertStatus(422)->assertJsonPath('errors.0.code', 'business_rule');
+        $this->assertTrue($this->owner->fresh()->is_active);
+    }
+
+    public function test_delete_removes_the_login_ends_every_device_and_keeps_the_shop_and_other_people(): void
+    {
+        [$second, $secondToken] = $this->secondOwner();
+        $other = $this->login('a@x.test', 'device-hhhhhhhh');
+        $ids = MobileDeviceSession::where('user_id', $this->owner->id)->pluck('id');
+        MobileDeviceSession::whereIn('id', $ids)->update(['push_token' => 'ExponentPushToken[abc]']);
+        foreach ($ids as $id) { \Illuminate\Support\Facades\Cache::put("report_unlock:{$id}", true, 3600); }
+
+        $this->act('POST', '/account/delete', ['password' => self::PASS])->assertOk()->assertJsonPath('data.deleted', true);
+
+        $u = $this->owner->fresh();
+        $this->assertFalse($u->is_active);
+        $this->assertSame('terminated', $u->employment_status);
+        $this->assertNotNull($u->terminated_at);
+        $this->assertNull($u->email);
+        $this->assertNull($u->mobile_number);
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check(self::PASS, $u->password));
+        $this->assertSame(0, $u->tokens()->count());
+        foreach (MobileDeviceSession::whereIn('id', $ids)->get() as $row) {
+            $this->assertSame('account_deleted', $row->ended_reason);
+            $this->assertNotNull($row->ended_at);
+            $this->assertNull($row->push_token);
+            $this->assertNull(\Illuminate\Support\Facades\Cache::get("report_unlock:{$row->id}"));
+        }
+        foreach ([$this->token, $other] as $t) { $this->act('GET', '/sessions', [], $t)->assertStatus(401); }
+        $this->postJson('/api/mobile/v1/auth/login', ['identity' => 'a@x.test', 'password' => self::PASS, 'device_id' => 'device-iiiiiiii', 'platform' => 'android'])->assertStatus(422);
+        // the shop and the other owner are untouched
+        $this->assertNotNull(Shop::find($this->shop->id));
+        $this->assertTrue($second->fresh()->is_active);
+        $this->act('GET', '/sessions', [], $secondToken)->assertOk();
+        $this->assertDatabaseHas('audit_logs', ['shop_id' => $this->shop->id, 'user_id' => $this->owner->id, 'action' => 'account_deleted']);
+        $this->assertSame(0, \App\Models\AuditLog::withoutTenant()->where('action', 'account_deleted')->where('description', 'like', '%a@x.test%')->count(), 'no personal data in the audit line');
+    }
+
+    public function test_a_staff_member_can_delete_and_a_suspended_shop_does_not_block_it(): void
+    {
+        $staff = self::userWithRole($this->shop, ['name' => 'Cash', 'email' => 'c@x.test', 'password' => self::PASS, 'email_verified_at' => now()], 'cashier');
+        $tok = $this->login('c@x.test', 'device-jjjjjjjj');
+        $this->shop->forceFill(['status' => 'suspended'])->save();
+        $this->act('POST', '/account/delete', ['password' => self::PASS], $tok)->assertOk();
+        $this->assertFalse($staff->fresh()->is_active);
+        $this->assertTrue($this->owner->fresh()->is_active, 'only the caller is deleted');
+    }
+
+    public function test_delete_is_throttled(): void
+    {
+        $this->secondOwner();
+        for ($i = 0; $i < 5; $i++) { $this->act('POST', '/account/delete', ['password' => 'wrong-' . $i])->assertStatus(422); }
+        $this->act('POST', '/account/delete', ['password' => self::PASS])->assertStatus(429)->assertJsonPath('errors.0.code', 'rate_limited');
+    }
 }

@@ -3,44 +3,50 @@ namespace App\Http\Controllers\Mobile;
 
 use App\Models\Dhiran\DhiranSettings;
 use App\Services\Dhiran\Notices;
+use App\Services\Dhiran\SettingsSaver;
 use App\Support\IndianNumber;
 use App\Support\MobileApi;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Settings for the phone. Loan defaults and receipt options are READ-ONLY here (change them on the website); only the notification settings can be
- * saved, with the same validation as the web DhiranNoticeSettingsController. Behind can:dhiran.settings.
+ * Settings for the phone: loan defaults, receipt options and notifications, read and saved with the SAME rules and save as the website
+ * (App\Services\Dhiran\SettingsSaver, DhiranNoticeSettingsController). Every route is behind can:dhiran.settings, the web's permission.
+ * Saves replace the same values every time (not record-creating), so they need no idempotency key; the web writes no audit line for them either.
  */
 class SettingsController
 {
     public function show(Request $request)
     {
-        $shopId = (int) $request->user()->shop_id;
-        $s = DhiranSettings::getForShop($shopId);
-        $rupee = fn ($v) => IndianNumber::rupee((float) $v, 2);
+        return MobileApi::ok($this->payload((int) $request->user()->shop_id));
+    }
 
-        return MobileApi::ok([
-            'loan' => [
-                'interest_rate_monthly' => number_format((float) $s->default_interest_rate_monthly, 2, '.', ''), 'interest_type' => $s->default_interest_type,
-                'penalty_rate_monthly' => number_format((float) $s->default_penalty_rate_monthly, 2, '.', ''), 'min_interest_months' => $s->default_min_interest_months,
-                'ltv_ratio' => number_format((float) $s->default_ltv_ratio, 2, '.', ''), 'high_value_threshold_formatted' => $rupee($s->high_value_threshold),
-                'high_value_ltv_ratio' => number_format((float) $s->high_value_ltv_ratio, 2, '.', ''),
-                'min_loan_amount_formatted' => $rupee($s->min_loan_amount), 'max_loan_amount_formatted' => $rupee($s->max_loan_amount),
-                'processing_fee_type' => $s->processing_fee_type,
-                'processing_fee_formatted' => $s->processing_fee_type === 'percent' ? number_format((float) $s->processing_fee_value, 2) . '%' : $rupee($s->processing_fee_value),
-                'tenure_months' => $s->default_tenure_months, 'min_lock_months' => $s->default_min_lock_months, 'grace_period_days' => $s->grace_period_days,
-                'forfeiture_notice_days' => $s->forfeiture_notice_days, 'loan_number_prefix' => $s->loan_number_prefix,
-                'advance_interest_enabled' => (bool) $s->advance_interest_enabled, 'advance_interest_default_months' => $s->advance_interest_default_months,
-                'sms_reminders_enabled' => (bool) $s->sms_reminders_enabled, 'reminder_days_before_due' => $s->reminder_days_before_due,
-            ],
-            'receipt' => [
-                'header_text' => $s->receipt_header_text, 'footer_text' => $s->receipt_footer_text, 'terms_text' => $s->receipt_terms_text, 'closure_text' => $s->closure_certificate_text,
-                'customer_photo' => (bool) $s->receipt_customer_photo, 'item_photos' => (bool) $s->receipt_item_photos, 'hidden_fields' => count((array) $s->hidden_receipt_fields),
-            ],
-            'notifications' => $this->notifications($shopId),
-        ]);
+    /** Loan defaults: the web's fields and rules. The two switches must be sent (the web's unchecked box is "absent"; a phone says it out loud). */
+    public function updateLoan(Request $request)
+    {
+        $shopId = (int) $request->user()->shop_id;
+        $rules = Arr::except(SettingsSaver::loanRules(is_string($request->input('processing_fee_type')) ? $request->input('processing_fee_type') : null), ['sms_reminders_enabled', 'reminder_days_before_due']);
+        $rules['advance_interest_enabled'] = 'required|boolean';
+        $rules['advance_interest_default_months'] = 'required|integer|min:1|max:3';
+        $rules['loan_number_digits'] = 'required|integer|min:1|max:8';
+        // the phone form has no SMS switch, and saveLoan treats a missing checkbox as "off": keep what the shop has instead of silently turning reminders off
+        $request->merge(['sms_reminders_enabled' => \App\Models\Dhiran\DhiranSettings::getForShop($shopId)->sms_reminders_enabled]);
+        SettingsSaver::saveLoan($shopId, $request->validate($rules), $request);
+
+        return MobileApi::ok($this->payload($shopId));
+    }
+
+    /** Receipts: the switches that stay printed (`show`, always sent, may be empty) and the two printed texts, as on the web form. */
+    public function updateReceipt(Request $request)
+    {
+        $shopId = (int) $request->user()->shop_id;
+        $rules = SettingsSaver::receiptRules();
+        $rules['show'] = 'present|array';
+        SettingsSaver::saveReceipt($shopId, $request->validate($rules));
+
+        return MobileApi::ok($this->payload($shopId));
     }
 
     public function updateNotifications(Request $request)
@@ -69,6 +75,43 @@ class SettingsController
         Notices::forget();
 
         return MobileApi::ok(['notifications' => $this->notifications($shopId)]);
+    }
+
+    private function payload(int $shopId): array
+    {
+        $s = DhiranSettings::getForShop($shopId);
+        $rupee = fn ($v) => IndianNumber::rupee((float) $v, 2);
+        $dec = fn ($v) => number_format((float) $v, 2, '.', '');
+        $printed = array_fill_keys($s->printedReceiptFields(), true);
+
+        return [
+            'loan' => [
+                'interest_rate_monthly' => $dec($s->default_interest_rate_monthly), 'interest_type' => $s->default_interest_type,
+                'penalty_rate_monthly' => $dec($s->default_penalty_rate_monthly), 'min_interest_months' => $s->default_min_interest_months,
+                'ltv_ratio' => $dec($s->default_ltv_ratio), 'high_value_threshold' => $dec($s->high_value_threshold), 'high_value_threshold_formatted' => $rupee($s->high_value_threshold),
+                'high_value_ltv_ratio' => $dec($s->high_value_ltv_ratio),
+                'min_loan_amount' => $dec($s->min_loan_amount), 'min_loan_amount_formatted' => $rupee($s->min_loan_amount),
+                'max_loan_amount' => $dec($s->max_loan_amount), 'max_loan_amount_formatted' => $rupee($s->max_loan_amount),
+                'processing_fee_type' => $s->processing_fee_type, 'processing_fee_value' => $dec($s->processing_fee_value),
+                'processing_fee_formatted' => $s->processing_fee_type === 'percent' ? number_format((float) $s->processing_fee_value, 2) . '%' : $rupee($s->processing_fee_value),
+                'tenure_months' => $s->default_tenure_months, 'min_lock_months' => $s->default_min_lock_months, 'grace_period_days' => $s->grace_period_days,
+                'forfeiture_notice_days' => $s->forfeiture_notice_days, 'loan_number_prefix' => $s->loan_number_prefix, 'loan_number_digits' => (int) ($s->loan_number_digits ?: 6),
+                'advance_interest_enabled' => (bool) $s->advance_interest_enabled, 'advance_interest_default_months' => (int) ($s->advance_interest_default_months ?: 1),
+                'sms_reminders_enabled' => (bool) $s->sms_reminders_enabled, 'reminder_days_before_due' => $s->reminder_days_before_due,
+            ],
+            'receipt' => [
+                'header_text' => $s->receipt_header_text, 'footer_text' => $s->receipt_footer_text, 'terms_text' => $s->receipt_terms_text, 'closure_text' => $s->closure_certificate_text,
+                'customer_photo' => (bool) $s->receipt_customer_photo, 'item_photos' => (bool) $s->receipt_item_photos, 'hidden_fields' => count((array) $s->hidden_receipt_fields),
+                'documents' => collect(DhiranSettings::RECEIPT_FIELDS)->map(fn ($doc, $receipt) => [
+                    'key' => $receipt, 'label' => $doc['label'],
+                    'groups' => collect($doc['groups'])->map(fn ($fields, $group) => [
+                        'label' => $group,
+                        'fields' => collect($fields)->map(fn ($label, $key) => ['key' => "$receipt.$key", 'label' => $label, 'on' => isset($printed["$receipt.$key"])])->values(),
+                    ])->values(),
+                ])->values(),
+            ],
+            'notifications' => $this->notifications($shopId),
+        ];
     }
 
     private function notifications(int $shopId): array

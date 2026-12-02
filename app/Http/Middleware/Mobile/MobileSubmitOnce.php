@@ -25,7 +25,7 @@ class MobileSubmitOnce
 
         $user = $request->user();
         $scope = ['shop_id' => (int) $user->shop_id, 'user_id' => (int) $user->id, 'key' => 'mobile:' . $request->input('idempotency_key')];
-        $body = $request->except(['idempotency_key']);
+        $body = $request->except(['idempotency_key', 'password', 'password_confirmation']); // a password never goes into the stored request hash
         ksort($body);
         $hash = hash('sha256', $request->path() . '|' . json_encode($body));
 
@@ -50,9 +50,16 @@ class MobileSubmitOnce
             DB::rollBack();
             return $response;
         }
-        // Keep the answer so a replay can repeat it: the payment for loan routes (the loan itself is rebuilt fresh), the whole data otherwise.
+        // Keep the answer so a replay can repeat it. Loan routes: the payment, the id of the loan the answer showed (a renewal shows the NEW loan) and
+        // any other fields (renewed_from_id...); the loan itself is rebuilt fresh. Other routes: the whole data.
         $data = json_decode($response->getContent(), true)['data'] ?? null;
-        $claim->update(['response_body' => ['payment' => $data['payment'] ?? null, 'data' => $request->route('loan') ? null : $data]]);
+        $onLoan = (bool) $request->route('loan');
+        $claim->update(['response_body' => [
+            'payment' => $data['payment'] ?? null,
+            'loan_id' => $data['loan']['loan']['id'] ?? null,
+            'extra' => $onLoan && is_array($data) ? array_diff_key($data, array_flip(['replayed', 'payment', 'loan'])) : null,
+            'data' => $onLoan ? null : $data,
+        ]]);
         DB::commit();
 
         return $response;
@@ -66,8 +73,11 @@ class MobileSubmitOnce
         $loan = $request->route('loan');
         if ($loan !== null && ! $loan instanceof \App\Models\Dhiran\DhiranLoan) { $loan = \App\Models\Dhiran\DhiranLoan::findOrFail($loan); } // tenant-scoped lookup if binding has not run yet
         if ($loan !== null) {
-            return MobileApi::ok(['replayed' => true, 'payment' => $seen->response_body['payment'] ?? null,
-                'loan' => app(LoanDetailController::class)->payload($loan, $request->user())]); // current state, never a stale copy
+            $kept = $seen->response_body ?? [];
+            // The loan the first answer showed (the new loan for a renewal), in the user's shop; the route's loan for rows saved before this was kept.
+            $shown = isset($kept['loan_id']) ? \App\Models\Dhiran\DhiranLoan::where('shop_id', $request->user()->shop_id)->find($kept['loan_id']) : null;
+            return MobileApi::ok(['replayed' => true, 'payment' => $kept['payment'] ?? null,
+                'loan' => app(LoanDetailController::class)->payload($shown ?? $loan, $request->user())] + ($kept['extra'] ?? [])); // current state, never a stale copy
         }
         // Routes without a loan in the URL (new loan, customer, old loan): repeat what was answered; a loan in it is rebuilt fresh.
         $data = $seen->response_body['data'] ?? [];

@@ -59,6 +59,22 @@ class LoanPaymentController
         ]);
     }
 
+    /** Penalty and interest due today, as recordInterestPayment sees them after it accrues (the stored loan only books nightly). Books owed interest like the other previews, never cash. */
+    public function interestPreview(Request $request, DhiranLoan $loan)
+    {
+        abort_unless((int) $loan->shop_id === (int) $request->user()->shop_id, 404);
+        $active = $loan->status === 'active';
+        if ($active) { $this->service->accrueInterest($loan); $loan->refresh(); }
+        $interest = $active ? round((float) $loan->outstanding_interest, 2) : 0.0;
+        $penalty = $active ? round((float) $loan->outstanding_penalty, 2) : 0.0;
+
+        return MobileApi::ok([
+            'allowed' => $active, 'through_date' => today()->toDateString(),
+            'interest_due' => number_format($interest, 2, '.', ''), 'interest_due_formatted' => IndianNumber::rupee($interest, 2),
+            'penalty_due' => number_format($penalty, 2, '.', ''), 'penalty_due_formatted' => IndianNumber::rupee($penalty, 2),
+        ]);
+    }
+
     private function validated(Request $request, DhiranLoan $loan, bool $amount): array
     {
         abort_unless((int) $loan->shop_id === (int) $request->user()->shop_id, 404);

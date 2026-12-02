@@ -50,6 +50,20 @@ class CustomerWriteController
         return MobileApi::ok(['has_photo' => true, 'photo_version' => $photo->version]);
     }
 
+    /** Removes the photo and its stored file (the service deletes the file after commit). No photo is already the wanted state: still 200. */
+    public function photoDestroy(Request $request, Customer $customer, CustomerProfilePhotoService $photos)
+    {
+        $this->own($request, $customer);
+        $version = (string) $customer->profilePhoto()->value('version');
+        $photos->save($customer, null, $version);
+        if ($version !== '') {
+            \App\Models\AuditLog::create(['shop_id' => $customer->shop_id, 'user_id' => $request->user()->id, 'action' => 'customer_photo_removed', 'model_type' => 'Customer', 'model_id' => $customer->id,
+                'description' => "Removed the photo of customer #{$customer->id} from the phone app", 'ip' => $request->ip()]);
+        }
+
+        return MobileApi::ok(['has_photo' => false, 'photo_version' => null]);
+    }
+
     public function photoShow(Request $request, Customer $customer)
     {
         $this->own($request, $customer);

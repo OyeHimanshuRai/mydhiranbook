@@ -118,6 +118,32 @@ final class DhiranOldLoans
         });
     }
 
+    /**
+     * Bring in every read loan that has no problems, each on its own (one failing does not stop the rest); the others are skipped.
+     * Shared by the web and the phone confirm step.
+     *
+     * @return array{0: int, 1: array<int, string>} loans brought in, tickets skipped
+     */
+    public function bringInAll(array $loans, int $shopId): array
+    {
+        $in = 0;
+        $skipped = [];
+        foreach ($loans as $loan) {
+            if ($loan['problems']) {
+                $skipped[] = $loan['ticket'];
+                continue;
+            }
+            try {
+                $this->bringIn($loan['data'], $shopId);
+                $in++;
+            } catch (\LogicException|\Illuminate\Validation\ValidationException) { // e.g. archived borrower: skip this loan, keep the rest
+                $skipped[] = $loan['ticket'];
+            }
+        }
+
+        return [$in, $skipped];
+    }
+
     private function borrower(array $data): Customer
     {
         if (! empty($data['customer_id'])) {

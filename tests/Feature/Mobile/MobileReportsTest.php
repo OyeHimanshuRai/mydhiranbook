@@ -79,8 +79,8 @@ class MobileReportsTest extends TestCase
 
     public function test_five_wrong_unlock_passwords_lock_the_guessing_out_even_for_the_right_one(): void
     {
-        $sid = \App\Models\MobileDeviceSession::withoutGlobalScopes()->value('id');
-        for ($i = 0; $i < 5; $i++) { \Illuminate\Support\Facades\RateLimiter::hit('report-unlock-fails:' . $sid, 900); }
+        $uid = \App\Models\MobileDeviceSession::withoutGlobalScopes()->value('user_id');
+        for ($i = 0; $i < 5; $i++) { \Illuminate\Support\Facades\RateLimiter::hit('pw-reverify:' . $uid, 900); }
         $this->act('POST', '/reports/unlock', ['password' => self::PASS])->assertStatus(429)->assertJsonPath('errors.0.code', 'rate_limited');
         $this->act('GET', '/reports/active')->assertStatus(423);
     }
@@ -194,5 +194,92 @@ class MobileReportsTest extends TestCase
         foreach (['period=bogus', 'status[]=x', 'from=notadate', 'amount_min=abc'] as $q) {
             $this->act('GET', "/reports/active?{$q}")->assertStatus(422)->assertJsonPath('errors.0.code', 'validation_failed');
         }
+    }
+
+    public function test_export_needs_a_token_the_permission_and_the_unlock_and_validates_its_input(): void
+    {
+        $this->app['auth']->forgetGuards();
+        $this->withoutHeader('Authorization')->getJson('/api/mobile/v1/reports/active/export?format=csv')->assertStatus(401);
+        $role = new Role(); $role->forceFill(['name' => 'view_only_exp', 'display_name' => 'View', 'shop_id' => $this->shop->id])->save();
+        $role->permissions()->sync(Permission::where('name', 'dhiran.view')->pluck('id'));
+        User::create(['mobile_number' => '9000000941', 'email' => 'v2@x.test', 'password' => self::PASS, 'realm' => 'dhiran', 'is_active' => true, 'email_verified_at' => now(), 'shop_id' => $this->shop->id, 'role_id' => $role->id]);
+        $viewer = $this->login('v2@x.test', 'device-cccccccc');
+        $this->act('GET', '/reports/active/export?format=csv', [], $viewer)->assertStatus(403);
+
+        $this->act('GET', '/reports/active/export?format=csv')->assertStatus(423)->assertJsonPath('errors.0.code', 'report_locked');
+        $this->unlock();
+        $this->act('GET', '/reports/nonsense/export?format=csv')->assertStatus(404);
+        foreach (['', '?format=pdf', '?format[]=csv', '?format=csv&period=bogus', '?format=csv&status[]=x'] as $q) {
+            $this->act('GET', "/reports/active/export{$q}")->assertStatus(422)->assertJsonPath('errors.0.code', 'validation_failed');
+        }
+    }
+
+    public function test_csv_export_has_this_shops_rows_only_no_id_numbers_and_neutralises_formulas(): void
+    {
+        $mine = $this->activeLoan($this->shop, '9000000621');
+        TenantContext::runFor($this->shop->id, fn () => $mine->customer->forceFill(['first_name' => '=HYPERLINK("x")'])->saveQuietly());
+        $far = self::createDhiranShop(['name' => 'Far Co']);
+        $theirs = $this->activeLoan($far, '9000000622');
+        $this->unlock();
+
+        foreach (['active', 'overdue', 'interest', 'forfeiture', 'cashbook', 'profitability'] as $key) {
+            $r = $this->act('GET', "/reports/{$key}/export?format=csv")->assertOk();
+            $this->assertStringContainsString('text/csv', $r->headers->get('Content-Type'));
+            $this->assertStringContainsString('no-store', $r->headers->get('Cache-Control'));
+            $this->assertSame('nosniff', $r->headers->get('X-Content-Type-Options'));
+            $csv = $r->streamedContent();
+            $this->assertStringNotContainsString('ABCDE1234F', $csv, $key);
+            $this->assertStringNotContainsString('9000000622', $csv, $key);
+        }
+        $csv = $this->act('GET', '/reports/active/export?format=csv')->streamedContent();
+        $this->assertStringContainsString($mine->loan_number, $csv, 'the stream still runs for this shop after the request ended');
+        $this->assertStringContainsString("'=HYPERLINK", $csv);
+        $this->assertStringNotContainsString(',=HYPERLINK', $csv);
+        $this->assertStringNotContainsString('"=HYPERLINK', $csv);
+    }
+
+    public function test_csv_and_printable_page_carry_the_same_totals_as_the_screen(): void
+    {
+        $mine = $this->activeLoan($this->shop, '9000000631');
+        $this->payInterest($mine, $this->token, 'key-rep-exp-01');
+        $this->unlock();
+
+        $screen = $this->act('GET', '/reports/cashbook?period=this_month')->assertOk()->json('data');
+        $closing = $screen['totals']['closing'];
+        $csv = $this->act('GET', '/reports/cashbook/export?format=csv&period=this_month')->streamedContent();
+        $this->assertStringContainsString('Closing balance', $csv);
+        $this->assertStringContainsString($closing, $csv);
+
+        $html = $this->act('GET', '/reports/cashbook/export?format=html&period=this_month');
+        $html->assertOk();
+        $this->assertStringContainsString('text/html', $html->headers->get('Content-Type'));
+        $this->assertStringContainsString('no-store', $html->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $html->headers->get('X-Content-Type-Options'));
+        $this->assertStringContainsString($screen['totals']['closing_formatted'], $html->getContent());
+        $this->assertStringContainsString($screen['totals']['out_formatted'], $html->getContent());
+
+        $loans = $this->act('GET', '/reports/active')->json('data');
+        $page = $this->act('GET', '/reports/active/export?format=html')->getContent();
+        $this->assertStringContainsString($loans['totals']['principal_formatted'], $page);
+        $this->assertStringContainsString($mine->loan_number, $page);
+    }
+
+    public function test_printable_page_is_self_contained_escaped_and_free_of_id_numbers_and_other_shops(): void
+    {
+        $mine = $this->activeLoan($this->shop, '9000000641');
+        TenantContext::runFor($this->shop->id, fn () => $mine->customer->forceFill(['first_name' => '<script>alert(1)</script>'])->saveQuietly());
+        $far = self::createDhiranShop(['name' => 'Far Co']);
+        $theirs = $this->activeLoan($far, '9000000642');
+        $this->unlock();
+
+        foreach (['active', 'overdue', 'interest', 'forfeiture', 'cashbook', 'profitability'] as $key) {
+            $r = $this->act('GET', "/reports/{$key}/export?format=html")->assertOk();
+            $h = $r->getContent();
+            foreach (['<script', '<link', 'http://', 'https://', 'ABCDE1234F', '9000000642'] as $bad) {
+                $this->assertStringNotContainsString($bad, $h, "{$key}: {$bad}");
+            }
+            $this->assertStringContainsString("default-src 'none'", (string) $r->headers->get('Content-Security-Policy'));
+        }
+        $this->assertStringContainsString('&lt;script&gt;', $this->act('GET', '/reports/active/export?format=html')->getContent());
     }
 }
