@@ -30,7 +30,7 @@ function CustomerCardBase({ customer, onPress }: { customer: CustomerListItem; o
       <Avatar name={customer.name} />
       <View style={s.mid}>
         <Text style={s.name} numberOfLines={1}>{customer.name}</Text>
-        {parts ? <Text style={s.sub} numberOfLines={1}>{[customer.mobile, customer.customer_code].filter(Boolean).join('  ·  ')}</Text> : null}
+        {parts ? <Text style={s.sub} numberOfLines={1}>{[customer.mobile, customer.customer_code ? `#${customer.customer_code}` : null].filter(Boolean).join('  ·  ')}</Text> : null}
       </View>
       {hasActive ? (
         <View style={s.right}>

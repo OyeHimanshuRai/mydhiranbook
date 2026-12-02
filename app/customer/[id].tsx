@@ -1,4 +1,5 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ReactNode, useEffect, useState } from 'react';
 import { Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -37,11 +38,9 @@ export default function CustomerScreen() {
 function TopBar({ id, canEdit }: { id?: string; canEdit: boolean }) {
   const t = useT();
   const router = useRouter();
-  // Passive observer of the profile query that Detail fetches: shows the name once it has loaded.
-  const name = useQuery<CustomerDetailResponse>({ queryKey: ['customer', id], queryFn: skipToken }).data?.customer.name; // reads the cache the detail query below fills; never fetches
   return (
     <AppBar
-      title={name ?? t('Customer')}
+      title={t('Customer')} // the name is the first thing in the page, so the bar does not repeat it
       actions={canEdit && id ? <IconButton name="create-outline" label={t('Edit customer')} onPress={() => router.push(`/customer/edit/${id}`)} /> : null}
     />
   );
@@ -94,43 +93,36 @@ function Detail({ id }: { id: string }) {
           </View>
         ) : null}
 
-        <Card title="Profile">
+        <View style={s.hero}>
           <View style={s.who}>
             <ProfilePhoto id={customer.id} name={customer.name} hasPhoto={customer.has_photo} stamp={q.dataUpdatedAt} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.name} numberOfLines={3} maxFontSizeMultiplier={1.3}>{customer.name}</Text>
-              {customer.customer_code ? <Text style={s.soft}>{customer.customer_code}</Text> : null}
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={s.name} numberOfLines={2} maxFontSizeMultiplier={1.3}>{customer.name}</Text>
+              {customer.customer_code ? <Text style={s.codeChip} numberOfLines={1}>{`${t('Code')} ${customer.customer_code}`}</Text> : null}
             </View>
           </View>
           {customer.mobile ? (
             <View style={s.contactRow}>
-              <Pressable style={[s.actionBtn, s.callBtn]} onPress={() => open(`tel:${tel}`)} accessibilityRole="button" accessibilityLabel={t('Call {mobile}', { mobile: customer.mobile })}>
-                <Text style={s.callText} numberOfLines={1}>{t('Call {mobile}', { mobile: customer.mobile })}</Text>
+              <Pressable style={({ pressed }) => [s.actionBtn, s.callBtn, pressed && { opacity: 0.8 }]} onPress={() => open(`tel:${tel}`)} accessibilityRole="button" accessibilityLabel={t('Call {mobile}', { mobile: customer.mobile })}>
+                <Ionicons name="call" size={20} color={color.onCloth} />
+                <Text style={s.callText} numberOfLines={1} maxFontSizeMultiplier={1.3}>{customer.mobile}</Text>
               </Pressable>
               {canWhatsApp ? (
-                <Pressable style={[s.actionBtn, s.waBtn]} onPress={() => open(`https://wa.me/91${digits}`)} accessibilityRole="button" accessibilityLabel={t('Open WhatsApp chat with {name}', { name: customer.name })}>
-                  <Text style={s.waText}>WhatsApp</Text>
+                <Pressable style={({ pressed }) => [s.actionBtn, s.waBtn, pressed && { opacity: 0.8 }]} onPress={() => open(`https://wa.me/91${digits}`)} accessibilityRole="button" accessibilityLabel={t('Open WhatsApp chat with {name}', { name: customer.name })}>
+                  <Ionicons name="logo-whatsapp" size={20} color={color.ok} />
+                  <Text style={s.waText} numberOfLines={1} maxFontSizeMultiplier={1.3}>WhatsApp</Text>
                 </Pressable>
               ) : null}
             </View>
-          ) : <Field label="Mobile" value={null} />}
-          <Field label="Address" value={customer.address} />
-          <Field label="State code" value={customer.state_code} />
-          <Field label="Notes" value={customer.notes} />
-        </Card>
-
-        <Card title="KYC">
-          <KycRow label="PAN" on={customer.kyc.has_pan} masked={customer.kyc.pan_masked} />
-          <KycRow label="Aadhaar" on={customer.kyc.has_id_number} masked={customer.kyc.aadhaar_masked} />
-        </Card>
-
-        <Card title="Loan summary">
+          ) : null}
+          <View style={s.heroLine} />
+          <Text style={s.label}>{t('Outstanding')}</Text>
+          <Text style={s.big} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3} accessibilityLabel={`${t('Outstanding')} ${summary.outstanding_formatted}`}>{summary.outstanding_formatted}</Text>
           <View style={s.stats}>
             <Stat label="Active loans" value={String(summary.active_loans)} />
             <Stat label="Total loans" value={String(summary.total_loans)} />
           </View>
-          <Stat label="Outstanding" value={summary.outstanding_formatted} />
-          {statusCounts.length ? (
+          {statusCounts.some(([key]) => key !== 'active') ? ( // only when there is more to say than the Active tile already says
             <View style={s.pills}>
               {statusCounts.map(([key, n]) => {
                 const tone = toneFor(key);
@@ -142,9 +134,29 @@ function Detail({ id }: { id: string }) {
               })}
             </View>
           ) : null}
+        </View>
+
+        <Card title="Details">
+          {customer.address || customer.state_code || customer.notes ? (
+            <>
+              <Info icon="location-outline" label="Address" value={customer.address} />
+              <Info icon="map-outline" label="State code" value={customer.state_code} />
+              <Info icon="document-text-outline" label="Notes" value={customer.notes} />
+            </>
+          ) : <Text style={s.missing}>{t('No address, state code or notes recorded.')}</Text>}
         </Card>
 
-        <Text style={s.sectionTitle} accessibilityRole="header">{t('Loans')}</Text>
+        <Card title="KYC">
+          <View style={s.stats}>
+            <KycTile label="PAN" on={customer.kyc.has_pan} masked={customer.kyc.pan_masked} />
+            <KycTile label="Aadhaar" on={customer.kyc.has_id_number} masked={customer.kyc.aadhaar_masked} />
+          </View>
+        </Card>
+
+        <View style={s.sectionRow}>
+          <Text style={s.sectionTitle} accessibilityRole="header">{t('Loans')}</Text>
+          {loans.length ? <Text style={s.soft}>{loans.length}</Text> : null}
+        </View>
         {loans.length ? loans.map((l) => <LoanCard key={l.id} loan={l} />) : <Text style={s.empty}>{t('No loans for this customer yet')}</Text>}
       </ScrollView>
     </>
@@ -155,7 +167,7 @@ function Detail({ id }: { id: string }) {
 function ProfilePhoto({ id, name, hasPhoto, stamp }: { id: number; name: string; hasPhoto: boolean; stamp: number }) {
   const { uri } = useCustomerPhoto(id, hasPhoto, stamp);
   const t = useT();
-  return uri ? <Image source={{ uri }} style={s.photo} accessibilityLabel={t('Photo of {name}', { name })} /> : <Avatar name={name} size={56} />;
+  return uri ? <Image source={{ uri }} style={s.photo} accessibilityLabel={t('Photo of {name}', { name })} /> : <Avatar name={name} size={64} />;
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -168,27 +180,29 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Field({ label, value }: { label: string; value: string | null }) {
+/** One recorded detail: icon, label above, value wrapping under it. Nothing is drawn for an empty value. */
+function Info({ icon, label, value }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string | null }) {
   const t = useT();
+  if (!value) return null;
   return (
-    <View style={s.field} accessible accessibilityLabel={`${t(label)}: ${value || t('not recorded')}`}>
-      <Text style={s.label}>{t(label)}</Text>
-      <Text style={value ? s.value : s.missing}>{value || t('Not recorded')}</Text>
+    <View style={s.info} accessible accessibilityLabel={`${t(label)}: ${value}`}>
+      <View style={s.infoIcon}><Ionicons name={icon} size={18} color={color.cloth} /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.label}>{t(label)}</Text>
+        <Text style={s.value}>{value}</Text>
+      </View>
     </View>
   );
 }
 
-function KycRow({ label, on, masked }: { label: string; on: boolean; masked: string | null }) {
+/** PAN or Aadhaar as a tile: green with the masked number when on file, amber "Missing" when not. */
+function KycTile({ label, on, masked }: { label: string; on: boolean; masked: string | null }) {
   const t = useT();
   return (
-    <View style={s.kycRow} accessible accessibilityLabel={`${label}: ${on ? `${t('on file')}${masked ? `, ${masked}` : ''}` : t('missing')}`}>
-      <View style={{ flex: 1 }}>
-        <Text style={s.label}>{label}</Text>
-        {on && masked ? <Text style={s.value}>{masked}</Text> : null}
-      </View>
-      <View style={[s.pill, { backgroundColor: on ? color.okBg : color.warnBg }]}>
-        <Text style={[s.pillText, { color: on ? color.ok : color.warn }]}>{on ? t('On file') : t('Missing')}</Text>
-      </View>
+    <View style={[s.kyc, { backgroundColor: on ? color.okBg : color.warnBg }]} accessible accessibilityLabel={`${label}: ${on ? `${t('on file')}${masked ? `, ${masked}` : ''}` : t('missing')}`}>
+      <Ionicons name={on ? 'shield-checkmark' : 'shield-outline'} size={22} color={on ? color.ok : color.warn} />
+      <Text style={[s.kycLabel, { color: on ? color.ok : color.warn }]}>{label}</Text>
+      <Text style={[s.kycValue, { color: on ? color.ok : color.warn }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{on ? masked ?? t('On file') : t('Missing')}</Text>
     </View>
   );
 }
@@ -197,8 +211,8 @@ function Stat({ label, value }: { label: string; value: string }) {
   const t = useT();
   return (
     <View style={s.stat} accessible accessibilityLabel={`${t(label)}: ${value}`}>
-      <Text style={s.label}>{t(label)}</Text>
-      <Text style={s.amount}>{value}</Text>
+      <Text style={s.label} numberOfLines={1}>{t(label)}</Text>
+      <Text style={s.amount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>{value}</Text>
     </View>
   );
 }
@@ -234,28 +248,36 @@ const s = StyleSheet.create({
   scroll: { padding: space.md, gap: space.md },
   card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.md },
   cardTitle: { color: color.cloth, fontSize: font.small, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
-  photo: { width: 56, height: 56, borderRadius: 28 },
+  photo: { width: 64, height: 64, borderRadius: 32 },
+  hero: { backgroundColor: color.card, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.sm },
+  heroLine: { height: 1, backgroundColor: color.line, marginVertical: space.xs },
+  big: { color: color.cloth, fontSize: 30, lineHeight: 38, fontWeight: '700' },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  name: { color: color.ink, fontSize: font.title, fontWeight: '600' },
+  name: { color: color.ink, fontSize: font.title, lineHeight: 26, fontWeight: '600' },
+  codeChip: { alignSelf: 'flex-start', color: color.soft, backgroundColor: color.paper, borderWidth: 1, borderColor: color.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, fontSize: 12, lineHeight: 17, fontWeight: '500', overflow: 'hidden' },
   soft: { color: color.soft, fontSize: font.small },
-  contactRow: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
-  actionBtn: { minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.md, justifyContent: 'center', alignItems: 'center' },
-  callBtn: { flex: 1, minWidth: 140, backgroundColor: color.cloth },
-  callText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
+  contactRow: { flexDirection: 'row', gap: space.sm },
+  actionBtn: { minHeight: 48, paddingHorizontal: space.md, borderRadius: radius.md, flexDirection: 'row', gap: space.sm, justifyContent: 'center', alignItems: 'center' },
+  callBtn: { flex: 1, backgroundColor: color.cloth },
+  callText: { color: color.onCloth, fontSize: font.body, fontWeight: '500', flexShrink: 1 },
   waBtn: { backgroundColor: color.okBg, borderWidth: 1, borderColor: color.ok },
-  waText: { color: color.ok, fontSize: font.body, fontWeight: '600' },
-  field: { gap: 2 },
-  label: { color: color.soft, fontSize: 12 },
-  value: { color: color.ink, fontSize: font.body },
+  waText: { color: color.ok, fontSize: font.body, fontWeight: '500', flexShrink: 1 },
+  info: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
+  infoIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: color.paper, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
+  label: { color: color.soft, fontSize: 12, lineHeight: 16 },
+  value: { color: color.ink, fontSize: font.body, lineHeight: 21 },
   missing: { color: color.soft, fontSize: font.body, fontStyle: 'italic' },
-  kycRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: touch },
+  kyc: { flex: 1, borderRadius: radius.md, padding: space.sm + 2, gap: 2 },
+  kycLabel: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  kycValue: { fontSize: font.body, lineHeight: 21, fontWeight: '500' },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  pillText: { fontSize: 12, fontWeight: '600' },
+  pillText: { fontSize: 12, fontWeight: '500' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  stats: { flexDirection: 'row', gap: space.md },
-  stat: { flex: 1 },
-  amount: { color: color.ink, fontSize: font.body, fontWeight: '600' },
-  sectionTitle: { color: color.ink, fontSize: font.body, fontWeight: '600', marginTop: space.sm },
+  stats: { flexDirection: 'row', gap: space.sm },
+  stat: { flex: 1, backgroundColor: color.paper, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.sm + 2, gap: 2 },
+  amount: { color: color.ink, fontSize: font.title, lineHeight: 26, fontWeight: '600' },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.sm },
+  sectionTitle: { color: color.ink, fontSize: font.body, fontWeight: '500' },
   empty: { color: color.soft, fontSize: font.body, textAlign: 'center', paddingVertical: space.lg },
   banner: { borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: touch },
   bannerCalm: { backgroundColor: color.warnBg }, bannerError: { backgroundColor: color.dangerBg },
