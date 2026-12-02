@@ -58,15 +58,15 @@ export function DocumentsCard({ detail }: { detail: LoanDetail }) {
         return (
           <Pressable key={rowId(d)} onPress={() => void open(d)} disabled={!!busy} style={({ pressed }) => [s.row, pressed && s.pressed]}
             accessibilityRole="button" accessibilityLabel={t('Share {name} as PDF', { name: d.label })} accessibilityState={{ busy: working, disabled: !!busy }}>
-            <Text style={s.label}>{d.label}</Text>
+            <Text style={s.label}>{t(d.label)}</Text>
             {working ? <ActivityIndicator color={color.cloth} /> : <Text style={s.link}>PDF</Text>}
           </Pressable>
         );
       })}
       {later.map((d) => (
         <View key={rowId(d)} style={s.row} accessible accessibilityLabel={`${d.label}, ${t('not available')}${d.reason ? `: ${d.reason}` : ''}`}>
-          <Text style={[s.label, s.muted]}>{d.label}</Text>
-          <Text style={s.mutedSmall}>{d.reason ?? t('Not available')}</Text>
+          <Text style={[s.label, s.muted]}>{t(d.label)}</Text>
+          <Text style={s.mutedSmall}>{d.reason ? t(d.reason) : t('Not available')}</Text>
         </View>
       ))}
       {q.isSuccess && docs.length === 0 ? <Text style={s.mutedSmall}>{t('No documents for this loan.')}</Text> : null}

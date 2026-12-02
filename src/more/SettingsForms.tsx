@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { api, ApiError } from '../api';
+import { useT } from '../i18n';
 import { color, font, space, touch } from '../theme';
 import { Btn, Card, Chip, ErrorBox, KV, ui } from './common';
 import { LoanSettings, ReceiptSettings, SettingsData } from './types';
@@ -11,29 +12,33 @@ type Errs = Record<string, string>;
 
 /** PUT one settings block. A 422 names the field: it shows under that field, and as the top message too (some fields have no box of their own). */
 function useSave(path: string, onSaved: (d: SettingsData) => void) {
+  const t = useT();
   const [msg, setMsg] = useState<Msg>(null);
   const [errs, setErrs] = useState<Errs>({});
   const m = useMutation({
     retry: 0,
     mutationFn: (body: object) => api<SettingsData>(path, { method: 'PUT', body }),
-    onSuccess: (d) => { setErrs({}); setMsg({ ok: true, text: 'Saved.' }); onSaved(d); },
+    onSuccess: (d) => { setErrs({}); setMsg({ ok: true, text: t('Saved.') }); onSaved(d); },
     onError: (e) => {
       const err = e instanceof ApiError ? e : null;
       setErrs(err?.code === 'validation_failed' && err.field ? { [err.field]: err.message } : {});
-      setMsg({ ok: false, text: err ? err.message : 'Something went wrong. Try again.' });
+      setMsg({ ok: false, text: err ? err.message : t('Something went wrong. Try again.') });
     },
   });
-  const ask = (title: string, text: string, body: object) => Alert.alert(title, text, [{ text: 'Cancel', style: 'cancel' }, { text: 'Save', onPress: () => m.mutate(body) }]);
+  const ask = (title: string, text: string, body: object) => Alert.alert(t(title), t(text), [{ text: t('Cancel'), style: 'cancel' }, { text: t('Save'), onPress: () => m.mutate(body) }]);
   return { m, msg, setMsg, errs, setErrs, ask };
 }
 
-const SaveBar = ({ save, busy, disabled, offline, msg }: { save: () => void; busy: boolean; disabled: boolean; offline: boolean; msg: Msg }) => (
-  <>
-    {offline ? <Text style={ui.hint}>You are offline. Connect to the internet to save.</Text> : null}
-    {msg ? (msg.ok ? <Text style={s.ok} accessibilityLiveRegion="polite">{msg.text}</Text> : <ErrorBox text={msg.text} />) : null}
-    <Btn label="Save" onPress={save} busy={busy} disabled={disabled || offline} />
-  </>
-);
+function SaveBar({ save, busy, disabled, offline, msg }: { save: () => void; busy: boolean; disabled: boolean; offline: boolean; msg: Msg }) {
+  const t = useT();
+  return (
+    <>
+      {offline ? <Text style={ui.hint}>{t('You are offline. Connect to the internet to save.')}</Text> : null}
+      {msg ? (msg.ok ? <Text style={s.ok} accessibilityLiveRegion="polite">{t(msg.text)}</Text> : <ErrorBox text={msg.text} />) : null}
+      <Btn label="Save" onPress={save} busy={busy} disabled={disabled || offline} />
+    </>
+  );
+}
 
 /* ── Loan defaults ─────────────────────────────────────────────── */
 
@@ -81,6 +86,7 @@ const loanValues = (l: LoanSettings): Record<string, string> => ({
 });
 
 export function LoanDefaultsCard({ loan, canEdit, offline, onSaved }: { loan: LoanSettings; canEdit: boolean; offline: boolean; onSaved: (d: SettingsData) => void }) {
+  const t = useT();
   const [vals, setVals] = useState(() => loanValues(loan));
   const [adv, setAdv] = useState(loan.advance_interest_enabled);
   const [base, setBase] = useState(() => JSON.stringify([loanValues(loan), loan.advance_interest_enabled]));
@@ -93,20 +99,20 @@ export function LoanDefaultsCard({ loan, canEdit, offline, onSaved }: { loan: Lo
     for (const n of NUMS) {
       const raw = vals[n.k].trim(); const x = Number(raw);
       const max = n.k === 'processing_fee_value' && vals.processing_fee_type === 'percent' ? 100 : n.max;
-      if (raw === '' || !Number.isFinite(x)) e[n.k] = 'Enter a number.';
-      else if (n.int && !Number.isInteger(x)) e[n.k] = 'Whole numbers only.';
-      else if (x < n.min) e[n.k] = `At least ${n.min}.`;
-      else if (x > max) e[n.k] = max === MONEY_MAX ? 'Too large.' : `At most ${max}.`;
+      if (raw === '' || !Number.isFinite(x)) e[n.k] = t('Enter a number.');
+      else if (n.int && !Number.isInteger(x)) e[n.k] = t('Whole numbers only.');
+      else if (x < n.min) e[n.k] = t('At least {n}.', { n: n.min });
+      else if (x > max) e[n.k] = max === MONEY_MAX ? t('Too large.') : t('At most {n}.', { n: max });
     }
-    if (!e.max_loan_amount && !e.min_loan_amount && Number(vals.max_loan_amount) < Number(vals.min_loan_amount)) e.max_loan_amount = 'Must be at least the smallest loan.';
+    if (!e.max_loan_amount && !e.min_loan_amount && Number(vals.max_loan_amount) < Number(vals.min_loan_amount)) e.max_loan_amount = t('Must be at least the smallest loan.');
     const p = vals.loan_number_prefix.trim();
-    if (p && !PREFIX_OK.test(p)) e.loan_number_prefix = 'Letters, numbers, - and _ only, up to 10.';
+    if (p && !PREFIX_OK.test(p)) e.loan_number_prefix = t('Letters, numbers, - and _ only, up to 10.');
     return e;
   };
   const save = () => {
     const e = check();
     sv.setErrs(e);
-    if (Object.keys(e).length) return sv.setMsg({ ok: false, text: 'Check the highlighted fields.' });
+    if (Object.keys(e).length) return sv.setMsg({ ok: false, text: t('Check the highlighted fields.') });
     const body: Record<string, unknown> = { advance_interest_enabled: adv };
     for (const k of Object.keys(vals)) body[k] = TEXT_KEYS.includes(k) ? vals[k].trim() : Number(vals[k]);
     sv.ask('Save loan defaults?', 'Every new loan will start from these. Loans already made keep the terms they were made with.', body);
@@ -115,48 +121,48 @@ export function LoanDefaultsCard({ loan, canEdit, offline, onSaved }: { loan: Lo
   if (!canEdit) {
     return (
       <Card title="Loan defaults">
-        <Text style={ui.hint}>You do not have permission to change these.</Text>
-        {LAYOUT.map((x) => (typeof x === 'string' ? null : <KV key={x.k} label={x.label} value={'opts' in x ? x.opts.find(([v]) => v === vals[x.k])?.[1] : vals[x.k]} />))}
+        <Text style={ui.hint}>{t('You do not have permission to change these.')}</Text>
+        {LAYOUT.map((x) => (typeof x === 'string' ? null : <KV key={x.k} label={x.label} value={'opts' in x ? t(x.opts.find(([v]) => v === vals[x.k])?.[1] ?? '') : vals[x.k]} />))}
         <KV label="Loan number prefix" value={vals.loan_number_prefix} />
-        <KV label="Interest paid in advance" value={adv ? 'On' : 'Off'} />
+        <KV label="Interest paid in advance" value={t(adv ? 'On' : 'Off')} />
       </Card>
     );
   }
   return (
     <Card title="Loan defaults">
-      <Text style={ui.hint}>Defaults for every new pledge loan. Loans already made keep their terms.</Text>
+      <Text style={ui.hint}>{t('Defaults for every new pledge loan. Loans already made keep their terms.')}</Text>
       {LAYOUT.map((x) => {
         if (typeof x === 'string') {
           return (
             <View key={x}>
-              <Text style={s.group} accessibilityRole="header">{x}</Text>
+              <Text style={s.group} accessibilityRole="header">{t(x)}</Text>
               {x === 'Interest paid in advance' ? (
                 <View style={s.switchRow}>
-                  <Text style={s.switchLabel}>Allow interest paid in advance</Text>
-                  <Switch value={adv} onValueChange={(v) => { setAdv(v); sv.setMsg(null); }} trackColor={{ true: color.cloth }} accessibilityLabel="Allow interest paid in advance" />
+                  <Text style={s.switchLabel}>{t('Allow interest paid in advance')}</Text>
+                  <Switch value={adv} onValueChange={(v) => { setAdv(v); sv.setMsg(null); }} trackColor={{ true: color.cloth }} accessibilityLabel={t('Allow interest paid in advance')} />
                 </View>
               ) : null}
-              {x === 'Loan numbers' ? <PrefixField value={vals.loan_number_prefix} err={sv.errs.loan_number_prefix} onChange={(t) => set('loan_number_prefix', t)} /> : null}
+              {x === 'Loan numbers' ? <PrefixField value={vals.loan_number_prefix} err={sv.errs.loan_number_prefix} onChange={(v) => set('loan_number_prefix', v)} /> : null}
             </View>
           );
         }
         if ('opts' in x) {
           return (
             <View key={x.k} style={s.field}>
-              <Text style={ui.label}>{x.label}</Text>
+              <Text style={ui.label}>{t(x.label)}</Text>
               <View style={s.chips}>{x.opts.map(([v, l]) => <Chip key={v} label={l} selected={vals[x.k] === v} onPress={() => set(x.k, v)} />)}</View>
-              {sv.errs[x.k] ? <Text style={s.err} accessibilityRole="alert">{sv.errs[x.k]}</Text> : null}
+              {sv.errs[x.k] ? <Text style={s.err} accessibilityRole="alert">{t(sv.errs[x.k])}</Text> : null}
             </View>
           );
         }
         const err = sv.errs[x.k];
         return (
           <View key={x.k} style={s.field}>
-            <Text style={ui.label}>{x.label}</Text>
+            <Text style={ui.label}>{t(x.label)}</Text>
             <TextInput style={[ui.input, err ? ui.inputBad : null]} value={vals[x.k]} keyboardType={x.int ? 'number-pad' : 'decimal-pad'} maxLength={15}
-              onChangeText={(t) => set(x.k, x.int ? t.replace(/\D/g, '') : t.replace(/[^0-9.]/g, ''))} accessibilityLabel={x.label} />
-            {x.hint ? <Text style={ui.hint}>{x.hint}</Text> : null}
-            {err ? <Text style={s.err} accessibilityRole="alert">{err}</Text> : null}
+              onChangeText={(v) => set(x.k, x.int ? v.replace(/\D/g, '') : v.replace(/[^0-9.]/g, ''))} accessibilityLabel={t(x.label)} />
+            {x.hint ? <Text style={ui.hint}>{t(x.hint)}</Text> : null}
+            {err ? <Text style={s.err} accessibilityRole="alert">{t(err)}</Text> : null}
           </View>
         );
       })}
@@ -165,13 +171,14 @@ export function LoanDefaultsCard({ loan, canEdit, offline, onSaved }: { loan: Lo
   );
 }
 
-function PrefixField({ value, err, onChange }: { value: string; err?: string; onChange: (t: string) => void }) {
+function PrefixField({ value, err, onChange }: { value: string; err?: string; onChange: (v: string) => void }) {
+  const t = useT();
   return (
     <View style={s.field}>
-      <Text style={ui.label}>Loan number prefix</Text>
-      <TextInput style={[ui.input, err ? ui.inputBad : null]} value={value} maxLength={10} autoCapitalize="characters" autoCorrect={false} placeholder="DH-" onChangeText={onChange} accessibilityLabel="Loan number prefix" />
-      <Text style={ui.hint}>Numbers continue from the last loan.</Text>
-      {err ? <Text style={s.err} accessibilityRole="alert">{err}</Text> : null}
+      <Text style={ui.label}>{t('Loan number prefix')}</Text>
+      <TextInput style={[ui.input, err ? ui.inputBad : null]} value={value} maxLength={10} autoCapitalize="characters" autoCorrect={false} placeholder="DH-" onChangeText={onChange} accessibilityLabel={t('Loan number prefix')} />
+      <Text style={ui.hint}>{t('Numbers continue from the last loan.')}</Text>
+      {err ? <Text style={s.err} accessibilityRole="alert">{t(err)}</Text> : null}
     </View>
   );
 }
@@ -182,6 +189,7 @@ const onKeys = (r: ReceiptSettings) => r.documents.flatMap((d) => d.groups.flatM
 const snap = (r: ReceiptSettings, texts = [r.terms_text ?? '', r.closure_text ?? '']) => JSON.stringify([[...onKeys(r)].sort(), texts]);
 
 export function ReceiptCard({ receipt, canEdit, offline, onSaved }: { receipt: ReceiptSettings; canEdit: boolean; offline: boolean; onSaved: (d: SettingsData) => void }) {
+  const t = useT();
   const [on, setOn] = useState(() => new Set(onKeys(receipt)));
   const [terms, setTerms] = useState(receipt.terms_text ?? '');
   const [closure, setClosure] = useState(receipt.closure_text ?? '');
@@ -198,20 +206,20 @@ export function ReceiptCard({ receipt, canEdit, offline, onSaved }: { receipt: R
   if (!canEdit) {
     return (
       <Card title="Receipts">
-        <Text style={ui.hint}>You do not have permission to change these.</Text>
-        {receipt.documents.map((d) => { const all = d.groups.flatMap((g) => g.fields); return <KV key={d.key} label={d.label} value={`${all.filter((f) => f.on).length} of ${all.length} fields printed`} />; })}
+        <Text style={ui.hint}>{t('You do not have permission to change these.')}</Text>
+        {receipt.documents.map((d) => { const all = d.groups.flatMap((g) => g.fields); return <KV key={d.key} label={d.label} value={t('{n} of {total} fields printed', { n: all.filter((f) => f.on).length, total: all.length })} />; })}
       </Card>
     );
   }
   return (
     <Card title="Receipts">
-      <Text style={ui.hint}>Choose what each document prints. Photos are never printed unless switched on here.</Text>
+      <Text style={ui.hint}>{t('Choose what each document prints. Photos are never printed unless switched on here.')}</Text>
       {receipt.documents.map((d) => {
         const all = d.groups.flatMap((g) => g.fields);
         const isOpen = open === d.key;
         return (
           <View key={d.key}>
-            <Pressable style={s.docHead} onPress={() => setOpen(isOpen ? null : d.key)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} accessibilityLabel={`${d.label}, ${all.filter((f) => on.has(f.key)).length} of ${all.length} fields printed`}>
+            <Pressable style={s.docHead} onPress={() => setOpen(isOpen ? null : d.key)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} accessibilityLabel={`${d.label}, ${t('{n} of {total} fields printed', { n: all.filter((f) => on.has(f.key)).length, total: all.length })}`}>
               <Text style={s.docTitle}>{d.label}</Text>
               <Text style={s.docCount}>{all.filter((f) => on.has(f.key)).length}/{all.length} {isOpen ? '▲' : '▼'}</Text>
             </Pressable>
@@ -229,20 +237,21 @@ export function ReceiptCard({ receipt, canEdit, offline, onSaved }: { receipt: R
           </View>
         );
       })}
-      <TextBox label="Terms on the pledge receipt" value={terms} onChange={(t) => { setTerms(t); sv.setMsg(null); }} err={sv.errs.receipt_terms_text} rows={5} />
-      <TextBox label="Text on the closure certificate" value={closure} onChange={(t) => { setClosure(t); sv.setMsg(null); }} err={sv.errs.closure_certificate_text} rows={3} />
+      <TextBox label="Terms on the pledge receipt" value={terms} onChange={(v) => { setTerms(v); sv.setMsg(null); }} err={sv.errs.receipt_terms_text} rows={5} />
+      <TextBox label="Text on the closure certificate" value={closure} onChange={(v) => { setClosure(v); sv.setMsg(null); }} err={sv.errs.closure_certificate_text} rows={3} />
       <SaveBar save={save} busy={sv.m.isPending} disabled={!dirty} offline={offline} msg={sv.msg} />
     </Card>
   );
 }
 
-function TextBox({ label, value, onChange, err, rows }: { label: string; value: string; onChange: (t: string) => void; err?: string; rows: number }) {
+function TextBox({ label, value, onChange, err, rows }: { label: string; value: string; onChange: (v: string) => void; err?: string; rows: number }) {
+  const t = useT();
   return (
     <View style={s.field}>
-      <Text style={ui.label}>{label}</Text>
-      <TextInput style={[ui.input, s.area, { minHeight: touch + rows * 20 }, err ? ui.inputBad : null]} value={value} onChangeText={onChange} multiline maxLength={5000} textAlignVertical="top" accessibilityLabel={label} />
-      <Text style={ui.hint}>Printed exactly as typed. {value.length.toLocaleString('en-IN')} / 5,000</Text>
-      {err ? <Text style={s.err} accessibilityRole="alert">{err}</Text> : null}
+      <Text style={ui.label}>{t(label)}</Text>
+      <TextInput style={[ui.input, s.area, { minHeight: touch + rows * 20 }, err ? ui.inputBad : null]} value={value} onChangeText={onChange} multiline maxLength={5000} textAlignVertical="top" accessibilityLabel={t(label)} />
+      <Text style={ui.hint}>{t('Printed exactly as typed. {n} / 5,000', { n: value.length.toLocaleString('en-IN') })}</Text>
+      {err ? <Text style={s.err} accessibilityRole="alert">{t(err)}</Text> : null}
     </View>
   );
 }

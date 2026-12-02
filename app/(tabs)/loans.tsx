@@ -160,7 +160,7 @@ function LoansList() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipScroll} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
         <Chip label={t('All')} selected={status === ''} onPress={() => setStatus('')} />
         {Object.entries(statuses).map(([key, label]) => (
-          <Chip key={key} label={label} selected={status === key} onPress={() => setStatus(key)} />
+          <Chip key={key} label={t(label)} selected={status === key} onPress={() => setStatus(key)} />
         ))}
       </ScrollView>
       {NOTICE_KEYS.some((k) => filters[k]) ? (

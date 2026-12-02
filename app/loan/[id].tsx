@@ -81,7 +81,7 @@ export default function LoanDetailScreen() {
       <View style={[s.header, { paddingTop: insets.top + space.sm }]}>
         <Pressable style={s.back} onPress={back} accessibilityRole="button" accessibilityLabel={t('Back')}><Text style={s.backText}>‹</Text></Pressable>
         <Text style={s.title} numberOfLines={1} accessibilityRole="header">{d?.loan.number ?? t('Loan')}</Text>
-        {d && tone ? <View style={[s.pill, { backgroundColor: tone.bg }]}><Text style={[s.pillText, { color: tone.fg }]}>{d.loan.status_label}</Text></View> : null}
+        {d && tone ? <View style={[s.pill, { backgroundColor: tone.bg }]}><Text style={[s.pillText, { color: tone.fg }]}>{t(d.loan.status_label)}</Text></View> : null}
       </View>
       <ScrollView
         contentContainerStyle={s.content}

@@ -45,7 +45,7 @@ export async function shareReport(rkey: ReportKey, period: string, format: Repor
       await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: name });
     }
   } catch (e) {
-    throw e instanceof Error && e.message === NO_SHARING ? e : new Error(`Could not create the ${format.toUpperCase()}. Try again.`);
+    throw e instanceof Error && e.message === NO_SHARING ? e : new Error(format === 'csv' ? 'Could not create the CSV. Try again.' : 'Could not create the PDF. Try again.'); // English keys: the screen translates e.message
   } finally {
     if (file) {
       try { if (file.exists) file.delete(); } catch { /* a temp file the system cleans up anyway */ }

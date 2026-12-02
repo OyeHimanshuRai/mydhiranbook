@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { api } from './api';
+import { t } from './i18n';
 
 // Expo Go (Android) dropped push and logs an error just for loading expo-notifications, so there it is never loaded.
 const native = Platform.OS !== 'web' && Constants.appOwnership !== 'expo';
@@ -22,7 +23,7 @@ export async function registerPush(): Promise<void> {
   try {
     if (!native || !Device.isDevice) return;
     // The Android channel must exist before the permission prompt (Android 13+).
-    if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('default', { name: 'Daily notices', importance: Notifications.AndroidImportance.DEFAULT });
+    if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('default', { name: t('Daily notices'), importance: Notifications.AndroidImportance.DEFAULT });
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
     if (status !== 'granted') return;

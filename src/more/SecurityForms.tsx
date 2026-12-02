@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
+import { useT } from '../i18n';
 import { color, font, radius, space, touch } from '../theme';
 import { Btn, Card, ErrorBox, ui } from './common';
 
@@ -20,11 +21,12 @@ export function LoginCard() {
 }
 
 function Row({ label, hint, onPress }: { label: string; hint: string; onPress: () => void }) {
+  const t = useT();
   return (
-    <Pressable style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint}>
+    <Pressable style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]} onPress={onPress} accessibilityRole="button" accessibilityLabel={t(label)} accessibilityHint={t(hint)}>
       <View style={{ flex: 1 }}>
-        <Text style={s.rowLabel}>{label}</Text>
-        {hint ? <Text style={ui.hint} numberOfLines={1}>{hint}</Text> : null}
+        <Text style={s.rowLabel}>{t(label)}</Text>
+        {hint ? <Text style={ui.hint} numberOfLines={1}>{t(hint)}</Text> : null}
       </View>
       <Text style={s.chevron}>›</Text>
     </Pressable>
@@ -32,16 +34,20 @@ function Row({ label, hint, onPress }: { label: string; hint: string; onPress: (
 }
 
 function Input({ label, error, ...rest }: { label: string; error?: string } & React.ComponentProps<typeof TextInput>) {
+  const t = useT();
   return (
     <View>
-      <Text style={ui.label}>{label}</Text>
-      <TextInput style={[ui.input, error ? ui.inputBad : null]} placeholderTextColor={color.soft} accessibilityLabel={label} {...rest} />
-      {error ? <Text style={s.fieldError} accessibilityRole="alert">{error}</Text> : null}
+      <Text style={ui.label}>{t(label)}</Text>
+      <TextInput style={[ui.input, error ? ui.inputBad : null]} placeholderTextColor={color.soft} accessibilityLabel={t(label)} {...rest} />
+      {error ? <Text style={s.fieldError} accessibilityRole="alert">{t(error)}</Text> : null}
     </View>
   );
 }
 
-const Ok = ({ text }: { text: string }) => <View style={s.ok} accessibilityLiveRegion="polite"><Text style={s.okText}>{text}</Text></View>;
+function Ok({ text }: { text: string }) {
+  const t = useT();
+  return <View style={s.ok} accessibilityLiveRegion="polite"><Text style={s.okText}>{t(text)}</Text></View>;
+}
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -54,6 +60,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 const MIN = 12; // same rule as the website (registration and reset)
 
 export function ChangePasswordForm() {
+  const t = useT();
   const { signOut } = useAuth();
   const cache = useQueryClient();
   const [cur, setCur] = useState('');
@@ -68,10 +75,10 @@ export function ChangePasswordForm() {
   const submit = async () => {
     if (lock.current) return;
     const e: Partial<Record<string, string>> = {};
-    if (!cur) e.current_password = 'Enter your current password.';
-    if (pw.length < MIN) e.password = `Use at least ${MIN} characters.`;
-    else if (pw === cur) e.password = 'Choose a password that is different from the current one.';
-    if (again !== pw) e.password_confirmation = 'The two new passwords do not match.';
+    if (!cur) e.current_password = t('Enter your current password.');
+    if (pw.length < MIN) e.password = t('Use at least {n} characters.', { n: MIN });
+    else if (pw === cur) e.password = t('Choose a password that is different from the current one.');
+    if (again !== pw) e.password_confirmation = t('The two new passwords do not match.');
     setErrors(e); setTop(''); setDone('');
     if (Object.keys(e).length) return;
     lock.current = true; setBusy(true);
@@ -81,15 +88,15 @@ export function ChangePasswordForm() {
       });
       setCur(''); setPw(''); setAgain('');
       void cache.invalidateQueries({ queryKey: ['account', 'sessions'] });
-      setDone(r.other_devices_signed_out > 0
-        ? `Password changed. ${r.other_devices_signed_out} other ${r.other_devices_signed_out === 1 ? 'device was' : 'devices were'} signed out. This phone stays signed in.`
-        : 'Password changed. This phone stays signed in.');
+      setDone(r.other_devices_signed_out === 0 ? t('Password changed. This phone stays signed in.')
+        : r.other_devices_signed_out === 1 ? t('Password changed. 1 other device was signed out. This phone stays signed in.')
+        : t('Password changed. {n} other devices were signed out. This phone stays signed in.', { n: r.other_devices_signed_out }));
     } catch (err) {
       const ae = err instanceof ApiError ? err : null;
       if (ae && (ae.status === 401 || ae.code === 'session_revoked')) { void signOut(); return; }
       if (ae?.field && ['current_password', 'password', 'password_confirmation'].includes(ae.field)) setErrors({ [ae.field]: ae.message });
-      else setTop(ae?.message ?? 'Something went wrong. Try again.');
-      if (ae?.code === 'rate_limited') setTop('Too many wrong passwords. Wait a few minutes and try again.');
+      else setTop(ae?.message ?? t('Something went wrong. Try again.'));
+      if (ae?.code === 'rate_limited') setTop(t('Too many wrong passwords. Wait a few minutes and try again.'));
     } finally { lock.current = false; setBusy(false); }
   };
 
@@ -100,13 +107,14 @@ export function ChangePasswordForm() {
       <Input label="Current password" value={cur} onChangeText={setCur} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password" textContentType="password" maxLength={200} error={errors.current_password} editable={!busy} />
       <Input label="New password" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" textContentType="newPassword" maxLength={200} error={errors.password} editable={!busy} />
       <Input label="New password again" value={again} onChangeText={setAgain} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" textContentType="newPassword" maxLength={200} error={errors.password_confirmation} editable={!busy} />
-      <Text style={ui.hint}>At least {MIN} characters. Changing it signs out every other phone that uses this account. This phone stays signed in.</Text>
+      <Text style={ui.hint}>{t('At least {n} characters. Changing it signs out every other phone that uses this account. This phone stays signed in.', { n: MIN })}</Text>
       <Btn label="Change password" busy={busy} onPress={() => void submit()} />
     </Shell>
   );
 }
 
 export function EditProfileForm() {
+  const t = useT();
   const { profile, refresh, signOut } = useAuth();
   const [name, setName] = useState(profile?.user.name ?? '');
   const [error, setError] = useState('');
@@ -118,29 +126,29 @@ export function EditProfileForm() {
     if (lock.current) return;
     const n = name.trim().replace(/\s+/g, ' ');
     setDone('');
-    if (n.length < 2) { setError('Enter your name.'); return; }
+    if (n.length < 2) { setError(t('Enter your name.')); return; }
     setError('');
     lock.current = true; setBusy(true);
     try {
       await api('/account/profile', { method: 'PATCH', body: { name: n } });
       setName(n);
       await refresh().catch(() => {});
-      setDone('Profile saved.');
+      setDone(t('Profile saved.'));
     } catch (err) {
       const ae = err instanceof ApiError ? err : null;
       if (ae && (ae.status === 401 || ae.code === 'session_revoked')) { void signOut(); return; }
-      setError(ae?.message ?? 'Something went wrong. Try again.');
+      setError(ae?.message ?? t('Something went wrong. Try again.'));
     } finally { lock.current = false; setBusy(false); }
   };
 
   return (
     <Shell>
       {done ? <Ok text={done} /> : null}
-      <Input label="Your name" value={name} onChangeText={(t) => { setName(t); setError(''); }} autoCapitalize="words" maxLength={120} error={error} editable={!busy} />
+      <Input label="Your name" value={name} onChangeText={(v) => { setName(v); setError(''); }} autoCapitalize="words" maxLength={120} error={error} editable={!busy} />
       <View style={{ gap: space.xs }}>
-        <Text style={ui.label}>Email</Text><Text style={s.fixed}>{profile?.user.email ?? '-'}</Text>
-        <Text style={ui.label}>Mobile</Text><Text style={s.fixed}>{profile?.user.mobile ?? '-'}</Text>
-        <Text style={ui.hint}>Email and mobile are what you sign in with, so they cannot be changed here. Contact support to change them.</Text>
+        <Text style={ui.label}>{t('Email')}</Text><Text style={s.fixed}>{profile?.user.email ?? '-'}</Text>
+        <Text style={ui.label}>{t('Mobile')}</Text><Text style={s.fixed}>{profile?.user.mobile ?? '-'}</Text>
+        <Text style={ui.hint}>{t('Email and mobile are what you sign in with, so they cannot be changed here. Contact support to change them.')}</Text>
       </View>
       <Btn label="Save" busy={busy} onPress={() => void submit()} />
     </Shell>

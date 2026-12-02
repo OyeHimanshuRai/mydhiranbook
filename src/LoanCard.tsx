@@ -42,7 +42,7 @@ function LoanCardBase({ loan }: { loan: Loan }) {
       <View style={s.top}>
         <Text style={s.number} numberOfLines={1}>{loan.number}</Text>
         <View style={[s.pill, { backgroundColor: tone.bg }]}>
-          <Text style={[s.pillText, { color: tone.fg }]}>{loan.status_label}</Text>
+          <Text style={[s.pillText, { color: tone.fg }]}>{t(loan.status_label)}</Text>
         </View>
       </View>
       <Text style={s.name} numberOfLines={1}>{who}</Text>

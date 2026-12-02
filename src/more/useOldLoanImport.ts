@@ -6,6 +6,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { api, ApiError, apiForm } from '../api';
 import { useAuth } from '../auth';
+import { t } from '../i18n';
 import { newKey } from '../payments/idempotency';
 
 export type ImportLoan = { ticket: string; row: number | null; customer: string | null; lent_formatted: string | null; owed_formatted: string | null; items: number; problems: string[]; problem_count: number };
@@ -76,12 +77,12 @@ export function useOldLoanImport() {
 
   /** Write the server's template to a temp file and open the share sheet (save to Files, Drive, WhatsApp, a computer). */
   const shareTemplate = useCallback(() => run(async () => {
-    const t = await api<{ filename: string; csv: string }>('/old-loans/import/template');
+    const tpl = await api<{ filename: string; csv: string }>('/old-loans/import/template');
     if (!(await Sharing.isAvailableAsync())) throw new ApiError('sharing_unavailable', 'Sharing is not available on this device.', 0);
-    const file = new File(Paths.cache, t.filename);
+    const file = new File(Paths.cache, tpl.filename);
     try {
-      file.create({ overwrite: true }); file.write(t.csv);
-      await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text', dialogTitle: 'Old loans template' });
+      file.create({ overwrite: true }); file.write(tpl.csv);
+      await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text', dialogTitle: t('Old loans template') });
     } finally {
       try { file.delete(); } catch { /* temp file; the system cleans the cache anyway */ }
     }

@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../../src/api';
+import { useT } from '../../../src/i18n';
 import { Btn, Failure, asApiError, retryOnce, Screen, useSessionGuard } from '../../../src/more/common';
 import { color, font, radius, space } from '../../../src/theme';
 
@@ -15,13 +16,15 @@ const stamp = (iso: string | null) => {
 
 /** The loan's whole activity log, newest first, 25 lines at a time. The server only answers people who hold the audit right (403 otherwise). */
 export default function LoanActivity() {
+  const t = useT();
   const { id: raw } = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(raw) ? raw[0] : raw;
   const ok = !!id && /^\d+$/.test(id);
-  return <Screen title="Activity log">{ok ? <Log id={id} /> : <Text style={s.message}>This loan is no longer available.</Text>}</Screen>;
+  return <Screen title="Activity log">{ok ? <Log id={id} /> : <Text style={s.message}>{t('This loan is no longer available.')}</Text>}</Screen>;
 }
 
 function Log({ id }: { id: string }) {
+  const t = useT();
   const q = useInfiniteQuery({
     queryKey: ['loan-activity', id],
     queryFn: ({ pageParam }) => api<Page>(`/loans/${id}/activity?page=${pageParam}`),
@@ -33,10 +36,10 @@ function Log({ id }: { id: string }) {
   const err = asApiError(q.error);
   useSessionGuard(err);
 
-  if (q.isPending) return <ActivityIndicator style={s.spinner} color={color.cloth} accessibilityLabel="Loading" />;
+  if (q.isPending) return <ActivityIndicator style={s.spinner} color={color.cloth} accessibilityLabel={t('Loading')} />;
   if (!q.data) {
-    if (err?.status === 403 || err?.code === 'forbidden') return <Text style={s.message}>You do not have access to the activity log.</Text>;
-    if (err?.code === 'not_found') return <Text style={s.message}>This loan is no longer available.</Text>;
+    if (err?.status === 403 || err?.code === 'forbidden') return <Text style={s.message}>{t('You do not have access to the activity log.')}</Text>;
+    if (err?.code === 'not_found') return <Text style={s.message}>{t('This loan is no longer available.')}</Text>;
     return <Failure error={err} onRetry={() => void q.refetch()} />;
   }
   const lines = q.data.pages.flatMap((p) => p.events);
@@ -47,7 +50,7 @@ function Log({ id }: { id: string }) {
       contentContainerStyle={s.list}
       onEndReachedThreshold={0.4}
       onEndReached={() => { if (q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError) void q.fetchNextPage(); }}
-      ListEmptyComponent={<Text style={s.message}>No activity yet.</Text>}
+      ListEmptyComponent={<Text style={s.message}>{t('No activity yet.')}</Text>}
       renderItem={({ item }) => (
         <View style={s.line} accessible accessibilityLabel={`${item.summary}. ${stamp(item.when)}${item.who ? `, ${item.who}` : ''}`}>
           <Text style={s.summary}>{item.summary}</Text>
@@ -55,10 +58,10 @@ function Log({ id }: { id: string }) {
         </View>
       )}
       ListFooterComponent={
-        q.isFetchingNextPage ? <ActivityIndicator style={s.spinner} color={color.cloth} accessibilityLabel="Loading more" />
-        : q.isFetchNextPageError ? <View style={s.foot}><Text style={s.error}>{asApiError(q.error)?.message ?? 'Could not load more.'}</Text><Btn label="Try again" onPress={() => void q.fetchNextPage()} /></View>
+        q.isFetchingNextPage ? <ActivityIndicator style={s.spinner} color={color.cloth} accessibilityLabel={t('Loading more')} />
+        : q.isFetchNextPageError ? <View style={s.foot}><Text style={s.error}>{asApiError(q.error)?.message ?? t('Could not load more.')}</Text><Btn label="Try again" onPress={() => void q.fetchNextPage()} /></View>
         : q.hasNextPage ? <View style={s.foot}><Btn label="Load more" ghost onPress={() => void q.fetchNextPage()} /></View>
-        : lines.length ? <Text style={s.end}>{`${q.data.pages[0].page.total} lines in all.`}</Text> : null
+        : lines.length ? <Text style={s.end}>{t('{n} lines in all.', { n: q.data.pages[0].page.total })}</Text> : null
       }
     />
   );
