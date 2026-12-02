@@ -112,25 +112,40 @@ export function TermsCard({ loan }: { loan: LoanDetail['loan'] }) {
   );
 }
 
-function ItemBlock({ item, first }: { item: LoanItem; first: boolean }) {
-  const kind = [item.metal, item.purity_label ?? show(item.purity)].filter(Boolean).join(' ');
+/** One pledged item as a tile: who it is on top, the two values as the headline, weights in a tinted strip, HUID last. */
+function ItemBlock({ item, n }: { item: LoanItem; n: number }) {
+  const t = useT();
+  const kind = [item.metal, item.purity_label ?? show(item.purity)].filter(Boolean).join(' · ');
+  const weights: [string, string | null][] = [['Gross weight', show(item.gross_weight, ' g')], ['Net weight', show(item.net_weight, ' g')], ['Fine weight', show(item.fine_weight, ' g')]];
   return (
-    <View style={[s.item, !first && s.itemSep]}>
+    <View style={s.tile}>
       <View style={s.itemTop}>
+        <View style={s.num}><Text style={s.numText}>{n}</Text></View>
         <View style={{ flex: 1 }}>
           <Text style={s.blockTitle} numberOfLines={2} maxFontSizeMultiplier={1.3}>{item.description}</Text>
-          {kind ? <Text style={s.muted}>{kind}</Text> : null}
+          {kind ? <Text style={s.muted} numberOfLines={1}>{kind}</Text> : null}
         </View>
         <Text style={s.tag}>{item.status_label}</Text>
       </View>
-      <Grid>
-        <Cell cols={3} label="Gross weight" value={show(item.gross_weight, ' g')} />
-        <Cell cols={3} label="Net weight" value={show(item.net_weight, ' g')} />
-        <Cell cols={3} label="Fine weight" value={show(item.fine_weight, ' g')} />
-        <Cell cols={2} label="Market value" value={item.market_value_formatted} />
-        <Cell cols={2} label="Loan value" value={item.loan_value_formatted} bold />
-        <Cell cols={2} label="HUID" value={item.huid} />
-      </Grid>
+      <View style={s.values}>
+        <View style={s.valueMain} accessible accessibilityLabel={`${t('Loan value')}: ${item.loan_value_formatted ?? '-'}`}>
+          <Text style={s.cellLabel}>{t('Loan value')}</Text>
+          <Text style={s.valueBig} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>{item.loan_value_formatted ?? '-'}</Text>
+        </View>
+        <View style={s.valueSide} accessible accessibilityLabel={`${t('Market value')}: ${item.market_value_formatted ?? '-'}`}>
+          <Text style={s.cellLabel}>{t('Market value')}</Text>
+          <Text style={s.valueSmall} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>{item.market_value_formatted ?? '-'}</Text>
+        </View>
+      </View>
+      <View style={s.weights}>
+        {weights.map(([label, v], i) => (
+          <View key={label} style={[s.weight, i > 0 && s.weightSep]} accessible accessibilityLabel={`${t(label)}: ${v ?? '-'}`}>
+            <Text style={s.cellLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>{t(label)}</Text>
+            <Text style={s.weightValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.3}>{v ?? '-'}</Text>
+          </View>
+        ))}
+      </View>
+      {item.huid ? <Text style={s.huid} accessibilityLabel={`HUID ${item.huid}`}>HUID  {item.huid}</Text> : null}
     </View>
   );
 }
@@ -138,8 +153,8 @@ function ItemBlock({ item, first }: { item: LoanItem; first: boolean }) {
 export function ItemsCard({ items }: { items: LoanItem[] }) {
   const t = useT();
   return (
-    <Card title="Pledged items">
-      {items.length === 0 ? <Text style={s.muted}>{t('No items recorded.')}</Text> : items.map((i, n) => <ItemBlock key={i.id} item={i} first={n === 0} />)}
+    <Card title="Pledged items" aside={items.length > 1 ? <Text style={s.muted}>{t('{n} items', { n: items.length })}</Text> : null}>
+      {items.length === 0 ? <Text style={s.muted}>{t('No items recorded.')}</Text> : items.map((i, n) => <ItemBlock key={i.id} item={i} n={n + 1} />)}
     </Card>
   );
 }
@@ -298,6 +313,19 @@ const s = StyleSheet.create({
   muted: { color: color.soft, fontSize: font.small, lineHeight: 19 },
   pressed: { opacity: 0.6 },
 
+  tile: { backgroundColor: color.paper, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.sm + 2, gap: space.sm },
+  num: { width: 26, height: 26, borderRadius: 13, backgroundColor: color.cloth, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  numText: { color: color.onCloth, fontSize: 13, lineHeight: 17, fontWeight: '800' },
+  values: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md },
+  valueMain: { flex: 1.2, gap: 2 },
+  valueSide: { flex: 1, gap: 2, alignItems: 'flex-end' },
+  valueBig: { color: color.cloth, fontSize: font.title, lineHeight: 28, fontWeight: '800' },
+  valueSmall: { color: color.ink, fontSize: font.body, lineHeight: 22, fontWeight: '600' },
+  weights: { flexDirection: 'row', backgroundColor: color.card, borderRadius: radius.sm, borderWidth: 1, borderColor: color.line },
+  weight: { flex: 1, paddingVertical: space.sm, paddingHorizontal: space.sm, gap: 2 },
+  weightSep: { borderLeftWidth: 1, borderLeftColor: color.line },
+  weightValue: { color: color.ink, fontSize: font.body, lineHeight: 22, fontWeight: '600' },
+  huid: { alignSelf: 'flex-start', color: color.soft, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, fontSize: 12, lineHeight: 16, fontWeight: '700', overflow: 'hidden' },
   item: { gap: space.xs },
   itemSep: { borderTopWidth: 1, borderTopColor: color.line, paddingTop: space.sm, marginTop: space.xs },
   itemTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.sm },
