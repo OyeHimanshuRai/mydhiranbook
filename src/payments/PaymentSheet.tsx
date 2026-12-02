@@ -3,6 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../api';
 import { BtnContent } from '../BtnContent';
+import { Dropdown } from '../Dropdown';
 import { useT } from '../i18n';
 import { formatDate } from '../LoanCard';
 import { color, font, radius, space, touch } from '../theme';
@@ -160,20 +161,7 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
             {amountErr ? <Text style={s.fieldErr} accessibilityRole="alert">{amountErr}</Text> : null}
           </View>
         )}
-        <View>
-          <Text style={s.label}>{t('Payment method')}</Text>
-          <View style={s.chips} accessibilityRole="radiogroup">
-            {METHODS.map((o) => {
-              const on = o.key === method;
-              return (
-                <Pressable key={o.key} style={[s.chip, on && s.chipOn]} onPress={() => edit(() => setMethod(o.key))} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={t(o.label)}>
-                  <Text style={[s.chipText, on && s.chipTextOn]}>{t(o.label)}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          {methodErr ? <Text style={s.fieldErr} accessibilityRole="alert">{methodErr}</Text> : null}
-        </View>
+        <Dropdown label="Payment method" options={METHODS.map((o) => ({ value: o.key, label: o.label }))} value={method} onChange={(v) => edit(() => setMethod(v as PaymentMethod))} error={methodErr} />
         {boxErr ? <ErrorBox text={boxErr} /> : null}
         <Btn label="Review" disabled={blocked} danger={isClose} onPress={review} />
       </View>

@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BtnContent } from '../BtnContent';
+import { Dropdown } from '../Dropdown';
 import { useT } from '../i18n';
 import { color, font, radius, space, touch } from '../theme';
 import { METHODS, PaymentMethod } from '../payments/types';
@@ -96,24 +97,9 @@ export function Btn({ label: en, onPress, disabled, busy, kind = 'solid', danger
   );
 }
 
+/** Payment method as a dropdown (Cash / UPI / Card / Bank transfer). Name kept so Renew and Release need no change. */
 export function MethodChips({ method, onChange, error }: { method: PaymentMethod; onChange: (m: PaymentMethod) => void; error?: string | null }) {
-  const t = useT();
-  return (
-    <View>
-      <Text style={ss.label}>{t('Payment method')}</Text>
-      <View style={ss.chips} accessibilityRole="radiogroup">
-        {METHODS.map((o) => {
-          const on = o.key === method;
-          return (
-            <Pressable key={o.key} style={[ss.chip, on && ss.chipOn]} onPress={() => onChange(o.key)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={t(o.label)}>
-              <Text style={[ss.chipText, on && ss.chipTextOn]}>{t(o.label)}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {error ? <Text style={ss.fieldErr} accessibilityRole="alert">{error}</Text> : null}
-    </View>
-  );
+  return <Dropdown label="Payment method" options={METHODS.map((o) => ({ value: o.key, label: o.label }))} value={method} onChange={(v) => onChange(v as PaymentMethod)} error={error} />;
 }
 
 export const ss = StyleSheet.create({
