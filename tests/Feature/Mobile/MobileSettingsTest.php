@@ -226,4 +226,39 @@ class MobileSettingsTest extends TestCase
         $this->assertNotSame('Mine', DhiranSettings::getForShop($far->id)->fresh()->receipt_terms_text);
         $this->assertSame([], (array) DhiranSettings::getForShop($far->id)->fresh()->hidden_receipt_fields);
     }
+
+    private function audits(string $action)
+    {
+        return \App\Models\AuditLog::withoutGlobalScopes()->where('shop_id', $this->shop->id)->where('action', $action)->get();
+    }
+
+    public function test_a_loan_defaults_save_writes_one_audit_line_with_only_the_changed_keys(): void
+    {
+        $this->act('PUT', '/settings/loan', $this->loanBody())->assertOk();
+        $rows = $this->audits('settings_loan_updated');
+        $this->assertCount(1, $rows);
+        $row = $rows->first();
+        $this->assertSame('daily', $row->after['default_interest_type']);
+        $this->assertSame('AB-', $row->after['loan_number_prefix']);
+        $this->assertEqualsCanonicalizing(array_keys($row->after), array_keys($row->before));
+        $this->assertArrayNotHasKey('sms_reminders_enabled', $row->after); // not changed: not listed
+        $this->assertArrayNotHasKey('updated_at', $row->after);
+        $this->assertSame($this->shop->id, (int) $row->shop_id);
+
+        $this->act('PUT', '/settings/loan', $this->loanBody())->assertOk(); // the same values again change nothing, so no new line
+        $this->assertCount(1, $this->audits('settings_loan_updated'));
+    }
+
+    public function test_a_receipt_save_writes_an_audit_line_and_a_refused_save_writes_none(): void
+    {
+        $this->act('PUT', '/settings/receipt', ['show' => [], 'receipt_terms_text' => 'Mine'])->assertOk();
+        $rows = $this->audits('settings_receipt_updated');
+        $this->assertCount(1, $rows);
+        $this->assertSame('Mine', $rows->first()->after['receipt_terms_text']);
+        $this->assertArrayHasKey('receipt_terms_text', $rows->first()->before);
+        $this->act('PUT', '/settings/receipt', ['show' => ['bogus']])->assertStatus(422);
+        $this->act('PUT', '/settings/loan', $this->loanBody(['default_interest_type' => 'weekly']))->assertStatus(422);
+        $this->assertCount(1, $this->audits('settings_receipt_updated'));
+        $this->assertCount(0, $this->audits('settings_loan_updated'));
+    }
 }

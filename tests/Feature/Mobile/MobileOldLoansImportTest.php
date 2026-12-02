@@ -222,4 +222,33 @@ class MobileOldLoansImportTest extends TestCase
         }
         $this->act('POST', '/old-loans/import')->assertStatus(429)->assertJsonPath('errors.0.code', 'rate_limited');
     }
+
+    private function stored(): array
+    {
+        return Storage::disk('local')->files('dhiran-old-loans/' . $this->shop->id . '/' . $this->owner->id);
+    }
+
+    public function test_only_the_five_newest_previews_are_kept(): void
+    {
+        $csv = $this->csv([$this->row('T-1')]);
+        $tokens = [];
+        for ($i = 0; $i < 5; $i++) {
+            $tokens[] = $this->preview($csv)->assertOk()->json('data.token');
+            touch(Storage::disk('local')->path('dhiran-old-loans/' . $this->shop->id . '/' . $this->owner->id . "/{$tokens[$i]}.csv"), time() - 1000 + $i * 10); // distinct, increasing ages
+        }
+        $this->assertCount(5, $this->stored());
+
+        $sixth = $this->preview($csv)->assertOk()->json('data.token');
+        $files = array_map('basename', $this->stored());
+        $this->assertCount(5, $files);
+        $this->assertNotContains("{$tokens[0]}.csv", $files, 'the oldest preview is dropped');
+        $this->assertContains("{$sixth}.csv", $files);
+        foreach (array_slice($tokens, 1) as $t) { $this->assertContains("{$t}.csv", $files); }
+    }
+
+    public function test_a_file_that_fails_to_parse_leaves_nothing_behind(): void
+    {
+        $this->preview("garbage line one\n\"unclosed,quote\nfoo")->assertStatus(422);
+        $this->assertSame([], $this->stored());
+    }
 }

@@ -9,6 +9,7 @@ use App\Models\Shop;
 use App\Models\User;
 use App\Rules\IndianMobileRule;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -88,32 +89,41 @@ final class StaffAdmin
         return Role::where('shop_id', $shopId)->where('name', '!=', 'owner')->get();
     }
 
+    /** @throws StaffLimitReached when the plan limit is reached (re-checked under the shop row lock). */
     public static function create(User $actor, array $validated): User
     {
         $shopId = $actor->shop_id;
         $role = Role::where('shop_id', $shopId)->find($validated['role_id']);
         abort_unless($actor->canGrant($role->permissions()->pluck('permissions.id')), 403);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'mobile_number' => $validated['mobile_number'],
-            // email is nullable+optional, so it may be absent from $validated.
-            'email' => $validated['email'] ?? null,
-            'password' => Hash::make($validated['password']),
-            'shop_id' => $shopId,
-            'role_id' => $validated['role_id'],
-        ]);
+        // Two creates at once must not both pass the limit: take the shop row lock, then count again.
+        return DB::transaction(function () use ($actor, $shopId, $validated, $role) {
+            $shop = Shop::whereKey($shopId)->lockForUpdate()->first();
+            if (! $shop->canAddStaff()) {
+                throw new StaffLimitReached(self::blockedMessage($shop));
+            }
 
-        AuditLog::create([
-            'shop_id' => $shopId,
-            'user_id' => $actor->id,
-            'action' => 'staff_created',
-            'model_type' => 'User',
-            'model_id' => $user->id,
-            'description' => "Added staff: " . ($user->name ?? $user->mobile_number) . " ({$role->display_name})",
-        ]);
+            $user = User::create([
+                'name' => $validated['name'],
+                'mobile_number' => $validated['mobile_number'],
+                // email is nullable+optional, so it may be absent from $validated.
+                'email' => $validated['email'] ?? null,
+                'password' => Hash::make($validated['password']),
+                'shop_id' => $shopId,
+                'role_id' => $validated['role_id'],
+            ]);
 
-        return $user;
+            AuditLog::create([
+                'shop_id' => $shopId,
+                'user_id' => $actor->id,
+                'action' => 'staff_created',
+                'model_type' => 'User',
+                'model_id' => $user->id,
+                'description' => "Added staff: " . ($user->name ?? $user->mobile_number) . " ({$role->display_name})",
+            ]);
+
+            return $user;
+        });
     }
 
     public static function update(User $actor, User $staff, array $validated): User

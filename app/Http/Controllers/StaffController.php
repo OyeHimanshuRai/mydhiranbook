@@ -59,7 +59,11 @@ class StaffController extends Controller
 
         $validated = $request->validate(StaffAdmin::rules($shopId), StaffAdmin::MESSAGES);
 
-        StaffAdmin::create(auth()->user(), $validated);
+        try {
+            StaffAdmin::create(auth()->user(), $validated);
+        } catch (\App\Services\StaffLimitReached $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('settings.edit', ['tab' => 'staff'])
             ->with('success', 'Staff member added successfully.');

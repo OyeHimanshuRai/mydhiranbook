@@ -64,7 +64,11 @@ class StaffController
 
         $request->merge(StaffAdmin::canonical($request->input('email'), $request->input('mobile_number')));
         $in = $request->validate(StaffAdmin::rules((int) $me->shop_id), StaffAdmin::MESSAGES);
-        $user = StaffAdmin::create($me, $in);
+        try {
+            $user = StaffAdmin::create($me, $in);
+        } catch (\App\Services\StaffLimitReached $e) { // a parallel add took the last place
+            return MobileApi::error('staff_limit', $e->getMessage(), 422);
+        }
 
         return MobileApi::ok(['staff' => $this->row($user, $user->assignedRole)], 201);
     }

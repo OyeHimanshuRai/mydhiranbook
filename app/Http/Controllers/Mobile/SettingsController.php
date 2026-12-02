@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Mobile;
 
+use App\Models\AuditLog;
 use App\Models\Dhiran\DhiranSettings;
 use App\Services\Dhiran\Notices;
 use App\Services\Dhiran\SettingsSaver;
@@ -8,13 +9,14 @@ use App\Support\IndianNumber;
 use App\Support\MobileApi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Settings for the phone: loan defaults, receipt options and notifications, read and saved with the SAME rules and save as the website
  * (App\Services\Dhiran\SettingsSaver, DhiranNoticeSettingsController). Every route is behind can:dhiran.settings, the web's permission.
- * Saves replace the same values every time (not record-creating), so they need no idempotency key; the web writes no audit line for them either.
+ * Saves replace the same values every time (not record-creating), so they need no idempotency key; the phone writes one audit line (changed keys only, old and new) for loan and receipt saves.
  */
 class SettingsController
 {
@@ -33,7 +35,7 @@ class SettingsController
         $rules['loan_number_digits'] = 'required|integer|min:1|max:8';
         // the phone form has no SMS switch, and saveLoan treats a missing checkbox as "off": keep what the shop has instead of silently turning reminders off
         $request->merge(['sms_reminders_enabled' => \App\Models\Dhiran\DhiranSettings::getForShop($shopId)->sms_reminders_enabled]);
-        SettingsSaver::saveLoan($shopId, $request->validate($rules), $request);
+        $this->audit($request, 'settings_loan_updated', 'Loan defaults', SettingsSaver::saveLoan($shopId, $request->validate($rules), $request));
 
         return MobileApi::ok($this->payload($shopId));
     }
@@ -44,7 +46,7 @@ class SettingsController
         $shopId = (int) $request->user()->shop_id;
         $rules = SettingsSaver::receiptRules();
         $rules['show'] = 'present|array';
-        SettingsSaver::saveReceipt($shopId, $request->validate($rules));
+        $this->audit($request, 'settings_receipt_updated', 'Receipt settings', SettingsSaver::saveReceipt($shopId, $request->validate($rules)));
 
         return MobileApi::ok($this->payload($shopId));
     }
@@ -75,6 +77,18 @@ class SettingsController
         Notices::forget();
 
         return MobileApi::ok(['notifications' => $this->notifications($shopId)]);
+    }
+
+    /** One audit line per real change, holding only the keys that changed (old -> new). These settings hold no secrets; long texts are cut. */
+    private function audit(Request $request, string $action, string $label, DhiranSettings $saved): void
+    {
+        $after = Arr::except($saved->getChanges(), ['updated_at']);
+        if (! $after) { return; }
+        $cut = fn ($v) => is_string($v) ? Str::limit($v, 500) : $v;
+        $before = array_map($cut, Arr::only($saved->getPrevious(), array_keys($after)));
+        $after = array_map($cut, $after);
+        AuditLog::create(['shop_id' => $saved->shop_id, 'user_id' => $request->user()->id, 'action' => $action, 'model_type' => 'DhiranSettings', 'model_id' => $saved->id,
+            'description' => "$label changed from the phone app: " . implode(', ', array_keys($after)), 'before' => $before, 'after' => $after, 'ip' => $request->ip()]);
     }
 
     private function payload(int $shopId): array

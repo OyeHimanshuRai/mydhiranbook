@@ -41,10 +41,11 @@ class OldLoanImportController
 
         try {
             $loans = $this->oldLoans->read(Storage::disk('local')->path("{$this->folder()}/{$token}.csv"), 'csv', $this->shopId());
-        } catch (HistoricalParseException $e) {
+        } catch (\Throwable $e) { // whatever went wrong, no unreadable file stays on disk
             Storage::disk('local')->delete("{$this->folder()}/{$token}.csv");
-            throw ValidationException::withMessages(['file' => $e->getMessage()]);
+            throw $e instanceof HistoricalParseException ? ValidationException::withMessages(['file' => $e->getMessage()]) : $e;
         }
+        $this->keepNewest("{$this->folder()}/{$token}.csv");
 
         $ready = count(array_filter($loans, fn ($l) => ! $l['problems']));
 
@@ -87,6 +88,16 @@ class OldLoanImportController
     private function shopId(): int { return (int) auth()->user()->shop_id; }
 
     private function folder(): string { return 'dhiran-old-loans/' . $this->shopId() . '/' . (int) auth()->id(); } // a preview belongs to the person who uploaded it
+
+    public const MAX_PREVIEWS = 5;
+
+    /** At most MAX_PREVIEWS stored previews per person: once a new one is stored, the oldest others go. */
+    private function keepNewest(string $current): void
+    {
+        $disk = Storage::disk('local');
+        $others = collect($disk->files($this->folder()))->reject(fn ($f) => $f === $current)->sortBy(fn ($f) => $disk->lastModified($f))->values();
+        $others->take(max(0, $others->count() - (self::MAX_PREVIEWS - 1)))->each(fn ($f) => $disk->delete($f));
+    }
 
     /** Previews never confirmed are not kept: drop this shop's files older than a day. */
     private function sweep(): void

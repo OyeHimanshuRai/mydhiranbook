@@ -409,4 +409,23 @@ class MobileStaffTest extends TestCase
         $this->act('PATCH', '/roles/' . $super->id, ['permissions' => []], $mgr)->assertStatus(403);                            // a role stronger than yours
         $this->assertGreaterThan(0, $super->permissions()->count());
     }
+
+    public function test_create_rechecks_the_limit_inside_the_locked_section(): void
+    {
+        $this->act('DELETE', '/staff/' . $this->clerk->id)->assertOk();
+        $plan = Plan::where('code', 'dhiran_yearly')->firstOrFail();
+        $plan->forceFill(['features' => array_merge($plan->features ?? [], ['staff_limit' => 1])])->save();
+        $this->act('POST', '/staff', $this->body())->assertStatus(201); // at the limit now
+
+        // a request that passed the controller's early check before the first one finished lands here: the guard inside create() must refuse it
+        $before = User::count();
+        try {
+            \App\Support\TenantContext::runFor((int) $this->shop->id, fn () => \App\Services\StaffAdmin::create($this->owner, ['name' => 'Late', 'mobile_number' => '9000000033', 'email' => null, 'password' => self::NEW_PASS, 'role_id' => $this->rid($this->shop, 'staff')]));
+            $this->fail('the staff limit was not enforced');
+        } catch (\App\Services\StaffLimitReached $e) {
+            $this->assertSame(\App\Services\StaffAdmin::blockedMessage($this->shop), $e->getMessage());
+        }
+        $this->assertSame($before, User::count());
+        $this->assertNull(User::where('mobile_number', '9000000033')->first());
+    }
 }
