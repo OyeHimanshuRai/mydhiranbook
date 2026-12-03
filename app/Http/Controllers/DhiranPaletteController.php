@@ -33,7 +33,7 @@ class DhiranPaletteController extends Controller
         // The BelongsToShop scope on both models keeps every query to the signed-in shop.
         $loans = DhiranLoan::query()
             ->where(fn ($w) => $w->where('loan_number', 'ilike', $like)->orWhereHas('customer', $byCustomer))
-            ->with('customer:id,first_name,last_name')
+            ->with(['customer:id,first_name,last_name', 'customer.profilePhoto'])
             ->latest('id')->limit(self::LIMIT)
             ->get(['id', 'customer_id', 'loan_number', 'status', 'principal_amount'])
             ->map(fn (DhiranLoan $l) => [
@@ -41,9 +41,10 @@ class DhiranPaletteController extends Controller
                 'label' => (string) $l->loan_number,
                 'sub' => implode(' · ', array_filter([$l->customer?->name, ucfirst(str_replace('_', ' ', (string) $l->status)), '₹' . number_format((float) $l->principal_amount)])),
                 'url' => route('dhiran.show', $l, false),
-            ]);
+            ] + $this->face($l->customer));
 
         $customers = Customer::query()
+            ->with('profilePhoto')
             ->where($byCustomer)
             ->orderBy('first_name')->orderBy('last_name')->limit(self::LIMIT)
             ->get(['id', 'first_name', 'last_name', 'mobile'])
@@ -52,9 +53,20 @@ class DhiranPaletteController extends Controller
                 'label' => $c->name,
                 'sub' => (string) $c->mobile,
                 'url' => route('dhiran.borrowers.show', $c, false),
-            ]);
+            ] + $this->face($c));
 
         return response()->json($loans->concat($customers)->values())->header('Cache-Control', 'no-store, private');
+    }
+
+    /** Whose row this is: the name (for initials) and the private photo's same-origin path, if there is one. */
+    private function face(?Customer $c): array
+    {
+        $photo = $c?->profilePhoto;
+
+        return [
+            'who' => (string) $c?->name,
+            'photo' => $photo ? route('dhiran.borrowers.photo.show', ['customer' => $photo->customer_id, 'version' => $photo->version], false) : null,
+        ];
     }
 
     private function refuse(): JsonResponse

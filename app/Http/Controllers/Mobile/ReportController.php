@@ -123,7 +123,7 @@ class ReportController
 
     private function reportInterest(Request $request, DhiranListFilters $f): array
     {
-        $page = $this->interestRows($request, $f)->with(['loan', 'loan.customer'])->latest('payment_date')->orderByDesc('id')->paginate($this->size($request), ['*'], 'page', $this->all ? 1 : null);
+        $page = $this->interestRows($request, $f)->with(['loan', 'loan.customer.profilePhoto'])->latest('payment_date')->orderByDesc('id')->paginate($this->size($request), ['*'], 'page', $this->all ? 1 : null);
 
         // Money paid back out (a cancelled loan returning advance interest) counts negative, so it nets off the interest it reverses (as the web does).
         $sgn = "(case when direction = 'out' then -1 else 1 end)";
@@ -134,6 +134,7 @@ class ReportController
             'rows' => $page->getCollection()->map(fn (DhiranPayment $p) => [
                 'id' => $p->id, 'date' => $p->payment_date?->toDateString(), 'direction' => $p->direction,
                 'loan_number' => $p->loan?->loan_number, 'customer' => $p->loan?->customer?->name, 'mobile' => $p->loan?->customer?->mobile,
+                'customer_id' => $p->loan?->customer?->id, 'has_photo' => (bool) $p->loan?->customer?->profilePhoto,
             ] + self::money(['amount' => $p->amount, 'interest' => $p->interest_component, 'penalty' => $p->penalty_component, 'principal' => $p->principal_component]))->values(),
             'totals' => self::money($t),
             'page' => self::page($page),
@@ -251,7 +252,7 @@ class ReportController
     private function loans(Request $request, Builder $query, DhiranListFilters $f, string $orderBy, bool $asc = false): array
     {
         $totals = $this->loanTotals($query);
-        $page = (clone $query)->with('customer')->orderBy($orderBy, $asc ? 'asc' : 'desc')->orderBy('id', $asc ? 'asc' : 'desc')->paginate($this->size($request), ['*'], 'page', $this->all ? 1 : null);
+        $page = (clone $query)->with('customer.profilePhoto')->orderBy($orderBy, $asc ? 'asc' : 'desc')->orderBy('id', $asc ? 'asc' : 'desc')->paginate($this->size($request), ['*'], 'page', $this->all ? 1 : null);
 
         return [
             'rows' => $page->getCollection()->map(fn (DhiranLoan $l) => LoanController::row($l))->values(),

@@ -183,6 +183,24 @@ class PhotosAtCreationTest extends TestCase
         $this->assertSame(0, DhiranLoan::withoutGlobalScopes()->where('shop_id', $this->shop->id)->count());
     }
 
+    public function test_the_borrower_photo_shows_wherever_the_borrower_is_listed(): void
+    {
+        $this->as(fn ($t) => $t->post(self::HOST . '/dhiran/customers', [
+            'first_name' => 'Lila', 'mobile' => '9815600011', 'customer_photo' => UploadedFile::fake()->image('face.jpg', 300, 300),
+        ], ['Accept' => 'application/json']))->assertCreated();
+        $this->customer = Customer::withoutGlobalScopes()->where('mobile', '9815600011')->firstOrFail();
+        $this->as(fn ($t) => $t->post(self::HOST . '/dhiran', $this->loanForm([$this->item('Chain')])))->assertSessionHasNoErrors();
+        $photo = '/dhiran/borrowers/' . $this->customer->id . '/photo';
+
+        $this->assertStringContainsString('x-if="c.photo_url"', $this->as(fn ($t) => $t->get(self::HOST . '/dhiran/create'))->getContent(), 'the picker list draws it');
+        $this->assertStringContainsString($photo, $this->as(fn ($t) => $t->get(self::HOST . '/dhiran/loans'))->assertOk()->getContent(), 'loan list');
+        $rows = $this->as(fn ($t) => $t->getJson(self::HOST . '/dhiran/palette?q=Lila'))->assertOk()->json();
+        $this->assertNotEmpty($rows);
+        foreach ($rows as $row) {
+            $this->assertStringStartsWith($photo, (string) $row['photo'], "palette {$row['type']} row");
+        }
+    }
+
     public function test_one_item_photo_leaves_only_the_borrower_id_to_activate(): void
     {
         $this->as(fn ($t) => $t->post(self::HOST . '/dhiran', $this->loanForm([$this->item('Chain', UploadedFile::fake()->image('a.jpg', 120, 120))])))->assertSessionHasNoErrors();

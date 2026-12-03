@@ -32,7 +32,7 @@ class LoanDetailController
             $installment = ['due' => $due, 'amount' => $this->service->installmentAmount($loan), 'days' => (int) today()->diffInDays($due, false)];
         }
 
-        $loan->load(['customer', 'items']); // both scoped to this loan / this shop by their relations and the tenant scope
+        $loan->load(['customer.profilePhoto', 'items']); // both scoped to this loan / this shop by their relations and the tenant scope
         $payments = $loan->payments()->orderByDesc('payment_date')->orderByDesc('id')->get();
         $evidence = $this->service->evidenceStatus($loan);
         $actions = self::actions($loan, $payments->isEmpty(), $evidence['ok'], fn (string $p) => $user->can($p));
@@ -54,7 +54,7 @@ class LoanDetailController
                 'brought_forward' => (bool) $loan->brought_forward,
                 'notes' => $loan->notes,
             ] + self::money(array_filter(['gold_rate_at_pledge' => $loan->gold_rate_on_date, 'silver_rate_at_pledge' => $loan->silver_rate_on_date ?? 0], fn ($v) => (float) $v > 0)),
-            'customer' => $loan->customer ? ['id' => $loan->customer->id, 'name' => $loan->customer->name, 'mobile' => $loan->customer->mobile] : null, // never PAN / ID number / KYC
+            'customer' => $loan->customer ? ['id' => $loan->customer->id, 'name' => $loan->customer->name, 'mobile' => $loan->customer->mobile, 'has_photo' => $loan->customer->profilePhoto !== null] : null, // never PAN / ID number / KYC
             'money' => self::money([
                 'principal' => $loan->principal_amount,
                 'outstanding_principal' => $loan->outstanding_principal ?? $loan->principal_amount,

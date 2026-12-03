@@ -76,7 +76,7 @@ class CustomerController
         foreach (array_keys(DhiranListFilters::STATUSES) as $status) { $counts[$status] = (int) ($byStatus[$status]->loans ?? 0); }
         $open = $byStatus->only(DhiranLoan::OPEN);
 
-        $loans = DhiranLoan::where('shop_id', $shopId)->where('customer_id', $customer->id)->with('customer')
+        $loans = DhiranLoan::where('shop_id', $shopId)->where('customer_id', $customer->id)->with('customer.profilePhoto')
             ->latest()->orderByDesc('id')->limit(50)->get();
 
         return MobileApi::ok([

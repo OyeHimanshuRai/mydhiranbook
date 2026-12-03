@@ -49,7 +49,7 @@
                                 <td data-label="Loan #" data-cell="title" class="whitespace-nowrap">
                                     <a href="{{ route('dhiran.show', $loan) }}" class="font-mono font-medium text-slate-700 hover:text-[var(--kh-ink-2)]">{{ $loan->loan_number }}</a>
                                 </td>
-                                <td data-label="Customer" class="dh-clip font-medium text-slate-700" title="{{ $loan->customer->name ?? '---' }}">{{ $loan->customer->name ?? '---' }}</td>
+                                <td data-label="Customer" class="dh-clip font-medium text-slate-700" title="{{ $loan->customer->name ?? '---' }}"><x-dhiran.person :customer="$loan->customer" /></td>
                                 <x-dhiran.mobile-cell :number="$loan->customer?->mobile" />
                                 <td data-label="Principal" class="whitespace-nowrap text-right"><span class="dh-money">{{ $rupee($loan->principal_amount) }}</span></td>
                                 <td data-label="Outstanding" class="whitespace-nowrap text-right font-semibold text-slate-800"><span class="dh-money">{{ $rupee($loan->total_outstanding) }}</span></td>

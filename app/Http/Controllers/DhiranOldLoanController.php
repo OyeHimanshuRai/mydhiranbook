@@ -38,7 +38,7 @@ class DhiranOldLoanController extends Controller implements \Illuminate\Routing\
         if (in_array($evidence, ['missing', 'done'], true)) {
             $query->whereRaw(($evidence === 'missing' ? 'not ' : '') . self::evidenceSql());
         }
-        $loans = $query->with('customer')->latest()->orderByDesc('id')
+        $loans = $query->with('customer.profilePhoto')->latest()->orderByDesc('id')
             ->paginate(DhiranListFilters::perPage($request))->withQueryString();
 
         $filters = ['evidence' => ['legend' => 'Photo and ID proof', 'any' => 'All', 'options' => [

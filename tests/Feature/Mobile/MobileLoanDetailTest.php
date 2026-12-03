@@ -86,7 +86,7 @@ class MobileLoanDetailTest extends TestCase
         $this->assertSame('₹1,234.50', $d['money']['outstanding_interest_formatted']);
         $this->assertSame('126234.50', $d['money']['total_outstanding']);
         $this->assertSame('₹1,26,234.50', $d['money']['total_outstanding_formatted']);
-        $this->assertSame(['id', 'name', 'mobile'], array_keys($d['customer']));
+        $this->assertSame(['id', 'name', 'mobile', 'has_photo'], array_keys($d['customer']));
         $this->assertSame('Asha Detail', $d['customer']['name']);
         $this->assertSame('Chain', $d['items'][0]['description']);
         $this->assertSame('gold', $d['items'][0]['metal']);

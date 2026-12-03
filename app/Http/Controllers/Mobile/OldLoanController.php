@@ -29,7 +29,7 @@ class OldLoanController
         if ($evidence !== '') {
             $query->whereRaw(($evidence === 'missing' ? 'not ' : '') . DhiranOldLoanController::evidenceSql());
         }
-        $page = $query->with('customer')->latest()->orderByDesc('id')->paginate(DhiranListFilters::perPage($request));
+        $page = $query->with('customer.profilePhoto')->latest()->orderByDesc('id')->paginate(DhiranListFilters::perPage($request));
 
         return MobileApi::ok([
             'loans' => $page->getCollection()->map(fn (DhiranLoan $l) => LoanController::row($l) + ['evidence_ok' => (bool) $l->evidence_ok])->values(),

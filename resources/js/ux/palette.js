@@ -48,6 +48,21 @@ function localMatches() {
         .map(([, , it]) => it);
 }
 
+function face(it) {
+    const box = document.createElement('span');
+    box.className = 'customer-avatar customer-avatar--sm pal-o-face';
+    box.setAttribute('aria-hidden', 'true');
+    box.textContent = it.who.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+    if (it.photo) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = it.photo;
+        img.addEventListener('error', () => img.remove());
+        box.append(img);
+    }
+    return box;
+}
+
 function option(it, n) {
     const a = document.createElement('a');
     a.className = 'pal-o';
@@ -56,6 +71,7 @@ function option(it, n) {
     a.tabIndex = -1;
     a.setAttribute('role', 'option');
     a.setAttribute('aria-selected', 'false');
+    if (it.who) a.append(face(it));
     const l = document.createElement('span');
     l.className = 'pal-o-label';
     l.textContent = it.label;
@@ -143,7 +159,7 @@ function clean(rows) {
         const url = safeUrl(r.url);
         if (!url || count[r.type] >= 6) continue;
         count[r.type]++;
-        out.push({ type: r.type, label: r.label, sub: typeof r.sub === 'string' ? r.sub : '', url });
+        out.push({ type: r.type, label: r.label, sub: typeof r.sub === 'string' ? r.sub : '', url, who: typeof r.who === 'string' ? r.who : '', photo: safeUrl(r.photo) });
     }
     return out;
 }

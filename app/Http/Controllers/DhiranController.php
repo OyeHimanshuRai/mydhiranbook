@@ -445,7 +445,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             return app(\App\Services\Dhiran\DhiranExports::class)->loans($query->latest()->orderByDesc('id'), 'loans-' . now()->toDateString());
         }
         // id breaks ties (loans saved in the same second), so rows never shift between pages or exports.
-        $loans = $query->with('customer')->latest()->orderByDesc('id')->paginate(\App\Services\Dhiran\DhiranListFilters::perPage($request))->withQueryString();
+        $loans = $query->with('customer.profilePhoto')->latest()->orderByDesc('id')->paginate(\App\Services\Dhiran\DhiranListFilters::perPage($request))->withQueryString();
 
         return view('dhiran.loans', compact('loans', 'filters'));
     }
@@ -1240,7 +1240,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             return app(\App\Services\Dhiran\DhiranExports::class)->loans($query->latest('loan_date')->orderByDesc('id'), 'active-loans-' . now()->toDateString());
         }
         $totals = $this->loanTotals($query);
-        $loans = $query->with('customer')->latest('loan_date')->orderByDesc('id')->paginate($filters::perPage($request))->withQueryString();
+        $loans = $query->with('customer.profilePhoto')->latest('loan_date')->orderByDesc('id')->paginate($filters::perPage($request))->withQueryString();
 
         return view('dhiran.reports.active', compact('loans', 'totals', 'filters'));
     }
@@ -1255,7 +1255,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             return app(\App\Services\Dhiran\DhiranExports::class)->loans($query->orderBy('maturity_date')->orderBy('id'), 'overdue-loans-' . now()->toDateString());
         }
         $totals = $this->loanTotals($query);
-        $loans = $query->with('customer')->orderBy('maturity_date')->orderBy('id')->paginate($filters::perPage($request))->withQueryString();
+        $loans = $query->with('customer.profilePhoto')->orderBy('maturity_date')->orderBy('id')->paginate($filters::perPage($request))->withQueryString();
 
         return view('dhiran.reports.overdue', compact('loans', 'totals', 'filters'));
     }
@@ -1278,7 +1278,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             return app(\App\Services\Dhiran\DhiranExports::class)->payments($rows()->latest('payment_date')->orderByDesc('id'), "interest-{$from}-to-{$to}");
         }
         $payments = $rows()
-            ->with(['loan', 'loan.customer'])
+            ->with(['loan', 'loan.customer.profilePhoto'])
             ->latest('payment_date')->orderByDesc('id')
             ->paginate($filters::perPage($request))
             ->withQueryString();
@@ -1309,7 +1309,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $totals = $this->loanTotals($query) + [
             'items' => DhiranLoanItem::whereIn('dhiran_loan_id', (clone $query)->reorder()->select('id'))->count(),
         ];
-        $loans = $query->with('customer')->withCount('items')
+        $loans = $query->with('customer.profilePhoto')->withCount('items')
             ->latest('forfeited_at')->orderByDesc('id')
             ->paginate($filters::perPage($request))
             ->withQueryString();
@@ -1368,7 +1368,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             return app(\App\Services\Dhiran\DhiranExports::class)->loans($query->latest('loan_date')->orderByDesc('id'), "profitability-{$from}-to-{$to}");
         }
         $totals = $this->loanTotals($query);
-        $loans = $query->with('customer')->latest('loan_date')->orderByDesc('id')->paginate($filters::perPage($request))->withQueryString();
+        $loans = $query->with('customer.profilePhoto')->latest('loan_date')->orderByDesc('id')->paginate($filters::perPage($request))->withQueryString();
 
         return view('dhiran.reports.profitability', compact('loans', 'from', 'to', 'totals', 'filters'));
     }

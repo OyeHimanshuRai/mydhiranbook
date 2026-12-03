@@ -139,7 +139,7 @@ A replay returns `replayed: true` with the original `payment` and the loan as it
 | Method path | Permission | Purpose | Notes |
 |---|---|---|---|
 | POST `/loans/preview` | create | Live numbers for the form (nothing saved) | Throttle 120/min |
-| GET `/borrowers/search?q=` | create | Borrower picker (2+ characters, 8 rows, active customers of the shop) | Throttle 60/min |
+| GET `/borrowers/search?q=` | create | Borrower picker (2+ characters, 8 rows, active customers of the shop) | Returns `borrowers[]` of `id`, `name`, `mobile`, `code`, `has_photo`. Throttle 60/min |
 | POST `/loans` | create | Create a loan in `pending_evidence`. Body: `customer_id`, `principal_amount`, `items[]` (1-100), optional rates, `tenure_months`, `interest_type`, `advance_interest_months`, `payment_method`, `notes` | Idem. Throttle 20/min. 201. Gold/silver rate required when such items exist |
 | GET `/drafts/{form}` | create | Read the saved form draft. `{form}` = `new-loan` or `new-borrower` | Throttle 120/min (shared by the three draft routes) |
 | PUT `/drafts/{form}` | create | Save the draft (only whitelisted raw form fields are kept; never customer, PAN or ID) | Throttle 120/min |
@@ -173,7 +173,7 @@ All behind `view` and throttle 60/min (`mobile-documents`). They return the web'
 | POST `/customers` | create | Add a customer | Idem. Throttle 20/min. A duplicate mobile in the shop answers with the existing customer and `duplicate: true` |
 | PUT `/customers/{customer}` | create | Update a customer. A blank PAN or ID number keeps the stored one | Idem. Throttle 20/min |
 | POST `/customers/{customer}/photo` | create | Upload the profile photo (multipart `customer_photo`, max 5 MB) | Throttle 20/min. Not idempotent |
-| GET `/customers/{customer}/photo` | view | Stream the profile photo (webp, private, no-store) | Throttle 120/min. 404 when none |
+| GET `/customers/{customer}/photo` | view | Stream the profile photo (webp, private, no-store) | Throttle 240/min. 404 when none |
 
 ### Old loans
 

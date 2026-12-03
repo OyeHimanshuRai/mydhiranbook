@@ -108,8 +108,9 @@ class NewLoanController
                 ->where(fn ($w) => $w->whereRaw("(first_name || ' ' || COALESCE(last_name, '')) ILIKE ?", [$like])
                     ->orWhere('mobile', 'ilike', $like)->orWhere('address', 'ilike', $like))
                 ->orderBy('first_name')->orderBy('last_name')->limit(8)
+                ->withExists('profilePhoto as has_photo')
                 ->get(['id', 'first_name', 'last_name', 'mobile', 'customer_code'])
-                ->map(fn (Customer $c) => ['id' => $c->id, 'name' => $c->name, 'mobile' => $c->mobile, 'code' => $c->customer_code])->all();
+                ->map(fn (Customer $c) => ['id' => $c->id, 'name' => $c->name, 'mobile' => $c->mobile, 'code' => $c->customer_code, 'has_photo' => (bool) $c->has_photo])->all();
         }
 
         return MobileApi::ok(['borrowers' => $rows]);

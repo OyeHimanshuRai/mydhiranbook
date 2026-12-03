@@ -173,7 +173,7 @@ class MobileNewLoanTest extends TestCase
         $this->customer($stranger, '9000001003');
         $rows = $this->act('GET', '/borrowers/search?q=ravi')->assertOk()->json('data.borrowers');
         $this->assertCount(1, $rows);
-        $this->assertEqualsCanonicalizing(['id', 'name', 'mobile', 'code'], array_keys($rows[0]));
+        $this->assertEqualsCanonicalizing(['id', 'name', 'mobile', 'code', 'has_photo'], array_keys($rows[0]));
         $this->assertSame($mine->id, $rows[0]['id']);
         $this->assertSame([], $this->act('GET', '/borrowers/search?q=r')->json('data.borrowers'), 'under 2 characters finds nothing');
         $this->assertSame([], $this->act('GET', '/borrowers/search?q=%25')->json('data.borrowers'), '% is not a wildcard');

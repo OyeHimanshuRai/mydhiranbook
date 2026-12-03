@@ -27,7 +27,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-B7JD2g9S.css",
+    "file": "assets/app-C0cZWCGL.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -117,7 +117,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-CjNgn_xJ.js",
+    "file": "assets/app-B5L5BvqX.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -131,7 +131,7 @@
       "node_modules/flatpickr/dist/esm/index.js"
     ],
     "css": [
-      "assets/app-Bx7Uft0v.css"
+      "assets/app-ERxq3fUP.css"
     ]
   },
   "resources/js/customer-photo.js": {

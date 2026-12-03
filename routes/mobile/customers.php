@@ -19,4 +19,4 @@ Route::middleware(['can:dhiran.create', 'throttle:20,1,mobile-customer-write', \
 Route::get('/customers/{customer}/edit', [CustomerWriteController::class, 'edit'])->middleware(['can:dhiran.create', 'throttle:60,1,mobile-customer-edit'])->whereNumber('customer');
 // The photo is a private file: uploaded as multipart, read with the same signed-in token (never a token in a URL).
 Route::post('/customers/{customer}/photo', [CustomerWriteController::class, 'photoStore'])->middleware(['can:dhiran.create', 'throttle:20,1,mobile-customer-photo'])->whereNumber('customer');
-Route::get('/customers/{customer}/photo', [CustomerWriteController::class, 'photoShow'])->middleware(['can:dhiran.view', 'throttle:120,1,mobile-customer-photo-read'])->whereNumber('customer');
+Route::get('/customers/{customer}/photo', [CustomerWriteController::class, 'photoShow'])->middleware(['can:dhiran.view', 'throttle:240,1,mobile-customer-photo-read'])->whereNumber('customer');

@@ -142,7 +142,7 @@ class PaletteTest extends TestCase
         }
         $rows = $this->find('Ramesh')->assertOk()->json();
         foreach ($rows as $row) {
-            $this->assertSame(['label', 'sub', 'type', 'url'], collect($row)->keys()->sort()->values()->all());
+            $this->assertSame(['label', 'photo', 'sub', 'type', 'url', 'who'], collect($row)->keys()->sort()->values()->all());
             $this->assertContains($row['type'], ['loan', 'customer']);
             $this->assertStringStartsWith('/', $row['url']);
         }

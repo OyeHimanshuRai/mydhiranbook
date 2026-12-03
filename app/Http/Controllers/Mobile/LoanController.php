@@ -14,7 +14,7 @@ class LoanController
     {
         $filters = DhiranListFilters::fromRequest($request); // status, search, metal, period, amount, overdue ... exactly the web's query string
         $page = $filters->applyToLoans(DhiranLoan::where('shop_id', $request->user()->shop_id)) // explicit shop filter on top of the tenant scope, as the web list does
-            ->with('customer')->latest()->orderByDesc('id') // id breaks ties, so rows never shift between pages
+            ->with('customer.profilePhoto')->latest()->orderByDesc('id') // id breaks ties, so rows never shift between pages
             ->paginate(DhiranListFilters::perPage($request));
 
         return MobileApi::ok([
@@ -33,7 +33,7 @@ class LoanController
             'number' => $loan->loan_number,
             'status' => $loan->status,
             'status_label' => DhiranListFilters::STATUSES[$loan->status] ?? ucfirst(str_replace('_', ' ', $loan->status)),
-            'customer' => $loan->customer ? ['id' => $loan->customer->id, 'name' => $loan->customer->name, 'mobile' => $loan->customer->mobile] : null,
+            'customer' => $loan->customer ? ['id' => $loan->customer->id, 'name' => $loan->customer->name, 'mobile' => $loan->customer->mobile, 'has_photo' => $loan->customer->profilePhoto !== null] : null,
             'principal' => number_format((float) $loan->principal_amount, 2, '.', ''),
             'principal_formatted' => IndianNumber::rupee($loan->principal_amount, 2),
             'outstanding' => number_format($outstanding, 2, '.', ''),
