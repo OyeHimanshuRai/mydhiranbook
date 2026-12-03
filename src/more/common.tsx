@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { ReactNode, useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppBarFilter, AppBarSearch } from '../AppBar';
-import { BtnContent } from '../BtnContent';
+import { BtnContent, IconBtn } from '../BtnContent';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
@@ -86,7 +86,7 @@ export function Failure({ error, onRetry }: { error: ApiError | null; onRetry: (
   return (
     <View style={s.center}>
       <Text style={s.errorText} accessibilityRole="alert">{error?.message ?? t('Something went wrong. Try again.')}</Text>
-      <Btn label="Retry" onPress={onRetry} />
+      <IconBtn icon="refresh" label={t('Retry')} onPress={onRetry} />
     </View>
   );
 }
@@ -112,7 +112,7 @@ export function Banner({ err, onRetry }: { err: ApiError | null; onRetry: () => 
   return (
     <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
       <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>{offline ? t('You are offline. Showing what was loaded last.') : err?.message ?? t('Something went wrong. Try again.')}</Text>
-      {offline ? null : <Pressable onPress={onRetry} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.bannerRetry}>{t('Retry')}</Text></Pressable>}
+      {offline ? null : <IconBtn icon="refresh" label={t('Retry')} plain onPress={onRetry} />}
     </View>
   );
 }
@@ -168,8 +168,6 @@ const s = StyleSheet.create({
   banner: { marginHorizontal: space.md, marginTop: space.sm, borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: touch },
   bannerCalm: { backgroundColor: color.warnBg }, bannerError: { backgroundColor: color.dangerBg },
   bannerText: { flex: 1, fontSize: font.small, fontWeight: '500', paddingVertical: space.sm },
-  bannerBtn: { minHeight: touch, justifyContent: 'center', paddingHorizontal: space.sm },
-  bannerRetry: { color: color.cloth, fontSize: font.small, fontWeight: '600' },
   chip: { minHeight: touch, paddingHorizontal: space.md, borderRadius: touch / 2, borderWidth: 1, borderColor: color.line, backgroundColor: color.card, justifyContent: 'center' },
   chipOn: { backgroundColor: color.cloth, borderColor: color.cloth },
   chipText: { color: color.ink, fontSize: font.small, fontWeight: '500' },

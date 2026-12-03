@@ -2,7 +2,7 @@ import { ReactNode, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '../api';
-import { BtnContent } from '../BtnContent';
+import { BtnContent, IconBtn } from '../BtnContent';
 import { Dropdown } from '../Dropdown';
 import { useT } from '../i18n';
 import { formatDate } from '../LoanCard';
@@ -204,7 +204,7 @@ function Preview({ loading, error, data, onRetry }: { loading: boolean; error: s
     return (
       <View style={s.stack}>
         <ErrorBox text={error ?? t('Could not load the pre-close amount.')} />
-        <Btn label="Retry" kind="ghost" onPress={onRetry} />
+        <IconBtn icon="refresh" label={t('Retry')} onPress={onRetry} />
       </View>
     );
   }

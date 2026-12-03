@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
-import { BtnContent } from '../BtnContent';
+import { IconBtn } from '../BtnContent';
 import { useT } from '../i18n';
 import { Card } from '../loanDetail';
 import { color, font, radius, space, touch } from '../theme';
@@ -50,9 +50,7 @@ export function DocumentsCard({ detail }: { detail: LoanDetail }) {
       {message ? (
         <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert" accessibilityLiveRegion="polite">
           <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>{message}</Text>
-          <Pressable onPress={() => (fail ? void open(fail.doc) : void q.refetch())} style={s.retry} accessibilityRole="button" accessibilityLabel={t('Retry')}>
-            <BtnContent en="Retry" label={t('Retry')} tint={color.cloth} textStyle={s.link} />
-          </Pressable>
+          <IconBtn icon="refresh" label={t('Retry')} plain onPress={() => (fail ? void open(fail.doc) : void q.refetch())} />
         </View>
       ) : null}
       {ready.map((d) => {
@@ -89,10 +87,8 @@ const s = StyleSheet.create({
   label: { flex: 1, fontSize: font.body, color: color.ink },
   muted: { color: color.soft },
   mutedSmall: { fontSize: font.small, color: color.soft, flexShrink: 1, textAlign: 'right' },
-  link: { fontWeight: '600', fontSize: font.body },
   banner: { borderRadius: radius.sm, padding: space.sm, marginBottom: space.sm, gap: space.xs },
   bannerError: { backgroundColor: color.dangerBg },
   bannerCalm: { backgroundColor: color.warnBg },
   bannerText: { fontSize: font.small },
-  retry: { minHeight: touch, justifyContent: 'center', alignSelf: 'flex-start' },
 });

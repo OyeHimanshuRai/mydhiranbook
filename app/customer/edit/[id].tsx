@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../../src/api';
 import { useAuth } from '../../../src/auth';
+import { IconBtn } from '../../../src/BtnContent';
 import { CustomerForm, EditCustomer, FormShell } from '../../../src/customers/CustomerForm';
 import { useT } from '../../../src/i18n';
-import { color, font, radius, space, touch } from '../../../src/theme';
+import { color, font, space } from '../../../src/theme';
 
 export default function EditCustomer_() {
   const { id: rawId } = useLocalSearchParams<{ id: string }>();
@@ -37,7 +38,7 @@ function Loader({ id }: { id: string }) {
     return (
       <View style={s.center}>
         <Text style={s.message} accessibilityRole="alert">{gone ? t('This customer is no longer available.') : err?.message ?? t('Something went wrong. Try again.')}</Text>
-        {gone ? null : <Pressable style={s.retry} onPress={() => void q.refetch()} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryText}>{t('Retry')}</Text></Pressable>}
+        {gone ? null : <IconBtn icon="refresh" label={t('Retry')} onPress={() => void q.refetch()} />}
       </View>
     );
   }
@@ -47,6 +48,4 @@ function Loader({ id }: { id: string }) {
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.lg, gap: space.md },
   message: { color: color.soft, fontSize: font.body, textAlign: 'center' },
-  retry: { minHeight: touch, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: color.cloth, justifyContent: 'center' },
-  retryText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
 });

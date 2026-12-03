@@ -54,18 +54,19 @@ export function BtnContent({ en, label, tint, textStyle, icon }: { en: string; l
   );
 }
 
-/** A square outlined button for actions the icon alone explains (camera, gallery, remove photo). `label` is translated and read by screen readers. */
-export function IconBtn({ icon, label, onPress, disabled, busy }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; busy?: boolean }) {
+/** A square button for actions the icon alone explains (camera, edit, share, retry...). `label` is translated and read by screen readers; `plain` drops the box (inside banners and dark overlays). */
+export function IconBtn({ icon, label, onPress, disabled, busy, plain, tint = color.cloth }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; busy?: boolean; plain?: boolean; tint?: string }) {
   return (
-    <Pressable style={({ pressed }) => [s.iconBtn, (pressed || disabled || busy) && s.dim]} disabled={disabled || busy} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}>
-      {busy ? <ActivityIndicator color={color.cloth} /> : <Ionicons name={icon} size={22} color={color.cloth} />}
+    <Pressable style={({ pressed }) => [s.iconBtn, plain && s.iconPlain, (pressed || disabled || busy) && s.dim]} disabled={disabled || busy} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}>
+      {busy ? <ActivityIndicator color={tint} /> : <Ionicons name={icon} size={22} color={tint} />}
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  iconBtn: { width: 48, height: 48, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center' },
-  dim: { opacity: 0.5 },
+  iconBtn: { width: 48, height: 48, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  iconPlain: { borderWidth: 0, backgroundColor: 'transparent' },
+  dim:{ opacity: 0.5 },
   row:{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 1, paddingVertical: 4 },
   text: { flexShrink: 1, textAlign: 'center', lineHeight: 22 },
 });

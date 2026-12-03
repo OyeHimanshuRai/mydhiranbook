@@ -6,6 +6,7 @@ import { api, ApiError } from '../../src/api';
 import { IconButton } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
 import { FilterSheet } from '../../src/FilterSheet';
+import { IconBtn } from '../../src/BtnContent';
 import { useT } from '../../src/i18n';
 import { Loan, LoanCard } from '../../src/LoanCard';
 import { color, font, radius, space, touch } from '../../src/theme';
@@ -173,7 +174,7 @@ function LoansList() {
           <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>
             {offline ? t('You are offline. Showing the last loaded loans.') : err?.message ?? t('Something went wrong. Try again.')}
           </Text>
-          {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryText}>{t('Retry')}</Text></Pressable>}
+          {offline ? null : <IconBtn icon="refresh" label={t('Retry')} plain onPress={() => void q.refetch()} />}
         </View>
       ) : null}
       {body}
@@ -201,7 +202,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
   return (
     <View style={s.center}>
       <Text style={s.errorText} accessibilityRole="alert">{message}</Text>
-      <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryBtnText}>{t('Retry')}</Text></Pressable>
+      <IconBtn icon="refresh" label={t('Retry')} onPress={onRetry} />
     </View>
   );
 }
@@ -218,13 +219,10 @@ const s = StyleSheet.create({
   banner: { marginHorizontal: space.md, marginBottom: space.sm, borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: touch },
   bannerCalm: { backgroundColor: color.warnBg }, bannerError: { backgroundColor: color.dangerBg },
   bannerText: { flex: 1, fontSize: font.small, fontWeight: '500', paddingVertical: space.sm },
-  bannerBtn: { minHeight: touch, justifyContent: 'center', paddingHorizontal: space.sm },
   retry: { minHeight: touch, alignItems: 'center', justifyContent: 'center' },
   retryText: { color: color.cloth, fontSize: font.small, fontWeight: '600' },
   skelCard: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md },
   bar: { height: 14, borderRadius: 7, backgroundColor: '#ece7e1' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.lg, gap: space.md },
   errorText: { color: color.danger, fontSize: font.body, textAlign: 'center' },
-  retryBtn: { minHeight: touch, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: color.cloth, justifyContent: 'center' },
-  retryBtnText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
 });

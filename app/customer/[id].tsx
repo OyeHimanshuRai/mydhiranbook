@@ -6,6 +6,7 @@ import { Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text
 import { api, ApiError } from '../../src/api';
 import { AppBar, IconButton } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
+import { IconBtn } from '../../src/BtnContent';
 import { Avatar } from '../../src/CustomerCard';
 import { useCustomerPhoto } from '../../src/customers/photo';
 import { useT } from '../../src/i18n';
@@ -101,7 +102,7 @@ function Detail({ id }: { id: string }) {
             <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>
               {offline ? t('You are offline. Showing the last loaded details.') : err?.message ?? t('Something went wrong. Try again.')}
             </Text>
-            {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.link}>{t('Retry')}</Text></Pressable>}
+            {offline ? null : <IconBtn icon="refresh" label={t('Retry')} plain onPress={() => void q.refetch()} />}
           </View>
         ) : null}
 
@@ -207,10 +208,7 @@ function KycRow({ label, on, masked, onAdd }: { label: string; on: boolean; mask
       {on ? (
         <View style={[s.pill, { backgroundColor: color.okBg }]}><Text style={[s.pillText, { color: color.ok }]}>{t('On file')}</Text></View>
       ) : onAdd ? (
-        <Pressable style={({ pressed }) => [s.addBtn, pressed && { opacity: 0.8 }]} onPress={onAdd} accessibilityRole="button" accessibilityLabel={`${t('Add')} ${label}`}>
-          <Ionicons name="add" size={18} color={color.cloth} />
-          <Text style={s.addText}>{t('Add')}</Text>
-        </Pressable>
+        <IconBtn icon="add" label={`${t('Add')} ${label}`} onPress={onAdd} />
       ) : null}
     </View>
   );
@@ -221,7 +219,7 @@ function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
   return (
     <View style={s.center}>
       <Text style={s.messageText} accessibilityRole="alert">{text}</Text>
-      {onRetry ? <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryBtnText}>{t('Retry')}</Text></Pressable> : null}
+      {onRetry ? <IconBtn icon="refresh" label={t('Retry')} onPress={onRetry} /> : null}
     </View>
   );
 }
@@ -275,8 +273,6 @@ const s = StyleSheet.create({
   value: { color: color.ink, fontSize: font.body, lineHeight: 21 },
   missing: { color: color.soft, fontSize: font.body, fontStyle: 'italic', paddingVertical: space.md },
   missingTxt: { color: color.warn, fontSize: font.body, lineHeight: 21, fontWeight: '500' },
-  addBtn: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, borderWidth: 1, borderColor: color.cloth, paddingHorizontal: space.md },
-  addText: { color: color.cloth, fontSize: font.small, fontWeight: '600' },
   soft: { color: color.soft, fontSize: font.small },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   pillText: { fontSize: 12, fontWeight: '500' },
@@ -285,11 +281,7 @@ const s = StyleSheet.create({
   banner: { borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: touch },
   bannerCalm: { backgroundColor: color.warnBg }, bannerError: { backgroundColor: color.dangerBg },
   bannerText: { flex: 1, fontSize: font.small, fontWeight: '500', paddingVertical: space.sm },
-  bannerBtn: { minHeight: touch, justifyContent: 'center', paddingHorizontal: space.sm },
-  link: { color: color.cloth, fontSize: font.small, fontWeight: '600' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.lg, gap: space.md },
   messageText: { color: color.soft, fontSize: font.body, textAlign: 'center' },
-  retryBtn: { minHeight: touch, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: color.cloth, justifyContent: 'center' },
-  retryBtnText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
   bar: { height: 14, borderRadius: 7, backgroundColor: '#ece7e1' },
 });

@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../../src/api';
+import { IconBtn } from '../../../src/BtnContent';
 import { useT } from '../../../src/i18n';
 import { Btn, Failure, asApiError, retryOnce, Screen, useSessionGuard } from '../../../src/more/common';
 import { color, font, radius, space } from '../../../src/theme';
@@ -59,7 +60,7 @@ function Log({ id }: { id: string }) {
       )}
       ListFooterComponent={
         q.isFetchingNextPage ? <ActivityIndicator style={s.spinner} color={color.cloth} accessibilityLabel={t('Loading more')} />
-        : q.isFetchNextPageError ? <View style={s.foot}><Text style={s.error}>{asApiError(q.error)?.message ?? t('Could not load more.')}</Text><Btn label="Try again" onPress={() => void q.fetchNextPage()} /></View>
+        : q.isFetchNextPageError ? <View style={s.foot}><Text style={s.error}>{asApiError(q.error)?.message ?? t('Could not load more.')}</Text><IconBtn icon="refresh" label={t('Try again')} onPress={() => void q.fetchNextPage()} /></View>
         : q.hasNextPage ? <View style={s.foot}><Btn label="Load more" ghost onPress={() => void q.fetchNextPage()} /></View>
         : lines.length ? <Text style={s.end}>{t('{n} lines in all.', { n: q.data.pages[0].page.total })}</Text> : null
       }

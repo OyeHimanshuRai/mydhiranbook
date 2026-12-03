@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { IconBtn } from '../BtnContent';
 import { useT } from '../i18n';
 import { METHODS, PaymentMethod } from '../payments/types';
 import { color } from '../theme';
@@ -136,7 +137,7 @@ export function RenewSheet({ loanId, detail, onClose, onOpenLoan }: Props) {
           ) : preview.err ? (
             <View style={ss.stack}>
               <ErrorBox text={preview.err.message} />
-              <Btn label="Retry" kind="ghost" onPress={() => void preview.refetch()} />
+              <IconBtn icon="refresh" label={t('Retry')} onPress={() => void preview.refetch()} />
             </View>
           ) : <ActivityIndicator color={color.cloth} accessibilityLabel={t('Working out the amount')} />
         ) : null}

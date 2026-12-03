@@ -111,7 +111,7 @@ function Uploader({ detail }: { detail: LoanDetail }) {
       <Modal visible={viewing !== null} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
         <View style={s.modal}>
           {viewing?.is_image ? <AuthImage path={`/attachments/${viewing.id}/file`} style={s.full} fit="contain" /> : <Text style={s.modalText}>{t('This file is a document and cannot be previewed here.')}</Text>}
-          <Pressable style={s.close} onPress={() => setViewing(null)} accessibilityRole="button" accessibilityLabel={t('Close preview')}><Text style={s.closeText}>{t('Close')}</Text></Pressable>
+          <IconBtn icon="close" label={t('Close preview')} plain tint={color.onCloth} onPress={() => setViewing(null)} />
         </View>
       </Modal>
     </Card>
@@ -153,9 +153,7 @@ const s = StyleSheet.create({
   working: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touch },
   hint: { color: color.soft, fontSize: font.small },
   err: { color: color.danger, fontSize: font.small, fontWeight: '500' },
-  modal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center', padding: space.md },
-  full: { width: '100%', height: '80%' },
+  modal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center', padding: space.md, gap: space.md },
+  full:{ width: '100%', height: '80%' },
   modalText: { color: color.onCloth, fontSize: font.body, textAlign: 'center' },
-  close: { minHeight: touch, paddingHorizontal: space.lg, justifyContent: 'center', marginTop: space.md },
-  closeText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
 });

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
+import { IconBtn } from '../BtnContent';
 import { t, useT } from '../i18n';
 import { color, font, radius, space } from '../theme';
 import { Btn, Card, day, ErrorBox, KV, QueryBody, retryOnce, ui } from './common';
@@ -31,9 +32,9 @@ function ReferralBody({ r }: { r: Referral }) {
     <View style={{ gap: space.sm }}>
       <KV label="Your code" value={r.code} />
       <Text style={s.link} selectable accessibilityLabel={t('Your link {link}', { link: r.link })}>{r.link}</Text>
-      <View style={ui.row}>
-        <View style={{ flex: 1 }}><Btn label="Copy link" onPress={() => void copy()} /></View>
-        <View style={{ flex: 1 }}><Btn label="Share" ghost onPress={() => void share()} /></View>
+      <View style={[ui.row, { justifyContent: 'center' }]}>
+        <IconBtn icon="copy-outline" label={t('Copy link')} onPress={() => void copy()} />
+        <IconBtn icon="share-outline" label={t('Share')} onPress={() => void share()} />
       </View>
       {note ? <Text style={ui.hint} accessibilityLiveRegion="polite">{note}</Text> : null}
       <KV label="Shops approved" value={r.approved} />

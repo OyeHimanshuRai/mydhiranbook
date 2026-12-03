@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { AppBar } from '../../src/AppBar';
+import { IconBtn } from '../../src/BtnContent';
 import { useAuth } from '../../src/auth';
 import { ActionsCard, ActivityCard, EvidenceCard, InstallmentCard, ItemsCard, PaymentsCard, SummaryCard, TermsCard } from '../../src/loanDetail';
 import { useEvidenceUploadVisible } from '../../src/evidence/EvidenceUploadCard';
@@ -57,7 +58,7 @@ export default function LoanDetailScreen() {
             <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>
               {offline ? t('You are offline. Showing the last loaded details.') : err?.message ?? t('Something went wrong. Try again.')}
             </Text>
-            {offline ? null : <Pressable onPress={() => void q.refetch()} style={s.bannerBtn} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryText}>{t('Retry')}</Text></Pressable>}
+            {offline ? null : <IconBtn icon="refresh" label={t('Retry')} plain onPress={() => void q.refetch()} />}
           </View>
         ) : null}
         <SummaryCard money={d.money} customer={d.customer} onOpen={() => router.push(`/customer/${d.customer?.id}`)} />
@@ -106,7 +107,7 @@ function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
   return (
     <View style={s.center}>
       <Text style={s.errorText} accessibilityRole="alert">{text}</Text>
-      {onRetry ? <Pressable style={s.retryBtn} onPress={onRetry} accessibilityRole="button" accessibilityLabel={t('Retry')}><Text style={s.retryBtnText}>{t('Retry')}</Text></Pressable> : null}
+      {onRetry ? <IconBtn icon="refresh" label={t('Retry')} onPress={onRetry} /> : null}
     </View>
   );
 }
@@ -134,12 +135,8 @@ const s = StyleSheet.create({
   banner: { borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: touch },
   bannerCalm: { backgroundColor: color.warnBg }, bannerError: { backgroundColor: color.dangerBg },
   bannerText: { flex: 1, fontSize: font.small, fontWeight: '500', paddingVertical: space.sm },
-  bannerBtn: { minHeight: touch, justifyContent: 'center', paddingHorizontal: space.sm },
-  retryText: { color: color.cloth, fontSize: font.small, fontWeight: '600' },
   skelCard: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md },
   bar: { height: 14, borderRadius: 7, backgroundColor: '#ece7e1' },
   center: { alignItems: 'center', justifyContent: 'center', padding: space.lg, gap: space.md, paddingTop: space.xl },
   errorText: { color: color.danger, fontSize: font.body, textAlign: 'center' },
-  retryBtn: { minHeight: touch, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: color.cloth, justifyContent: 'center' },
-  retryBtnText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
 });

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
+import { IconBtn } from '../../src/BtnContent';
 import { useT } from '../../src/i18n';
 import { Btn, Card, day, ErrorBox, QueryBody, retryOnce, Screen, ui } from '../../src/more/common';
 import { StaffList, StaffRow } from '../../src/more/staffTypes';
@@ -68,9 +69,9 @@ function Person({ p, onChanged, onEdit }: { p: StaffRow; onChanged: () => void; 
           </View>
         </View>
       ) : (
-        <View style={ui.row}>
-          {p.removed ? null : <View style={{ flex: 1 }}><Btn label="Edit" ghost onPress={onEdit} /></View>}
-          <View style={{ flex: 1 }}><Btn label={p.removed ? 'Recover' : 'Remove'} ghost onPress={() => { setErr(null); setConfirm(true); }} /></View>
+        <View style={[ui.row, { justifyContent: 'flex-end' }]}>
+          {p.removed ? null : <IconBtn icon="create-outline" label={`${t('Edit')} ${p.name ?? ''}`} onPress={onEdit} />}
+          <IconBtn icon={p.removed ? 'arrow-undo-outline' : 'trash-outline'} label={`${t(p.removed ? 'Recover' : 'Remove')} ${p.name ?? ''}`} onPress={() => { setErr(null); setConfirm(true); }} />
         </View>
       )) : null}
     </View>

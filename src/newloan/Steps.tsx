@@ -55,7 +55,7 @@ export function BorrowerStep({ borrower, onPick, onAddNew }: { borrower: Borrowe
             <Text style={s.pickedName}>{borrower.name}</Text>
             <Text style={s.hint}>{[borrower.code, borrower.mobile].filter(Boolean).join(' · ')}</Text>
           </View>
-          <Btn label="Change" kind="plain" onPress={() => { setText(''); onPick(null); }} />
+          <IconBtn icon="create-outline" label={t('Change')} onPress={() => { setText(''); onPick(null); }} />
         </View>
       ) : (
         <>
