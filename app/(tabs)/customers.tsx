@@ -80,7 +80,8 @@ function CustomersList() {
       keyExtractor={(c) => String(c.id)}
       renderItem={renderItem}
       contentContainerStyle={s.list}
-      style={q.isPlaceholderData ? s.dim : undefined}
+      style={[s.sheet, q.isPlaceholderData && s.dim]}
+      ItemSeparatorComponent={Separator}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       onEndReached={onEnd}
@@ -116,6 +117,8 @@ function CustomersList() {
   );
 }
 
+const Separator = () => <View style={s.sep} />;
+
 function Skeleton() {
   const t = useT();
   return (
@@ -145,7 +148,9 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
-  list: { padding: space.md, paddingTop: space.md, gap: space.md },
+  list: { paddingBottom: space.lg },
+  sheet: { backgroundColor: color.card },
+  sep: { height: 1, backgroundColor: color.line, marginLeft: space.md + 46 + space.md }, // starts under the name, not under the initial
   dim: { opacity: 0.6 },
   empty: { color: color.soft, fontSize: font.body, textAlign: 'center', paddingVertical: space.xl },
   footer: { paddingVertical: space.md },
