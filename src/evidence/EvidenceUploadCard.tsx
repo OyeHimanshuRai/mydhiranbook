@@ -1,25 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { IconBtn } from '../BtnContent';
 import { useT } from '../i18n';
 import { Card } from '../loanDetail';
-import { AuthImage } from '../newloan/AuthImage';
+import { AuthImage, forgetAuthImages } from '../newloan/AuthImage';
 import { pickPhoto, uploadPhoto } from '../newloan/photo';
 import { Photo } from '../newloan/types';
 import { color, font, radius, space, touch } from '../theme';
 import { LoanDetail } from '../types/loan';
 
-type Attachment = { id: number; document_type: string; type_label: string; owner: string | null; item_id: number | null; is_image: boolean; mime: string | null };
+type Attachment = { id: number; document_type: string; type_label: string; owner: string | null; item_id: number | null; is_image: boolean; mime: string | null; removable?: boolean };
 type Slot = { key: string; label: string; type: string; itemId?: number };
 
 /**
  * Item photos and ID proof for a loan awaiting evidence. Photos are shrunk to 1600 px JPEG q0.7 before they leave the phone; files
- * are shown as thumbnails fetched with the Authorization header (never a link with a token). The web has no delete for evidence, so
- * neither does the app. Shown only while the loan still needs evidence, and only to people who may create loans.
+ * are shown as thumbnails fetched with the Authorization header (never a link with a token). A wrong file can be removed
+ * before approval only (the server says which, per file). Shown only while the loan still needs evidence, and only to people who may create loans.
  */
 export function useEvidenceUploadVisible(detail: LoanDetail): boolean {
   const { profile } = useAuth();
@@ -40,6 +40,7 @@ function Uploader({ detail }: { detail: LoanDetail }) {
   const [failed, setFailed] = useState<Record<string, { photo: Photo; message: string }>>({});
   const [notice, setNotice] = useState<Record<string, string>>({});
   const [viewing, setViewing] = useState<Attachment | null>(null);
+  const [removeError, setRemoveError] = useState('');
 
   const q = useQuery({ queryKey: ['attachments', loanId], queryFn: () => api<{ attachments: Attachment[] }>(`/loans/${encodeURIComponent(loanId)}/attachments`) });
   const files = q.data?.attachments ?? [];
@@ -68,6 +69,27 @@ function Uploader({ detail }: { detail: LoanDetail }) {
     }
   };
 
+  const remove = async (a: Attachment) => {
+    setBusy(`remove-${a.id}`);
+    setRemoveError('');
+    try {
+      await api(`/loans/${encodeURIComponent(loanId)}/attachments/${a.id}`, { method: 'DELETE' });
+      forgetAuthImages(`/attachments/${a.id}/`);
+    } catch (e) {
+      setRemoveError(e instanceof ApiError ? e.message : t('Could not remove the file. Try again.'));
+    } finally {
+      await Promise.all([cache.invalidateQueries({ queryKey: ['attachments', loanId] }), cache.invalidateQueries({ queryKey: ['loan', loanId] })]);
+      setBusy(null);
+    }
+  };
+
+  const askRemove = (a: Attachment) => Alert.alert(t('Remove this file?'), `${a.type_label}. ${t('It cannot be undone.')}`, [
+    { text: t('Cancel'), style: 'cancel' },
+    { text: t('Remove'), style: 'destructive', onPress: () => void remove(a) },
+  ]);
+
+  const thumb = (a: Attachment) => <Thumb key={a.id} a={a} onOpen={setViewing} onRemove={a.removable ? askRemove : undefined} disabled={busy !== null} />;
+
   const add = async (sl: Slot, source: 'camera' | 'gallery') => {
     setBusy(sl.key);
     const r = await pickPhoto(source);
@@ -89,7 +111,7 @@ function Uploader({ detail }: { detail: LoanDetail }) {
         return (
           <View key={sl.key} style={s.slot}>
             <Text style={s.slotLabel}>{sl.label}</Text>
-            {mine.length ? <View style={s.thumbs}>{mine.map((a) => <Thumb key={a.id} a={a} onOpen={setViewing} />)}</View> : null}
+            {mine.length ? <View style={s.thumbs}>{mine.map(thumb)}</View> : null}
             {working ? <View style={s.working}><ActivityIndicator color={color.cloth} /><Text style={s.hint}>{t('Uploading...')}</Text></View> : (
               <View style={s.btns}>
                 <IconBtn icon="camera-outline" label={`${t('Take a photo')}: ${sl.label}`} disabled={busy !== null} onPress={() => void add(sl, 'camera')} />
@@ -105,9 +127,10 @@ function Uploader({ detail }: { detail: LoanDetail }) {
       {others.length ? (
         <View style={s.slot}>
           <Text style={s.slotLabel}>{t('Other documents')}</Text>
-          <View style={s.thumbs}>{others.map((a) => <Thumb key={a.id} a={a} onOpen={setViewing} />)}</View>
+          <View style={s.thumbs}>{others.map(thumb)}</View>
         </View>
       ) : null}
+      {removeError ? <Text style={s.err} accessibilityRole="alert">{removeError}</Text> : null}
       <Modal visible={viewing !== null} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
         <View style={s.modal}>
           {viewing?.is_image ? <AuthImage path={`/attachments/${viewing.id}/file`} style={s.full} fit="contain" /> : <Text style={s.modalText}>{t('This file is a document and cannot be previewed here.')}</Text>}
@@ -118,14 +141,22 @@ function Uploader({ detail }: { detail: LoanDetail }) {
   );
 }
 
-function Thumb({ a, onOpen }: { a: Attachment; onOpen: (a: Attachment) => void }) {
+function Thumb({ a, onOpen, onRemove, disabled }: { a: Attachment; onOpen: (a: Attachment) => void; onRemove?: (a: Attachment) => void; disabled: boolean }) {
   const t = useT();
+  const name = `${a.type_label}${a.owner ? `, ${a.owner}` : ''}`;
   return (
-    <Pressable onPress={() => onOpen(a)} accessibilityRole="button" accessibilityLabel={`${t('Open')} ${a.type_label}${a.owner ? `, ${a.owner}` : ''}`}>
-      {a.is_image
-        ? <AuthImage path={`/attachments/${a.id}/file?thumb=1`} style={s.thumb} />
-        : <View style={[s.thumb, s.doc]}><Text style={s.hint}>PDF</Text></View>}
-    </Pressable>
+    <View>
+      <Pressable onPress={() => onOpen(a)} accessibilityRole="button" accessibilityLabel={`${t('Open')} ${name}`}>
+        {a.is_image
+          ? <AuthImage path={`/attachments/${a.id}/file?thumb=1`} style={s.thumb} />
+          : <View style={[s.thumb, s.doc]}><Text style={s.hint}>PDF</Text></View>}
+      </Pressable>
+      {onRemove ? (
+        <Pressable style={[s.remove, disabled && s.dim]} disabled={disabled} hitSlop={8} onPress={() => onRemove(a)} accessibilityRole="button" accessibilityLabel={`${t('Remove')} ${name}`}>
+          <Ionicons name="close" size={18} color={color.onCloth} />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -145,6 +176,7 @@ const s = StyleSheet.create({
   slotLabel: { color: color.ink, fontSize: font.body, fontWeight: '500' },
   thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   thumb: { width: 72, height: 72, borderRadius: radius.sm, overflow: 'hidden' },
+  remove: { position: 'absolute', top: 2, right: 2, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.65)' },
   doc: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#ece7e1' },
   btns: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   small: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, justifyContent: 'center' },
