@@ -37,7 +37,7 @@ export function Row({ label, value, bold }: { label: string; value: string | nul
 }
 
 /** Label above value, in a fixed-width cell: `cols` cells per line, so values line up in columns instead of floating. */
-function Cell({ label, value, cols, bold, tone }: { label: string; value: string | null | undefined; cols: 2 | 3; bold?: boolean; tone?: string }) {
+export function Cell({ label, value, cols, bold, tone }: { label: string; value: string | null | undefined; cols: 2 | 3; bold?: boolean; tone?: string }) {
   const t = useT();
   if (value === null || value === undefined || value === '') return null;
   return (

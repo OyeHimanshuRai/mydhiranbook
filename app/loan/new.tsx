@@ -5,10 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBar } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
 import { useT } from '../../src/i18n';
-import { Card, Row } from '../../src/loanDetail';
+import { Card } from '../../src/loanDetail';
 import { fetchBorrower, useCreateLoan, useLoanDraft, useLoanPreview } from '../../src/newloan/hooks';
 import { uploadPhoto } from '../../src/newloan/photo';
-import { BorrowerStep, Btn, ItemsStep, PreviewPanel, TermsStep } from '../../src/newloan/Steps';
+import { BorrowerStep, Btn, ItemsStep, PreviewPanel, ReviewStep, Stepper, TermsStep } from '../../src/newloan/Steps';
 import { Borrower, createBody, draftHasContent, emptyItem, emptyTerms, fromDraft, itemReady, ItemForm, previewBody, TermsForm, toDraft } from '../../src/newloan/types';
 import { color, font, radius, space } from '../../src/theme';
 
@@ -99,7 +99,7 @@ function Wizard() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <Text style={s.stepLabel} accessibilityLabel={t('Step {n} of 4: {name}', { n: shown, name: t(STEPS[shown - 1]) })}>{t('Step {n} of 4', { n: shown })} · {t(STEPS[shown - 1])}</Text>
+        <Stepper step={shown} names={STEPS} onGo={locked ? undefined : setStep} />
 
         {draft.found && !locked ? (
           <View style={s.notice} accessibilityRole="alert">
@@ -115,28 +115,13 @@ function Wizard() {
         {shown === 2 ? <ItemsStep items={items} onChange={setItems} previewItems={preview.data?.items} /> : null}
         {shown === 3 ? (
           <>
-            <TermsStep terms={terms} onChange={setTerms} />
+            <TermsStep terms={terms} onChange={setTerms} preview={preview.data} />
             <PreviewPanel data={preview.data} loading={preview.loading} error={preview.error} />
           </>
         ) : null}
         {shown === 4 ? (
           <>
-            <Card title="Borrower">
-              <Row label="Name" value={borrower?.name} />
-              <Row label="Mobile" value={borrower?.mobile} />
-            </Card>
-            <Card title="Items">
-              {items.map((it, n) => (
-                <Row key={it.key} label={`${n + 1}. ${it.description}`} value={preview.data?.items[n]?.market_value_formatted ?? it.metal} />
-              ))}
-            </Card>
-            <Card title="Terms">
-              <Row label="Loan amount" value={terms.principal ? `Rs ${terms.principal}` : null} />
-              <Row label="Interest rate" value={terms.rate ? `${terms.rate}% ${t('per month')}` : t('Shop default')} />
-              <Row label="Tenure" value={terms.tenure ? `${terms.tenure} ${t('months')}` : t('Shop default')} />
-              <Row label="Interest type" value={terms.interestType || t('Shop default')} />
-              <Row label="Paid out by" value={t(terms.method.replace('_', ' '))} />
-            </Card>
+            <ReviewStep borrower={borrower} items={items} terms={terms} preview={preview.data} onEdit={locked ? undefined : setStep} />
             <PreviewPanel data={preview.data} loading={preview.loading} error={preview.error} />
             {create.phase === 'ambiguous' ? (
               <View style={s.notice} accessibilityRole="alert">
@@ -173,7 +158,6 @@ const s = StyleSheet.create({
   denied: { color: color.danger, fontSize: font.body, padding: space.lg, textAlign: 'center' },
   content: { padding: space.md, gap: space.md, paddingBottom: space.xl },
   body: { padding: space.md },
-  stepLabel: { color: color.soft, fontSize: font.small, fontWeight: '600' },
   text: { color: color.ink, fontSize: font.body, lineHeight: 22 },
   error: { color: color.danger, fontSize: font.body, fontWeight: '500' },
   notice: { backgroundColor: color.warnBg, borderRadius: radius.md, padding: space.md, gap: space.sm },
