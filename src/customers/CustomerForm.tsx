@@ -5,7 +5,7 @@ import { ReactNode, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError } from '../api';
-import { BtnContent } from '../BtnContent';
+import { BtnContent, IconBtn } from '../BtnContent';
 import { AppBar } from '../AppBar';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
@@ -163,14 +163,11 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
             : savedPhoto && !photoGone ? <Image source={{ uri: savedPhoto }} style={s.photo} accessibilityLabel={t('Photo of {name}', { name: v.first_name })} />
             : <View style={[s.photo, s.photoEmpty]} accessibilityLabel={t('Photo')}><Ionicons name="person" size={44} color={color.cloth} /></View>}
           <View style={s.photoBtns}>
-            <Pressable style={[s.small, locked && s.off]} disabled={locked} onPress={() => void choose('camera')} accessibilityRole="button" accessibilityLabel={t('Take a photo')}><Ionicons name="camera-outline" size={20} color={color.cloth} /><Text style={s.smallText}>{t('Take photo')}</Text></Pressable>
-            <Pressable style={[s.small, locked && s.off]} disabled={locked} onPress={() => void choose('library')} accessibilityRole="button" accessibilityLabel={t('Choose a photo from the gallery')}><Ionicons name="images-outline" size={20} color={color.cloth} /><Text style={s.smallText}>{t('Choose photo')}</Text></Pressable>
-            {mode === 'edit' && customer?.has_photo && !photoGone ? (
-              <Pressable style={[s.small, (locked || removing) && s.off]} disabled={locked || removing} onPress={removeSaved} accessibilityRole="button" accessibilityLabel={t('Remove the saved photo')}>
-                {removing ? <ActivityIndicator color={color.cloth} /> : <><Ionicons name="trash-outline" size={20} color={color.cloth} /><Text style={s.smallText}>{t('Remove saved photo')}</Text></>}
-              </Pressable>
-            ) : null}
-            {photo ? <Pressable style={s.small} disabled={locked} onPress={() => setPhoto(null)} accessibilityRole="button" accessibilityLabel={t('Remove the selected photo')}><Text style={s.smallText}>{t('Remove')}</Text></Pressable> : null}
+            <IconBtn icon="camera-outline" label={t('Take a photo')} disabled={locked} onPress={() => void choose('camera')} />
+            <IconBtn icon="images-outline" label={t('Choose a photo from the gallery')} disabled={locked} onPress={() => void choose('library')} />
+            {/* A new unsaved pick is dropped with the cross; the trash deletes the photo on the server (it asks first). */}
+            {photo ? <IconBtn icon="close" label={t('Remove the selected photo')} disabled={locked} onPress={() => setPhoto(null)} />
+              : mode === 'edit' && customer?.has_photo && !photoGone ? <IconBtn icon="trash-outline" label={t('Remove the saved photo')} disabled={locked} busy={removing} onPress={removeSaved} /> : null}
           </View>
         </View>
 
@@ -269,8 +266,7 @@ const s = StyleSheet.create({
   photoBtns: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
   section: { gap: space.xs },
   sectionTitle: { color: color.soft, fontSize: 12, lineHeight: 16, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6, marginLeft: 4 },
-  card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.md },  footer: { backgroundColor: color.card, borderTopWidth: 1, borderTopColor: color.line, paddingHorizontal: space.md, paddingTop: space.sm, gap: space.xs },  small: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, justifyContent: 'center' },
-  smallText: { color: color.cloth, fontSize: font.small, lineHeight: 20, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
+  card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.md },  footer: { backgroundColor: color.card, borderTopWidth: 1, borderTopColor: color.line, paddingHorizontal: space.md, paddingTop: space.sm, gap: space.xs },
   field: { gap: 4 },
   label: { color: color.soft, fontSize: 12, fontWeight: '500' },
   input: { backgroundColor: color.paper, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.md, minHeight: touch, fontSize: font.body, color: color.ink },

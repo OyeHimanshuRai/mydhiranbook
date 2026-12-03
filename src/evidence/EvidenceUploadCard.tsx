@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
+import { IconBtn } from '../BtnContent';
 import { useT } from '../i18n';
 import { Card } from '../loanDetail';
 import { AuthImage } from '../newloan/AuthImage';
@@ -91,8 +92,8 @@ function Uploader({ detail }: { detail: LoanDetail }) {
             {mine.length ? <View style={s.thumbs}>{mine.map((a) => <Thumb key={a.id} a={a} onOpen={setViewing} />)}</View> : null}
             {working ? <View style={s.working}><ActivityIndicator color={color.cloth} /><Text style={s.hint}>{t('Uploading...')}</Text></View> : (
               <View style={s.btns}>
-                <Small label="Camera" icon="camera-outline" disabled={busy !== null} onPress={() => void add(sl, 'camera')} />
-                <Small label="Gallery" icon="images-outline" disabled={busy !== null} onPress={() => void add(sl, 'gallery')} />
+                <IconBtn icon="camera-outline" label={`${t('Take a photo')}: ${sl.label}`} disabled={busy !== null} onPress={() => void add(sl, 'camera')} />
+                <IconBtn icon="images-outline" label={`${t('Choose a photo from the gallery')}: ${sl.label}`} disabled={busy !== null} onPress={() => void add(sl, 'gallery')} />
                 {fail ? <Small label="Retry upload" icon="refresh" disabled={busy !== null} onPress={() => void send(sl, fail.photo)} /> : null}
               </View>
             )}

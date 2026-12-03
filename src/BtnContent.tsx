@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
+import { color, radius } from './theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -53,7 +54,18 @@ export function BtnContent({ en, label, tint, textStyle, icon }: { en: string; l
   );
 }
 
+/** A square outlined button for actions the icon alone explains (camera, gallery, remove photo). `label` is translated and read by screen readers. */
+export function IconBtn({ icon, label, onPress, disabled, busy }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; busy?: boolean }) {
+  return (
+    <Pressable style={({ pressed }) => [s.iconBtn, (pressed || disabled || busy) && s.dim]} disabled={disabled || busy} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}>
+      {busy ? <ActivityIndicator color={color.cloth} /> : <Ionicons name={icon} size={22} color={color.cloth} />}
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 1, paddingVertical: 4 },
+  iconBtn: { width: 48, height: 48, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center' },
+  dim: { opacity: 0.5 },
+  row:{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 1, paddingVertical: 4 },
   text: { flexShrink: 1, textAlign: 'center', lineHeight: 22 },
 });

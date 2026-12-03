@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { BtnContent } from '../BtnContent';
+import { BtnContent, IconBtn } from '../BtnContent';
 import { Dropdown } from '../Dropdown';
 import { ActivityIndicator, Image, KeyboardTypeOptions, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useT } from '../i18n';
@@ -128,12 +128,12 @@ function ItemCard({ n, item, note, onPatch, onRemove }: { n: number; item: ItemF
         {item.photo ? (
           <>
             <Image source={{ uri: item.photo.uri }} style={s.thumb} accessibilityLabel={t('Photo of item {n}', { n: n + 1 })} />
-            <Btn label="Remove photo" icon="trash-outline" kind="plain" onPress={() => onPatch({ photo: null })} />
+            <IconBtn icon="trash-outline" label={t('Remove photo')} onPress={() => onPatch({ photo: null })} />
           </>
         ) : (
           <>
-            <Btn label="Camera" icon="camera-outline" kind="plain" busy={working} onPress={() => void take('camera')} />
-            <Btn label="Gallery" icon="images-outline" kind="plain" busy={working} onPress={() => void take('gallery')} />
+            <IconBtn icon="camera-outline" label={t('Take a photo')} busy={working} onPress={() => void take('camera')} />
+            <IconBtn icon="images-outline" label={t('Choose a photo from the gallery')} busy={working} onPress={() => void take('gallery')} />
           </>
         )}
       </View>
