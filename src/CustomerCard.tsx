@@ -20,29 +20,32 @@ export function Avatar({ name, size = AVATAR }: { name: string; size?: number })
   );
 }
 
-/** One row of the customers list: who, how to reach them, and what they owe (only when something is active). */
+/** One row of the customers list: name and mobile on the left (money under them when something is owed), loan state on the right. */
 function CustomerCardBase({ customer, onPress }: { customer: CustomerListItem; onPress?: (customer: CustomerListItem) => void }) {
   const t = useT();
   const hasActive = customer.active_loans > 0;
-  const sub = customer.mobile ?? ''; // the customer code is a running number: it reads like a row index here, so it shows only on the profile (search still finds it)
+  const mobile = customer.mobile ?? ''; // the customer code is a running number: it reads like a row index here, so it shows only on the profile
+  // The same four states the web's customer table shows.
+  const state = {
+    evidence: { text: t('{n} awaiting evidence', { n: customer.pending_evidence }), fg: color.warn, bg: color.warnBg },
+    active: { text: t('Active loan'), fg: color.ok, bg: color.okBg },
+    none: { text: t('No loan yet'), fg: color.soft, bg: '#ece7e1' },
+    no_open: { text: t('No open loan'), fg: color.soft, bg: '#ece7e1' },
+  }[customer.loan_state] ?? null;
   return (
     <Pressable
       style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}
       onPress={() => onPress?.(customer)}
       accessibilityRole="button"
-      accessibilityLabel={`${t('Customer')} ${customer.name}${sub ? `, ${sub}` : ''}${hasActive ? `, ${t('{n} active', { n: customer.active_loans })}, ${t('Outstanding')} ${customer.outstanding_formatted}` : ''}`}
+      accessibilityLabel={`${t('Customer')} ${customer.name}${mobile ? `, ${mobile}` : ''}${state ? `, ${state.text}` : ''}${hasActive ? `, ${t('Outstanding')} ${customer.outstanding_formatted}` : ''}`}
     >
       <Avatar name={customer.name} />
       <View style={s.mid}>
         <Text style={s.name} numberOfLines={1} maxFontSizeMultiplier={1.3}>{customer.name}</Text>
-        {sub ? <Text style={s.sub} numberOfLines={1} maxFontSizeMultiplier={1.3}>{sub}</Text> : null}
-        {hasActive ? (
-          <View style={s.owes}>
-            <Text style={s.amount} numberOfLines={1} maxFontSizeMultiplier={1.3}>{customer.outstanding_formatted}</Text>
-            <Text style={s.active} numberOfLines={1} maxFontSizeMultiplier={1.3}>{t('{n} active', { n: customer.active_loans })}</Text>
-          </View>
-        ) : null}
+        {mobile ? <Text style={s.sub} numberOfLines={1} maxFontSizeMultiplier={1.3}>{mobile}</Text> : null}
+        {hasActive ? <Text style={s.amount} numberOfLines={1} maxFontSizeMultiplier={1.3}>{customer.outstanding_formatted}</Text> : null}
       </View>
+      {state ? <Text style={[s.pill, { color: state.fg, backgroundColor: state.bg }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{state.text}</Text> : null}
     </Pressable>
   );
 }
@@ -54,6 +57,7 @@ const s = StyleSheet.create({
   mid: { flex: 1, gap: 2 },
   name: { color: color.ink, fontSize: font.body, lineHeight: 21, fontWeight: '600' },
   sub: { color: color.soft, fontSize: font.small, lineHeight: 18 },
-  owes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, marginTop: 2 },
   amount: { color: color.cloth, fontSize: font.body, lineHeight: 21, fontWeight: '600' },
-  active: { color: color.ok, backgroundColor: color.okBg, fontSize: 11, lineHeight: 15, fontWeight: '600', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1, overflow: 'hidden' },});
+  // One fixed column on the right, so every pill starts and ends at the same place down the list.
+  pill: { width: 96, textAlign: 'center', fontSize: 11, lineHeight: 15, fontWeight: '600', borderRadius: 12, paddingHorizontal: 6, paddingVertical: 4, overflow: 'hidden' },
+});

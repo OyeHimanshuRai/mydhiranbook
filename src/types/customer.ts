@@ -6,6 +6,8 @@ export type CustomerListItem = {
   customer_code: string | null;
   mobile: string | null;
   has_photo: boolean;
+  loan_state: 'evidence' | 'active' | 'none' | 'no_open';
+  pending_evidence: number;
   active_loans: number;
   outstanding: number | string;
   outstanding_formatted: string;
