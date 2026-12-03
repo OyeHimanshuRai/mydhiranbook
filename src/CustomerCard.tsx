@@ -21,11 +21,11 @@ export function Avatar({ name, size = AVATAR }: { name: string; size?: number })
   );
 }
 
-/** The customer's private photo; initials until it arrives or when there is none. */
-function RowAvatar({ customer }: { customer: CustomerListItem }) {
+/** The customer's private photo; initials until it arrives or when there is none. Use this wherever a saved customer is shown. */
+export function CustomerAvatar({ id, name, hasPhoto, size = AVATAR }: { id: number; name: string; hasPhoto?: boolean; size?: number }) {
   // ponytail: loads the full stored photo; add a server thumbnail if long lists feel slow
-  const uri = useAuthImage(customer.has_photo ? `/customers/${customer.id}/photo` : null);
-  return uri ? <Image source={{ uri }} style={s.photo} accessibilityIgnoresInvertColors /> : <Avatar name={customer.name} />;
+  const uri = useAuthImage(hasPhoto ? `/customers/${id}/photo` : null);
+  return uri ? <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} accessibilityIgnoresInvertColors /> : <Avatar name={name} size={size} />;
 }
 
 /** One row of the customers list: name and mobile on the left (money under them when something is owed), loan state on the right. */
@@ -48,7 +48,7 @@ function CustomerCardBase({ customer, onPress }: { customer: CustomerListItem; o
       accessibilityRole="button"
       accessibilityLabel={`${t('Customer')} ${customer.name}${code ? `, ${code}` : ''}${mobile ? `, ${mobile}` : ''}${state ? `, ${state.text}` : ''}${hasActive ? `, ${t('Outstanding')} ${customer.outstanding_formatted}` : ''}`}
     >
-      <RowAvatar customer={customer} />
+      <CustomerAvatar id={customer.id} name={customer.name} hasPhoto={customer.has_photo} />
       <View style={s.mid}>
         <Text style={s.name} numberOfLines={1} maxFontSizeMultiplier={1.3}>{customer.name}</Text>
         {mobile ? <Text style={s.sub} numberOfLines={1} maxFontSizeMultiplier={1.3}>{mobile}</Text> : null}
@@ -66,7 +66,6 @@ export const CustomerCard = memo(CustomerCardBase);
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md },
-  photo: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2 },
   mid: { flex: 1, gap: 2 },
   name: { color: color.ink, fontSize: font.body, lineHeight: 21, fontWeight: '600' },
   sub: { color: color.soft, fontSize: font.small, lineHeight: 18 },

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ReactNode, useState } from 'react';
 import { BtnContent, IconBtn } from '../BtnContent';
-import { Avatar } from '../CustomerCard';
+import { CustomerAvatar } from '../CustomerCard';
 import { Dropdown } from '../Dropdown';
 import { ActivityIndicator, Image, KeyboardTypeOptions, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useT } from '../i18n';
@@ -76,7 +76,7 @@ export function Stepper({ step, names, onGo }: { step: number; names: string[]; 
 function BorrowerLine({ borrower }: { borrower: Borrower }) {
   return (
     <>
-      <Avatar name={borrower.name} />
+      <CustomerAvatar id={borrower.id} name={borrower.name} hasPhoto={borrower.has_photo} />
       <View style={{ flex: 1 }}>
         <Text style={s.name} numberOfLines={1} maxFontSizeMultiplier={1.3}>{borrower.name}</Text>
         <Text style={s.hint} numberOfLines={1}>{borrower.mobile ?? ''}</Text>

@@ -9,7 +9,7 @@ import { color, font } from '../theme';
 // Nothing is written to disk and the cache is emptied whenever the signed-in token changes.
 const cache = new Map<string, string>();
 let cacheToken: string | null = null;
-const LIMIT = 40;
+const LIMIT = 80; // customer photos now sit on every list that names a customer
 
 function toDataUri(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

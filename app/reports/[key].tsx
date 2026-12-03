@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../src/api';
 import { IconButton } from '../../src/AppBar';
+import { CustomerAvatar } from '../../src/CustomerCard';
 import { FilterSheet } from '../../src/FilterSheet';
 import { useT } from '../../src/i18n';
 import { ReportFormat, shareReport } from '../../src/reports/shareReport';
@@ -157,7 +158,10 @@ function Row({ rkey, item }: { rkey: ReportKey; item: ReportPage['rows'][number]
     return (
       <View style={s.row}>
         <View style={s.top}><Text style={s.strong}>{r.loan_number ?? '-'}</Text><Text style={s.soft}>{day(r.date)}</Text></View>
-        <Text style={s.text}>{r.customer ?? '-'}</Text>
+        <View style={s.who}>
+          {r.customer_id && r.customer ? <CustomerAvatar id={r.customer_id} name={r.customer} hasPhoto={r.has_photo} size={32} /> : null}
+          <Text style={[s.text, { flex: 1 }]}>{r.customer ?? '-'}</Text>
+        </View>
         <KV label="Received" value={r.amount_formatted} />
         <KV label="Interest" value={r.interest_formatted} />
         <KV label="Penalty" value={r.penalty_formatted} />
@@ -181,6 +185,7 @@ const s = StyleSheet.create({
   title: { color: color.ink, fontSize: font.body, fontWeight: '600', flexShrink: 1 },
   row: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.xs },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
+  who: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   strong: { color: color.ink, fontSize: font.body, fontWeight: '600', flexShrink: 1 },
   soft: { color: color.soft, fontSize: font.small },
   text: { color: color.ink, fontSize: font.small },

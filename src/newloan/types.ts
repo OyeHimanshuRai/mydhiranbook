@@ -7,7 +7,7 @@ export type InterestType = '' | 'flat' | 'daily' | 'compound'; // '' = the shop'
 /** A photo already shrunk to 1600 px JPEG, ready for upload. */
 export type Photo = { uri: string; name: string; type: 'image/jpeg' };
 
-export type Borrower = { id: number; name: string; mobile: string | null; code: string | null };
+export type Borrower = { id: number; name: string; mobile: string | null; code: string | null; has_photo?: boolean };
 
 /** One pledged item as typed. Everything is text: the server does every calculation. */
 export type ItemForm = {

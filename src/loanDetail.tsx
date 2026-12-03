@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BtnContent } from './BtnContent';
-import { Avatar } from './CustomerCard';
+import { CustomerAvatar } from './CustomerCard';
 import { useT } from './i18n';
 import { formatDate } from './LoanCard';
 import { isPaymentKind } from './payments/types';
@@ -90,7 +90,7 @@ export function SummaryCard({ money, customer, onOpen }: { money: LoanDetail['mo
       {customer ? (
         <View style={s.who}>
           <Pressable style={({ pressed }) => [s.whoMain, pressed && s.pressed]} onPress={onOpen} accessibilityRole="button" accessibilityLabel={t('Open customer {name}', { name: customer.name })}>
-            <Avatar name={customer.name} size={44} />
+            <CustomerAvatar id={customer.id} name={customer.name} hasPhoto={customer.has_photo} size={44} />
             <View style={{ flex: 1 }}>
               <Text style={s.whoName} numberOfLines={1} maxFontSizeMultiplier={1.3}>{customer.name}</Text>
               {customer.mobile ? <Text style={s.whoSub} numberOfLines={1}>{customer.mobile}</Text> : null}

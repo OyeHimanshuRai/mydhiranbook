@@ -19,7 +19,7 @@ export type ReportInfo = { key: ReportKey; label: string };
 
 export type LoanReportRow = Loan;
 export type InterestRow = {
-  id: number; date: string | null; direction: string | null; loan_number: string | null; customer: string | null; mobile: string | null;
+  id: number; date: string | null; direction: string | null; loan_number: string | null; customer: string | null; mobile: string | null; customer_id?: number | null; has_photo?: boolean;
   amount_formatted: string; interest_formatted: string; penalty_formatted: string; principal_formatted: string;
 };
 export type CashRow = {

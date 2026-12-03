@@ -21,7 +21,7 @@ export type LoanDetail = {
     gold_rate_at_pledge: N | null;
     gold_rate_at_pledge_formatted: string | null;
   };
-  customer: { id: number; name: string; mobile: string | null } | null;
+  customer: { id: number; name: string; mobile: string | null; has_photo?: boolean } | null;
   money: Money<'principal'> & Money<'outstanding_principal'> & Money<'outstanding_interest'> & Money<'outstanding_penalty'> & Money<'total_outstanding'>;
   items: LoanItem[];
   payments: LoanPayment[];

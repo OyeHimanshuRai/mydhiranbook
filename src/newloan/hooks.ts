@@ -46,8 +46,8 @@ export function useBorrowerSearch(text: string) {
 /** The route's customer_id (set when the customer-writes screen returns here): the borrower's name from the customer endpoint. */
 export async function fetchBorrower(id: string): Promise<Borrower | null> {
   try {
-    const d = await api<{ customer: { id: number; name: string; mobile: string | null; customer_code: string | null } }>(`/customers/${encodeURIComponent(id)}`);
-    return { id: d.customer.id, name: d.customer.name, mobile: d.customer.mobile, code: d.customer.customer_code };
+    const d = await api<{ customer: { id: number; name: string; mobile: string | null; customer_code: string | null; has_photo?: boolean } }>(`/customers/${encodeURIComponent(id)}`);
+    return { id: d.customer.id, name: d.customer.name, mobile: d.customer.mobile, code: d.customer.customer_code, has_photo: d.customer.has_photo };
   } catch { return null; }
 }
 

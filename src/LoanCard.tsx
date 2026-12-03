@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { CustomerAvatar } from './CustomerCard';
 import { useT } from './i18n';
 import { color, font, radius, space, toneFor, touch } from './theme';
 
@@ -9,7 +10,7 @@ export type Loan = {
   number: string;
   status: string;
   status_label: string;
-  customer: { id: number; name: string; mobile: string | null } | null;
+  customer: { id: number; name: string; mobile: string | null; has_photo?: boolean } | null;
   principal: number | string;
   principal_formatted: string;
   outstanding: number | string;
@@ -47,8 +48,11 @@ function LoanCardBase({ loan }: { loan: Loan }) {
           </View>
         </View>
         <View style={s.who}>
-          <Text style={s.name} numberOfLines={1} maxFontSizeMultiplier={1.3}>{who}</Text>
-          {loan.customer?.mobile ? <Text style={s.mobile} numberOfLines={1}>{loan.customer.mobile}</Text> : null}
+          {loan.customer ? <CustomerAvatar id={loan.customer.id} name={loan.customer.name} hasPhoto={loan.customer.has_photo} size={40} /> : null}
+          <View style={s.whoText}>
+            <Text style={s.name} numberOfLines={1} maxFontSizeMultiplier={1.3}>{who}</Text>
+            {loan.customer?.mobile ? <Text style={s.mobile} numberOfLines={1}>{loan.customer.mobile}</Text> : null}
+          </View>
         </View>
         <View style={s.rule} />
         <View style={s.money}>
@@ -81,7 +85,8 @@ const s = StyleSheet.create({
   number: { color: color.ink, fontSize: font.body + 1, lineHeight: 24, fontWeight: '700', flexShrink: 1 },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   pillText: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
-  who: { gap: 1 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  whoText: { flex: 1, gap: 1 },
   name: { color: color.ink, fontSize: font.body, lineHeight: 22 },
   mobile: { color: color.soft, fontSize: font.small, lineHeight: 18 },
   rule: { height: 1, backgroundColor: color.line, marginVertical: space.xs },
