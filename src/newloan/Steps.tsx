@@ -249,6 +249,7 @@ export function TermsStep({ terms, onChange, items, onItems, options, preview, l
         <Chips label="Interest type" value={terms.interestType} options={TYPE_OPTIONS} onChange={(interestType) => set({ interestType })} locked={locked} />
         <Field label="Tenure (months)" value={terms.tenure} onChange={(v) => set({ tenure: v })} keyboard="number-pad" max={3} locked={locked} />
       </Two>
+      {items.some((i) => i.metal === 'gold' && !isAppraised(i) && !i.rate.trim()) ? <Text style={s.err}>{t('Enter today\'s gold rate to value the gold items.')}</Text> : null}
       <Field label="Gold rate today (24K)" prefix="₹" value={terms.goldRate} placeholder="Reference rate" keyboard="decimal-pad" max={12} locked={locked}
         onChange={(goldRate) => { onItems(applyGoldRate(items, goldRate, terms.goldRate)); set({ goldRate }); }} />
       {items.some((i) => i.metal === 'silver' && !isAppraised(i))

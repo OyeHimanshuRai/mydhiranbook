@@ -76,7 +76,7 @@ function Wizard() {
 
   const preview = useLoanPreview(step >= 2 && items.some((i) => i.description.trim() || i.gross.trim() || i.value.trim()) ? previewBody(items, terms) : null);
 
-  const ready = [!!borrower, items.every(itemReady), !!terms.principal.trim()];
+  const ready = [!!borrower, items.every((i) => itemReady(i, true)), !!terms.principal.trim() && items.every((i) => itemReady(i))];
   const shown = locked ? LAST : step;
 
   const submit = async () => {

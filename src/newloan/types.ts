@@ -114,8 +114,12 @@ export function createBody(borrower: Borrower, items: ItemForm[], t: TermsForm) 
   return b;
 }
 
-/** Presence checks only, to enable the Next button: the server decides what is valid. */
-export const itemReady = (i: ItemForm) => !!i.description.trim() && (isAppraised(i) ? !!i.value.trim() : !!(i.gross.trim() && i.purity.trim() && i.rate.trim()));
+/**
+ * Presence checks only, to enable the Next button: the server decides what is valid. `goldRateLater`: on the Items step a gold rate may still
+ * be empty, because "Gold rate today" on the Terms step fills it (as on the web's single page).
+ */
+export const itemReady = (i: ItemForm, goldRateLater = false) =>
+  !!i.description.trim() && (isAppraised(i) ? !!i.value.trim() : !!(i.gross.trim() && i.purity.trim() && (i.rate.trim() || (goldRateLater && i.metal === 'gold'))));
 
 /** POST /loans/preview (data), exactly as the server sends it, plus its rupee text. */
 export type Preview = {
