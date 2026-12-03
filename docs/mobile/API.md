@@ -169,7 +169,7 @@ All behind `view` and throttle 60/min (`mobile-documents`). They return the web'
 | Method path | Permission | Purpose | Notes |
 |---|---|---|---|
 | GET `/customers` | view | Paged list. Query: `search` (name, mobile, code), `page`, `per_page` | Never returns PAN or ID numbers |
-| GET `/customers/{customer}` | view | Profile with loan counts and amounts owed | |
+| GET `/customers/{customer}` | view | Profile with loan counts and amounts owed | `customer.kyc` is masked and includes `has_id_proof` |
 | GET `/customers/{customer}/edit` | create | Edit form data (first/last name, masked KYC) | Throttle 60/min |
 | POST `/customers` | create | Add a customer | Idem. Throttle 20/min. A duplicate mobile in the shop answers with the existing customer and `duplicate: true` |
 | PUT `/customers/{customer}` | create | Update a customer. A blank PAN or ID number keeps the stored one | Idem. Throttle 20/min |
