@@ -39,7 +39,6 @@ function LoanCardBase({ loan }: { loan: Loan }) {
       accessibilityRole="button"
       accessibilityLabel={`${t('Loan')} ${loan.number}, ${loan.status_label}, ${who}, ${t('Principal')} ${loan.principal_formatted}, ${t('Outstanding')} ${loan.outstanding_formatted}`}
     >
-      <View style={[s.edge, { backgroundColor: tone.fg }]} />
       <View style={s.body}>
         <View style={s.top}>
           <Text style={s.number} numberOfLines={1} maxFontSizeMultiplier={1.3}>{loan.number}</Text>
@@ -77,7 +76,6 @@ export const LoanCard = memo(LoanCardBase);
 
 const s = StyleSheet.create({
   card: { flexDirection: 'row', backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, minHeight: touch, overflow: 'hidden' },
-  edge: { width: 5 }, // status colour at a glance while scrolling
   body: { flex: 1, padding: space.md, gap: space.xs },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   number: { color: color.ink, fontSize: font.body + 1, lineHeight: 24, fontWeight: '700', flexShrink: 1 },
