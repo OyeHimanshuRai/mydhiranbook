@@ -68,7 +68,7 @@ class MobileCustomersTest extends TestCase
         $r = $this->fetchApi($t, '')->assertOk()->assertJsonPath('errors', []);
         $this->assertSame([$b->id, $a->id], array_column($r->json('data.customers'), 'id'));
         $row = $r->json('data.customers.1');
-        $this->assertSame(['id', 'name', 'customer_code', 'mobile', 'has_photo', 'active_loans', 'outstanding', 'outstanding_formatted'], array_keys($row));
+        $this->assertSame(['id', 'name', 'customer_code', 'mobile', 'has_photo', 'loan_state', 'pending_evidence', 'active_loans', 'outstanding', 'outstanding_formatted'], array_keys($row));
         $this->assertFalse($row['has_photo']);
         $this->assertSame(1, $row['active_loans']);
         $this->assertSame(['active_loans' => 0, 'outstanding' => '0.00'], array_intersect_key($r->json('data.customers.0'), ['active_loans' => 1, 'outstanding' => 1]));
@@ -76,6 +76,23 @@ class MobileCustomersTest extends TestCase
         $this->assertSame(['current' => 1, 'last' => 1, 'per_page' => 20, 'total' => 2], $r->json('data.page'));
         // another shop's customer never shows, even when searched for by its exact mobile
         $this->assertSame([], $this->fetchApi($t, '?search=9000000899')->assertOk()->json('data.customers'));
+    }
+
+    public function test_each_row_says_the_loan_state_the_way_the_web_table_does(): void
+    {
+        $this->customer($this->shop, 'Never', '9000000801');
+        $this->customer($this->shop, 'Open', '9000000802', true);
+        $waiting = $this->customer($this->shop, 'Waiting', '9000000803', true);
+        $done = $this->customer($this->shop, 'Done', '9000000804', true);
+        \App\Models\Dhiran\DhiranLoan::withoutGlobalScopes()->where('customer_id', $waiting->id)->update(['status' => 'pending_evidence']);
+        \App\Models\Dhiran\DhiranLoan::withoutGlobalScopes()->where('customer_id', $done->id)->update(['status' => 'closed']);
+
+        $rows = collect($this->fetchApi($this->token(), '')->assertOk()->json('data.customers'))->keyBy('mobile');
+        $this->assertSame('none', $rows['9000000801']['loan_state']);
+        $this->assertSame('active', $rows['9000000802']['loan_state']);
+        $this->assertSame('evidence', $rows['9000000803']['loan_state']);
+        $this->assertSame(1, $rows['9000000803']['pending_evidence']);
+        $this->assertSame('no_open', $rows['9000000804']['loan_state']);
     }
 
     public function test_search_by_name_partial_mobile_and_code_and_wildcards_are_literal(): void
