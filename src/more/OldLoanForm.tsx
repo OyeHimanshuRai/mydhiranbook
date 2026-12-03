@@ -12,6 +12,10 @@ type Item = { description: string; metal: Metal; purity: string; gross: string; 
 const blankItem = (): Item => ({ description: '', metal: 'gold', purity: '22', gross: '', stone: '', rate: '', value: '' });
 const TYPES = [['flat', 'Flat'], ['daily', 'Daily'], ['compound', 'Compound']] as const;
 const METALS: [Metal, string][] = [['gold', 'Gold'], ['silver', 'Silver'], ['other', 'Other']];
+// The web old-loan form's own choices.
+const PURITIES: Record<'gold' | 'silver', [string, string][]> = {
+  gold: ['24', '22', '20', '18', '14'].map((p) => [p, `${p}K`]), silver: ['999', '958', '925', '900', '800'].map((p) => [p, p]),
+};
 
 const money = (t: string) => { let v = t.replace(/[^0-9.]/g, ''); const i = v.indexOf('.'); if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 2); return v.slice(0, 14); };
 const weight = (t: string) => { let v = t.replace(/[^0-9.]/g, ''); const i = v.indexOf('.'); if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '').slice(0, 3); return v.slice(0, 10); };
@@ -116,7 +120,7 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
               input('Appraised value *', it.value, (v) => setItem(i, { value: money(v) }), { field: `items.${i}.market_value`, keyboard: 'decimal-pad' })
             ) : (
               <>
-                {input(it.metal === 'gold' ? 'Purity * (karat, e.g. 22)' : 'Purity * (e.g. 925)', it.purity, (v) => setItem(i, { purity: weight(v) }), { field: `items.${i}.purity`, keyboard: 'decimal-pad', max: 6 })}
+                {choice('Purity', it.purity, PURITIES[it.metal], (purity) => setItem(i, { purity }))}
                 {input('Gross weight (g) *', it.gross, (v) => setItem(i, { gross: weight(v) }), { field: `items.${i}.gross_weight`, keyboard: 'decimal-pad' })}
                 {input('Stone weight (g)', it.stone, (v) => setItem(i, { stone: weight(v) }), { field: `items.${i}.stone_weight`, keyboard: 'decimal-pad' })}
                 {input('Rate per gram on that date *', it.rate, (v) => setItem(i, { rate: money(v) }), { field: `items.${i}.rate_per_gram_at_pledge`, keyboard: 'decimal-pad' })}

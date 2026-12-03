@@ -1,18 +1,21 @@
+import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { api } from '../../src/api';
 import { AppBar } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
 import { useT } from '../../src/i18n';
 import { Card } from '../../src/loanDetail';
 import { fetchBorrower, useCreateLoan, useLoanDraft, useLoanPreview } from '../../src/newloan/hooks';
 import { uploadPhoto } from '../../src/newloan/photo';
-import { BorrowerStep, Btn, ItemsStep, PreviewPanel, ReviewStep, Stepper, TermsStep } from '../../src/newloan/Steps';
-import { Borrower, createBody, draftHasContent, emptyItem, emptyTerms, fromDraft, itemReady, ItemForm, previewBody, TermsForm, toDraft } from '../../src/newloan/types';
+import { BorrowerKyc, BorrowerStep, Btn, DOCS, ItemsStep, KycStep, PreviewPanel, ReviewStep, Stepper, TermsStep } from '../../src/newloan/Steps';
+import { Borrower, createBody, Docs, draftHasContent, emptyItem, emptyTerms, fromDraft, itemReady, ItemForm, Options, previewBody, TermsForm, toDraft, withDefaults } from '../../src/newloan/types';
 import { color, font, radius, space } from '../../src/theme';
 
-const STEPS = ['Borrower', 'Items', 'Terms', 'Review'];
+const STEPS = ['Borrower', 'Items', 'Terms', 'KYC', 'Review']; // the web form's sections, then a last look
+const LAST = STEPS.length;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export default function NewLoan() {
@@ -38,6 +41,7 @@ function Wizard() {
   const [borrower, setBorrower] = useState<Borrower | null>(null);
   const [items, setItems] = useState<ItemForm[]>(() => [emptyItem()]);
   const [terms, setTerms] = useState<TermsForm>(emptyTerms);
+  const [docs, setDocs] = useState<Docs>({});
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
   const [skipped, setSkipped] = useState<{ id: number; failed: number } | null>(null);
 
@@ -49,6 +53,14 @@ function Wizard() {
     return () => { live = false; };
   }, [customerParam]);
 
+  const options = useQuery({ queryKey: ['new-loan-options'], queryFn: () => api<Options>('/new-loan/options') });
+  useEffect(() => { if (options.data) setTerms((now) => withDefaults(now, options.data)); }, [options.data]);
+  const kyc = useQuery({
+    queryKey: ['customer', String(borrower?.id), 'kyc'], enabled: !!borrower,
+    queryFn: () => api<{ customer: { kyc: BorrowerKyc } }>(`/customers/${borrower?.id}`).then((d) => d.customer.kyc),
+  });
+  useEffect(() => { setDocs({}); }, [borrower?.id]); // never carry one borrower's papers to the next
+
   const create = useCreateLoan();
   const locked = create.phase !== 'idle';
 
@@ -58,30 +70,34 @@ function Wizard() {
     if (!draft.found) return;
     const d = fromDraft(draft.found);
     if (d.items.length) setItems(d.items);
-    setTerms(d.terms);
+    setTerms(options.data ? withDefaults(d.terms, options.data) : d.terms);
     draft.accept();
   };
 
   const preview = useLoanPreview(step >= 2 && items.some((i) => i.description.trim() || i.gross.trim() || i.value.trim()) ? previewBody(items, terms) : null);
 
   const ready = [!!borrower, items.every(itemReady), !!terms.principal.trim()];
-  const shown = locked ? 4 : step;
+  const shown = locked ? LAST : step;
 
   const submit = async () => {
     if (!borrower) return;
     const d = await create.submit(createBody(borrower, items, terms));
     if (!d) return;
     draft.stop();
-    // Item photos: the new loan's items come back in the order they were listed.
+    // Item photos and the borrower's papers: the new loan's items come back in the order they were listed.
     const serverItems = [...d.loan.items].sort((a, b) => a.id - b.id);
     const jobs = items.flatMap((it, n) => {
       const id = serverItems[n]?.id;
-      return id === undefined ? [] : it.photos.map((photo) => ({ photo, id }));
+      return id === undefined ? [] : it.photos.map((photo) => ({ photo, type: 'item_photo', id: id as number | undefined }));
     });
+    for (const doc of DOCS) {
+      const photo = docs[doc.key];
+      if (photo) jobs.push({ photo, type: doc.key, id: undefined });
+    }
     let failed = 0;
     setUploading({ done: 0, total: jobs.length });
     for (const [n, j] of jobs.entries()) {
-      try { await uploadPhoto(d.loan.loan.id, j.photo, 'item_photo', j.id); } catch { failed++; }
+      try { await uploadPhoto(d.loan.loan.id, j.photo, j.type, j.id); } catch { failed++; }
       setUploading({ done: n + 1, total: jobs.length });
     }
     if (failed) { setSkipped({ id: d.loan.loan.id, failed }); return; }
@@ -92,7 +108,7 @@ function Wizard() {
     return (
       <View style={s.body}>
         <Card title="Loan created">
-          <Text style={s.text}>{skipped.failed === 1 ? t('The loan was created, but 1 item photo was not uploaded. Add it on the loan screen.') : t('The loan was created, but {n} item photos were not uploaded. Add them on the loan screen.', { n: skipped.failed })}</Text>
+          <Text style={s.text}>{skipped.failed === 1 ? t('The loan was created, but 1 photo was not uploaded. Add it on the loan screen.') : t('The loan was created, but {n} photos were not uploaded. Add them on the loan screen.', { n: skipped.failed })}</Text>
           <Btn label="Open loan" onPress={() => router.replace(`/loan/${skipped.id}`)} />
         </Card>
       </View>
@@ -103,6 +119,12 @@ function Wizard() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <Stepper step={shown} names={STEPS} onGo={locked ? undefined : setStep} />
+        {options.isError ? (
+          <View style={s.notice} accessibilityRole="alert">
+            <Text style={s.noticeText}>{t('Could not load the shop settings.')}</Text>
+            <Btn label="Try again" kind="plain" onPress={() => void options.refetch()} />
+          </View>
+        ) : null}
 
         {draft.found && !locked ? (
           <View style={s.notice} accessibilityRole="alert">
@@ -115,17 +137,18 @@ function Wizard() {
         ) : null}
 
         {shown === 1 ? <BorrowerStep borrower={borrower} onPick={setBorrower} onAddNew={() => router.push({ pathname: '/customer/new', params: { returnTo: 'newloan' } } as never)} /> : null}
-        {shown === 2 ? <ItemsStep items={items} onChange={setItems} previewItems={preview.data?.items} /> : null}
+        {shown === 2 ? <ItemsStep items={items} onChange={setItems} previewItems={preview.data?.items} options={options.data} goldRate={terms.goldRate} /> : null}
         {shown === 3 ? (
           <>
-            <TermsStep terms={terms} onChange={setTerms} preview={preview.data} />
-            <PreviewPanel data={preview.data} loading={preview.loading} error={preview.error} />
+            <TermsStep terms={terms} onChange={setTerms} items={items} onItems={setItems} options={options.data} preview={preview.data} />
+            <PreviewPanel data={preview.data} principal={terms.principal} loading={preview.loading} error={preview.error} />
           </>
         ) : null}
-        {shown === 4 ? (
+        {shown === 4 ? <KycStep kyc={kyc.data} docs={docs} onDocs={setDocs} notes={terms.notes} onNotes={(notes) => setTerms({ ...terms, notes })} /> : null}
+        {shown === LAST ? (
           <>
-            <ReviewStep borrower={borrower} items={items} terms={terms} preview={preview.data} onEdit={locked ? undefined : setStep} />
-            <PreviewPanel data={preview.data} loading={preview.loading} error={preview.error} />
+            <ReviewStep borrower={borrower} items={items} terms={terms} docs={docs} options={options.data} preview={preview.data} onEdit={locked ? undefined : setStep} />
+            <PreviewPanel data={preview.data} principal={terms.principal} loading={preview.loading} error={preview.error} />
             {create.phase === 'ambiguous' ? (
               <View style={s.notice} accessibilityRole="alert">
                 <Text style={s.noticeText}>{t('We could not confirm whether the loan was created. Your details are locked. Try again to send the same request safely, or look in the Loans list first.')}</Text>
@@ -147,7 +170,7 @@ function Wizard() {
       <View style={[s.footer, { paddingBottom: insets.bottom + space.sm }]}>
         {!locked && shown > 1 ? <Btn label="Back" kind="plain" onPress={() => setStep(shown - 1)} /> : null}
         <View style={{ flex: 1 }}>
-          {shown < 4 ? <Btn label="Next" disabled={!ready[shown - 1]} onPress={() => setStep(shown + 1)} />
+          {shown < LAST ? <Btn label="Next" disabled={shown < 4 && !ready[shown - 1]} onPress={() => setStep(shown + 1)} />
             : create.phase === 'conflict' || create.phase === 'done' ? null
             : <Btn label={create.phase === 'ambiguous' ? 'Try again' : 'Create loan'} busy={create.pending} onPress={() => void submit()} />}
         </View>

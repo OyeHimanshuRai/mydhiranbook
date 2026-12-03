@@ -3,18 +3,18 @@ import { ReactNode, useState } from 'react';
 import { BtnContent, IconBtn } from '../BtnContent';
 import { CustomerAvatar } from '../CustomerCard';
 import { Dropdown } from '../Dropdown';
-import { ActivityIndicator, Image, KeyboardTypeOptions, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardTypeOptions, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useT } from '../i18n';
 import { Card, Cell, Row } from '../loanDetail';
 import { METHODS, PaymentMethod } from '../payments/types';
 import { color, font, radius, space, touch } from '../theme';
 import { useBorrowerSearch } from './hooks';
 import { pickPhoto } from './photo';
-import { Borrower, emptyItem, InterestType, ItemForm, MAX_ITEMS, MAX_PHOTOS, Metal, Preview, TermsForm } from './types';
+import { applyGoldRate, Borrower, DocKey, Docs, emptyItem, InterestType, isAppraised, ItemForm, MAX_ITEMS, MAX_PHOTOS, Metal, metalDefaults, Options, Preview, TermsForm, ValueMode } from './types';
 
-export function Field({ label: en, value, onChange, keyboard = 'default', placeholder, max = 60, locked, hint, icon, prefix, big }: {
+export function Field({ label: en, value, onChange, keyboard = 'default', placeholder, max = 60, locked, hint, icon, prefix, big, multi }: {
   label: string; value: string; onChange: (v: string) => void; keyboard?: KeyboardTypeOptions; placeholder?: string; max?: number; locked?: boolean; hint?: string;
-  icon?: keyof typeof Ionicons.glyphMap; prefix?: string; big?: boolean;
+  icon?: keyof typeof Ionicons.glyphMap; prefix?: string; big?: boolean; multi?: boolean;
 }) {
   const t = useT();
   const label = t(en);
@@ -26,7 +26,7 @@ export function Field({ label: en, value, onChange, keyboard = 'default', placeh
         {prefix ? <Text style={[s.prefix, big && s.bigText]}>{prefix}</Text> : null}
         <TextInput
           style={[s.input, big && s.bigText]} value={value} onChangeText={onChange} keyboardType={keyboard} placeholder={placeholder ? t(placeholder) : undefined} placeholderTextColor="#a8a29e"
-          maxLength={max} editable={!locked} autoCorrect={false} accessibilityLabel={label}
+          maxLength={max} editable={!locked} multiline={multi} autoCorrect={false} accessibilityLabel={label}
         />
       </View>
       {hint ? <Text style={s.hint}>{t(hint)}</Text> : null}
@@ -56,7 +56,7 @@ export function Btn({ label: en, onPress, kind = 'primary', disabled, busy, icon
 export function Stepper({ step, names, onGo }: { step: number; names: string[]; onGo?: (n: number) => void }) {
   const t = useT();
   return (
-    <View style={s.stepper} accessibilityLabel={t('Step {n} of 4: {name}', { n: step, name: t(names[step - 1]) })}>
+    <View style={s.stepper} accessibilityLabel={t('Step {n} of {total}: {name}', { n: step, total: names.length, name: t(names[step - 1]) })}>
       {names.map((name, i) => {
         const n = i + 1;
         const done = n < step;
@@ -116,21 +116,22 @@ export function BorrowerStep({ borrower, onPick, onAddNew }: { borrower: Borrowe
 
 /* ---------- step 2: items ---------- */
 
-const METAL_OPTIONS: { key: Metal; label: string }[] = [{ key: 'gold', label: 'Gold' }, { key: 'silver', label: 'Silver' }, { key: 'other', label: 'Other' }];
+const METAL_OPTIONS: { key: Metal; label: string }[] = [{ key: 'gold', label: 'Gold' }, { key: 'silver', label: 'Silver' }, { key: 'other', label: 'Other (diamond, platinum, watch…)' }];
+const MODE_OPTIONS: { key: ValueMode; label: string }[] = [{ key: 'metal', label: 'Auto (metal value)' }, { key: 'appraised', label: 'Appraised (enter value)' }];
 
-export function ItemsStep({ items, onChange, previewItems }: { items: ItemForm[]; onChange: (items: ItemForm[]) => void; previewItems?: Preview['items'] }) {
+export function ItemsStep({ items, onChange, previewItems, options, goldRate }: { items: ItemForm[]; onChange: (items: ItemForm[]) => void; previewItems?: Preview['items']; options?: Options; goldRate: string }) {
   const set = (n: number, patch: Partial<ItemForm>) => onChange(items.map((it, i) => (i === n ? { ...it, ...patch } : it)));
   return (
     <>
       {items.map((it, n) => (
-        <ItemCard key={it.key} n={n} item={it} note={previewItems?.[n]} onPatch={(p) => set(n, p)} onRemove={items.length > 1 ? () => onChange(items.filter((_, i) => i !== n)) : undefined} />
+        <ItemCard key={it.key} n={n} item={it} note={previewItems?.[n]} options={options} goldRate={goldRate} onPatch={(p) => set(n, p)} onRemove={items.length > 1 ? () => onChange(items.filter((_, i) => i !== n)) : undefined} />
       ))}
-      {items.length < MAX_ITEMS ? <Btn label="Add another item" kind="plain" onPress={() => onChange([...items, emptyItem()])} /> : null}
+      {items.length < MAX_ITEMS ? <Btn label="Add another item" kind="plain" onPress={() => onChange([...items, emptyItem(goldRate)])} /> : null}
     </>
   );
 }
 
-function ItemCard({ n, item, note, onPatch, onRemove }: { n: number; item: ItemForm; note?: Preview['items'][number]; onPatch: (p: Partial<ItemForm>) => void; onRemove?: () => void }) {
+function ItemCard({ n, item, note, options, goldRate, onPatch, onRemove }: { n: number; item: ItemForm; note?: Preview['items'][number]; options?: Options; goldRate: string; onPatch: (p: Partial<ItemForm>) => void; onRemove?: () => void }) {
   const t = useT();
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -142,7 +143,12 @@ function ItemCard({ n, item, note, onPatch, onRemove }: { n: number; item: ItemF
     else if (r.photo) onPatch({ photos: [...item.photos, r.photo].slice(0, MAX_PHOTOS) });
   };
   const other = item.metal === 'other';
-  const metal = <Chips label="Metal" value={item.metal} options={METAL_OPTIONS} onChange={(m) => onPatch({ metal: m })} />;
+  const silver = item.metal === 'silver';
+  const presets = item.metal === 'other' ? [] : options?.purity[item.metal] ?? [];
+  const purities = [...presets.map((p) => ({ key: p.value, label: p.label })), { key: 'other', label: 'Other' }];
+  // A rate belongs to one metal: changing metal drops it (gold takes today's rate again).
+  const metal = <Chips label="Metal" value={item.metal} options={METAL_OPTIONS} onChange={(m) => { if (m !== item.metal) onPatch({ ...metalDefaults(m), rate: m === 'gold' ? goldRate : '' }); }} />;
+  const weight = (g: number | undefined) => (g === undefined ? null : `${g.toFixed(3)} g`);
   return (
     <View style={s.card}>
       <View style={s.head}>
@@ -150,27 +156,34 @@ function ItemCard({ n, item, note, onPatch, onRemove }: { n: number; item: ItemF
         {onRemove ? <Pressable style={s.link} onPress={onRemove} accessibilityRole="button" accessibilityLabel={t('Remove item')}><Text style={s.linkText}>{t('Remove item')}</Text></Pressable> : null}
       </View>
       <Field label="Description" value={item.description} onChange={(v) => onPatch({ description: v })} placeholder="e.g. Gold chain" max={255} />
-      {other ? (
-        <>
-          {metal}
-          <Field label="Appraised value (Rs)" value={item.value} onChange={(v) => onPatch({ value: v })} keyboard="decimal-pad" max={14} />
-          <Field label="Gross weight (g), optional" value={item.gross} onChange={(v) => onPatch({ gross: v })} keyboard="decimal-pad" max={12} />
-        </>
-      ) : (
+      <Field label="HUID" value={item.huid} onChange={(v) => onPatch({ huid: v })} placeholder="6-character ID" max={12} />
+      {other ? metal : (
         <>
           <Two>
             {metal}
-            <Field label={item.metal === 'gold' ? 'Purity (karat)' : 'Purity (fineness)'} value={item.purity} onChange={(v) => onPatch({ purity: v })} placeholder={item.metal === 'gold' ? '22' : '925'} keyboard="decimal-pad" max={7} />
+            <Chips label="Purity" value={item.pick} options={purities} onChange={(pick) => { if (pick !== item.pick) onPatch({ pick, purity: pick === 'other' ? '' : pick }); }} />
           </Two>
-          <Two>
-            <Field label="Gross (g)" value={item.gross} onChange={(v) => onPatch({ gross: v })} keyboard="decimal-pad" max={12} />
-            <Field label="Stone (g)" value={item.stone} onChange={(v) => onPatch({ stone: v })} keyboard="decimal-pad" max={12} />
-          </Two>
-          <Field label="Rate per gram (Rs)" value={item.rate} onChange={(v) => onPatch({ rate: v })} keyboard="decimal-pad" max={12} />
+          {item.pick === 'other' ? <Field label={silver ? 'Custom fineness' : 'Custom karat'} value={item.purity} onChange={(v) => onPatch({ purity: v })} placeholder={silver ? 'e.g. 925.5' : 'e.g. 22.5'} keyboard="decimal-pad" max={7} /> : null}
+          <Chips label="Valuation" value={item.mode} options={MODE_OPTIONS} onChange={(mode) => onPatch({ mode })} />
         </>
       )}
+      {isAppraised(item)
+        ? <Field label="Appraised value" prefix="₹" value={item.value} onChange={(v) => onPatch({ value: v })} placeholder="0.00" keyboard="decimal-pad" max={14} />
+        : <Field label={silver ? 'Silver rate per gram (999)' : 'Gold rate per gram (24K)'} prefix="₹" value={item.rate} onChange={(v) => onPatch({ rate: v })} placeholder="0.00" keyboard="decimal-pad" max={12} />}
       {note?.purity_note ? <Text style={s.hint}>{note.purity_note}</Text> : null}
+      <Two>
+        <Field label="Gross weight" value={item.gross} onChange={(v) => onPatch({ gross: v })} placeholder="0.000 g" keyboard="decimal-pad" max={12} />
+        <Field label="Stone / other weight" value={item.stone} onChange={(v) => onPatch({ stone: v })} placeholder="0.000 g" keyboard="decimal-pad" max={12} />
+      </Two>
+      <View style={s.values}>
+        <Cell cols={2} label="Net weight" value={weight(note?.net_metal_weight)} />
+        {other ? null : <Cell cols={2} label="Fine (pure metal) weight" value={weight(note?.fine_weight)} />}
+      </View>
       {note?.stone_too_heavy ? <Text style={s.err}>{t('Stone weight must be less than the gross weight.')}</Text> : null}
+      <View style={s.values}>
+        <Cell cols={2} label="Market value" value={note?.market_value_formatted ?? null} />
+        <Cell cols={2} label="Loan value" value={note?.loan_value_formatted ?? null} bold tone={color.cloth} />
+      </View>
       <View style={s.photoRow}>
         <Text style={[s.label, { flex: 1 }]}>{`${t('Item photo')}  ${item.photos.length}/${MAX_PHOTOS}`}</Text>
         {item.photos.length < MAX_PHOTOS ? (
@@ -193,53 +206,111 @@ function ItemCard({ n, item, note, onPatch, onRemove }: { n: number; item: ItemF
         </View>
       ) : null}
       {photoError ? <Text style={s.err} accessibilityRole="alert">{t(photoError)}</Text> : null}
-      {note ? (
-        <View style={s.values}>
-          <Cell cols={2} label="Market value" value={note.market_value_formatted} />
-          <Cell cols={2} label="Loan value" value={note.loan_value_formatted} bold tone={color.cloth} />
-        </View>
-      ) : null}
     </View>
   );
 }
 
 /* ---------- step 3: terms ---------- */
 
-const TYPE_OPTIONS: { key: InterestType; label: string }[] = [{ key: '', label: 'Shop default' }, { key: 'flat', label: 'Flat' }, { key: 'daily', label: 'Daily' }, { key: 'compound', label: 'Compound' }];
-const ADVANCE_OPTIONS = [{ key: '0', label: 'None' }, { key: '1', label: '1 month' }, { key: '2', label: '2 months' }, { key: '3', label: '3 months' }];
+const TYPE_OPTIONS: { key: InterestType; label: string }[] = [{ key: 'flat', label: 'Flat (Simple)' }, { key: 'daily', label: 'Daily' }, { key: 'compound', label: 'Compound' }];
+const ADVANCE_OPTIONS = [{ key: '1', label: 'First month now' }, { key: '2', label: 'First 2 months now' }, { key: '3', label: 'First 3 months now' }];
 
-export function TermsStep({ terms, onChange, preview, locked }: { terms: TermsForm; onChange: (t: TermsForm) => void; preview: Preview | null; locked?: boolean }) {
+export function TermsStep({ terms, onChange, items, onItems, options, preview, locked }: { terms: TermsForm; onChange: (t: TermsForm) => void; items: ItemForm[]; onItems: (items: ItemForm[]) => void; options?: Options; preview: Preview | null; locked?: boolean }) {
   const t = useT();
   const set = (patch: Partial<TermsForm>) => onChange({ ...terms, ...patch });
   const bad = !!preview && (preview.principalProblem || preview.overLimit);
+  const on = terms.advance !== '' && terms.advance !== '0';
   return (
-    <>
-      <View style={s.card}>
-        <Field label="Loan amount" prefix="₹" big value={terms.principal} onChange={(v) => set({ principal: v })} keyboard="decimal-pad" max={15} locked={locked} />
-        {preview ? <Text style={bad ? s.err : s.hint}>{`${t('Maximum loan')} ${preview.formatted.maxPrincipal}`}</Text> : null}
-      </View>
-      <View style={s.card}>
-        <Two>
-          <Field label="Rate (% / month)" value={terms.rate} onChange={(v) => set({ rate: v })} keyboard="decimal-pad" max={6} placeholder="Shop default" locked={locked} />
-          <Field label="Tenure (months)" value={terms.tenure} onChange={(v) => set({ tenure: v })} keyboard="number-pad" max={3} placeholder="Shop default" locked={locked} />
-        </Two>
-        <Two>
-          <Chips label="Interest type" value={terms.interestType} options={TYPE_OPTIONS} onChange={(interestType) => set({ interestType })} locked={locked} />
-          <Chips label="Advance interest" value={terms.advance} options={ADVANCE_OPTIONS} onChange={(advance) => set({ advance })} locked={locked} />
-        </Two>
-        <Chips<PaymentMethod> label="Paid out by" value={terms.method} options={METHODS} onChange={(method) => set({ method })} locked={locked} />
-      </View>
-    </>
+    <View style={s.card}>
+      {options?.advance.enabled ? (
+        <>
+          <View style={s.photoRow}>
+            <Text style={[s.name, { flex: 1 }]}>{t('Interest paid in advance')}</Text>
+            <Switch value={on} disabled={locked} onValueChange={(v) => set({ advance: v ? String(options.advance.default_months) : '0' })} trackColor={{ true: color.cloth }} accessibilityLabel={t('Interest paid in advance')} />
+          </View>
+          {on ? <Chips label="Months taken now" value={terms.advance} options={ADVANCE_OPTIONS} onChange={(advance) => set({ advance })} locked={locked} /> : null}
+        </>
+      ) : null}
+      <Field label="Principal amount" prefix="₹" big value={terms.principal} onChange={(v) => set({ principal: v })} keyboard="decimal-pad" max={15} locked={locked} />
+      {preview ? (
+        <View style={s.rows}>
+          <Text style={bad ? s.err : s.hint}>{preview.principalHint}</Text>
+          <Row label="Maximum principal" value={preview.formatted.maxPrincipal} bold />
+          <Row label="Items' market value" value={preview.formatted.totalMarketValue} />
+          <Row label={preview.overLimit ? 'Over the limit by' : 'Still available'} value={preview.formatted.limitDifference} />
+          <View style={s.meter} accessible accessibilityLabel={preview.limitLabel}><View style={[s.meterOn, { width: `${Math.round(preview.limitRatio * 100)}%` }, preview.overLimit && s.meterBad]} /></View>
+        </View>
+      ) : null}
+      <Two>
+        <Field label="Interest rate (% / month)" value={terms.rate} onChange={(v) => set({ rate: v })} keyboard="decimal-pad" max={6} locked={locked} />
+        <Field label="Penalty rate (% / month)" value={terms.penalty} onChange={(v) => set({ penalty: v })} keyboard="decimal-pad" max={6} locked={locked} />
+      </Two>
+      <Two>
+        <Chips label="Interest type" value={terms.interestType} options={TYPE_OPTIONS} onChange={(interestType) => set({ interestType })} locked={locked} />
+        <Field label="Tenure (months)" value={terms.tenure} onChange={(v) => set({ tenure: v })} keyboard="number-pad" max={3} locked={locked} />
+      </Two>
+      <Field label="Gold rate today (24K)" prefix="₹" value={terms.goldRate} placeholder="Reference rate" keyboard="decimal-pad" max={12} locked={locked}
+        onChange={(goldRate) => { onItems(applyGoldRate(items, goldRate, terms.goldRate)); set({ goldRate }); }} />
+      {items.some((i) => i.metal === 'silver' && !isAppraised(i))
+        ? <Field label="Silver rate today (pure, per gram)" prefix="₹" value={terms.silverRate} onChange={(silverRate) => set({ silverRate })} placeholder="Reference rate" keyboard="decimal-pad" max={12} locked={locked} />
+        : null}
+      <Chips<PaymentMethod> label="Paid out by" value={terms.method} options={METHODS} onChange={(method) => set({ method })} locked={locked} />
+    </View>
   );
 }
 
-/* ---------- step 4: review ---------- */
+/* ---------- step 4: KYC and notes ---------- */
+
+export const DOCS: { key: DocKey; label: string }[] = [{ key: 'id_proof_front', label: 'ID proof, front' }, { key: 'id_proof_back', label: 'ID proof, back' }, { key: 'pan_card', label: 'PAN card' }];
+
+export type BorrowerKyc = { pan_masked: string | null; aadhaar_masked: string | null; has_id_proof: boolean };
+
+/** The borrower's saved numbers (masked by the server) and their papers; the loan itself takes the numbers server-side. */
+export function KycStep({ kyc, docs, onDocs, notes, onNotes }: { kyc?: BorrowerKyc; docs: Docs; onDocs: (d: Docs) => void; notes: string; onNotes: (v: string) => void }) {
+  const t = useT();
+  const [error, setError] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  const take = async (key: DocKey, source: 'camera' | 'gallery') => {
+    setWorking(true); setError(null);
+    const r = await pickPhoto(source);
+    setWorking(false);
+    if (r.error) setError(r.error);
+    else if (r.photo) onDocs({ ...docs, [key]: r.photo });
+  };
+  return (
+    <View style={s.card}>
+      <View style={s.grid}>
+        <Cell cols={2} label="PAN" value={kyc ? kyc.pan_masked ?? t('Not added') : null} />
+        <Cell cols={2} label="Aadhaar card" value={kyc ? kyc.aadhaar_masked ?? t('Not added') : null} />
+      </View>
+      {kyc?.has_id_proof ? <Text style={s.hint}>{t('This borrower already has an ID proof saved. Add one here only if it has changed.')}</Text> : null}
+      {DOCS.map((d) => {
+        const shot = docs[d.key];
+        return (
+          <View key={d.key} style={s.photoRow}>
+            {shot ? <Image source={{ uri: shot.uri }} style={s.mini} accessibilityLabel={t(d.label)} /> : null}
+            <Text style={[s.label, { flex: 1 }]}>{t(d.label)}</Text>
+            <IconBtn icon="camera-outline" label={`${t('Take a photo')}: ${t(d.label)}`} busy={working} onPress={() => void take(d.key, 'camera')} />
+            <IconBtn icon="images-outline" label={`${t('Choose a photo from the gallery')}: ${t(d.label)}`} busy={working} onPress={() => void take(d.key, 'gallery')} />
+            {shot ? <IconBtn icon="trash-outline" label={`${t('Remove photo')}: ${t(d.label)}`} onPress={() => onDocs({ ...docs, [d.key]: undefined })} /> : null}
+          </View>
+        );
+      })}
+      {error ? <Text style={s.err} accessibilityRole="alert">{t(error)}</Text> : null}
+      <Field label="Notes" value={notes} onChange={onNotes} placeholder="Anything else to remember about this loan" max={1000} multi />
+    </View>
+  );
+}
+
+/* ---------- step 5: review ---------- */
 
 /** Everything typed, section by section; the pencil goes back to that step (hidden once the loan is being sent). */
-export function ReviewStep({ borrower, items, terms, preview, onEdit }: { borrower: Borrower | null; items: ItemForm[]; terms: TermsForm; preview: Preview | null; onEdit?: (step: number) => void }) {
+export function ReviewStep({ borrower, items, terms, docs, options, preview, onEdit }: { borrower: Borrower | null; items: ItemForm[]; terms: TermsForm; docs: Docs; options?: Options; preview: Preview | null; onEdit?: (step: number) => void }) {
   const t = useT();
   const edit = (step: number, name: string) => (onEdit ? <IconBtn plain icon="create-outline" label={`${t('Edit')} ${t(name)}`} onPress={() => onEdit(step)} /> : null);
-  const label = (options: { key: string; label: string }[], key: string) => t(options.find((o) => o.key === key)?.label ?? key);
+  const label = (list: { key: string; label: string }[], key: string) => t(list.find((o) => o.key === key)?.label ?? key);
+  const purity = (i: ItemForm) => (i.metal === 'other' ? '' : options?.purity[i.metal].find((p) => p.value === i.pick)?.label ?? i.purity);
+  const papers = DOCS.filter((d) => docs[d.key]).map((d) => t(d.label)).join(', ');
   return (
     <>
       <Card title="Borrower" aside={edit(1, 'Borrower')}>
@@ -251,7 +322,7 @@ export function ReviewStep({ borrower, items, terms, preview, onEdit }: { borrow
             {it.photos[0] ? <Image source={{ uri: it.photos[0].uri }} style={s.mini} /> : <View style={s.num}><Text style={s.numText}>{n + 1}</Text></View>}
             <View style={{ flex: 1 }}>
               <Text style={s.name} numberOfLines={2} maxFontSizeMultiplier={1.3}>{it.description}</Text>
-              <Text style={s.hint} numberOfLines={1}>{[label(METAL_OPTIONS, it.metal), it.metal === 'other' ? '' : it.purity, it.gross ? `${it.gross} g` : ''].filter(Boolean).join(' · ')}</Text>
+              <Text style={s.hint} numberOfLines={2}>{[label(METAL_OPTIONS, it.metal), purity(it), it.gross ? `${it.gross} g` : '', isAppraised(it) ? t('Appraised value') : '', it.huid ? `HUID ${it.huid}` : ''].filter(Boolean).join(' · ')}</Text>
             </View>
             {preview?.items[n] ? <Text style={s.amount} maxFontSizeMultiplier={1.3}>{preview.items[n].market_value_formatted}</Text> : null}
           </View>
@@ -259,13 +330,17 @@ export function ReviewStep({ borrower, items, terms, preview, onEdit }: { borrow
       </Card>
       <Card title="Terms" aside={edit(3, 'Terms')}>
         <View style={s.grid}>
-          <Cell cols={2} label="Loan amount" value={terms.principal ? `₹${terms.principal}` : null} bold />
+          <Cell cols={2} label="Principal amount" value={terms.principal ? `₹${terms.principal}` : null} bold />
           <Cell cols={2} label="Paid out by" value={label(METHODS, terms.method)} />
-          <Cell cols={2} label="Interest rate" value={terms.rate ? `${terms.rate}% ${t('per month')}` : t('Shop default')} />
-          <Cell cols={2} label="Tenure" value={terms.tenure ? `${terms.tenure} ${t('months')}` : t('Shop default')} />
-          <Cell cols={2} label="Interest type" value={label(TYPE_OPTIONS, terms.interestType)} />
-          <Cell cols={2} label="Advance interest" value={label(ADVANCE_OPTIONS, terms.advance)} />
+          <Cell cols={2} label="Interest rate (% / month)" value={terms.rate || null} />
+          <Cell cols={2} label="Penalty rate (% / month)" value={terms.penalty || null} />
+          <Cell cols={2} label="Interest type" value={terms.interestType ? label(TYPE_OPTIONS, terms.interestType) : null} />
+          <Cell cols={2} label="Tenure (months)" value={terms.tenure || null} />
+          {options?.advance.enabled ? <Cell cols={2} label="Interest paid in advance" value={terms.advance && terms.advance !== '0' ? label(ADVANCE_OPTIONS, terms.advance) : t('No')} /> : null}
         </View>
+      </Card>
+      <Card title="KYC & notes" aside={edit(4, 'KYC & notes')}>
+        <Text style={s.hint}>{[papers, terms.notes].filter(Boolean).join('\n') || t('Not added')}</Text>
       </Card>
     </>
   );
@@ -273,30 +348,26 @@ export function ReviewStep({ borrower, items, terms, preview, onEdit }: { borrow
 
 /* ---------- the server's numbers ---------- */
 
-export function PreviewPanel({ data, loading, error }: { data: Preview | null; loading: boolean; error: string | null }) {
+export function PreviewPanel({ data, principal, loading, error }: { data: Preview | null; principal: string; loading: boolean; error: string | null }) {
   const t = useT();
   return (
     <Card title="Loan summary" aside={loading ? <ActivityIndicator color={color.cloth} /> : null}>
       {error ? <Text style={s.err} accessibilityRole="alert">{t(error)}</Text> : null}
       {data ? (
-        <>
-          <View style={s.cash} accessible accessibilityLabel={`${t('Cash to hand over')}: ${data.formatted.cashToHandOver}`}>
-            <Text style={s.label}>{t('Cash to hand over')}</Text>
-            <Text style={s.cashValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.3}>{data.formatted.cashToHandOver}</Text>
-          </View>
-          <Text style={data.principalProblem || data.overLimit ? s.err : s.hint}>{[data.principalHint, data.limitLabel].filter(Boolean).join(' · ')}</Text>
-          <View style={s.grid}>
-            <Cell cols={2} label="Interest per month" value={data.formatted.monthlyInterest} />
-            <Cell cols={2} label="Processing fee" value={data.formatted.processingFee} />
-            <Cell cols={2} label="Interest in advance" value={data.formatted.advanceInterest} />
-            <Cell cols={2} label="Next installment" value={data.nextInstallmentLabel} />
-          </View>
-          <View style={s.rows}>
-            <Row label="Market value" value={data.formatted.totalMarketValue} />
-            <Row label="Loan value of the items" value={data.formatted.totalLoanValue} />
-            <Row label="Maximum loan" value={data.formatted.maxPrincipal} bold />
-          </View>
-        </>
+        <View style={{ gap: space.xs }}>
+          <Row label="Total market value" value={data.formatted.totalMarketValue} />
+          <Row label="Total loan value (from items)" value={data.formatted.totalLoanValue} />
+          <Row label="Principal amount" value={principal ? `₹${principal}` : '—'} bold />
+          <Row label="Monthly interest (approx.)" value={data.formatted.monthlyInterest} />
+          <Row label="Processing fee" value={data.formatted.processingFee} />
+          {data.advanceDays > 0 ? (
+            <>
+              <Row label="Interest taken now" value={data.formatted.advanceInterest} />
+              <Row label="Cash to hand over" value={data.formatted.cashToHandOver} bold />
+              <Row label="Next installment due" value={data.nextInstallmentLabel} />
+            </>
+          ) : null}
+        </View>
       ) : !loading && !error ? <Text style={s.hint}>{t('Fill in the items to see the numbers.')}</Text> : null}
     </Card>
   );
@@ -345,7 +416,8 @@ const s = StyleSheet.create({
   drop: { position: 'absolute', top: -6, right: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: color.cloth, alignItems: 'center', justifyContent: 'center' },
   values: { flexDirection: 'row', backgroundColor: color.paper, borderRadius: radius.md, padding: space.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm },
-  cash: { backgroundColor: color.paper, borderRadius: radius.md, padding: space.md, gap: 2 },
-  cashValue: { color: color.cloth, fontSize: font.big, fontWeight: '700' },
+  meter: { height: 6, borderRadius: 3, backgroundColor: color.line, overflow: 'hidden', marginTop: space.xs },
+  meterOn: { height: 6, backgroundColor: color.cloth },
+  meterBad: { backgroundColor: color.danger },
   rows: { borderTopWidth: 1, borderTopColor: color.line, paddingTop: space.sm, gap: space.xs },
 });
