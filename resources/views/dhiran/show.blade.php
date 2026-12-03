@@ -328,7 +328,7 @@
             <h2 id="dd-evid-h" class="dd-h">Evidence &amp; Documents</h2>
             <p class="dd-sub">Pledged-item photos, borrower ID proof, and loan documents. Files are private to your shop.</p>
 
-            <x-dhiran.evidence-gallery :attachments="$attachments ?? collect()" />
+            <x-dhiran.evidence-gallery :attachments="$attachments ?? collect()" :loan="$loan" :removable="$removable ?? []" />
 
             @can('dhiran.create')
             @if($errors->has('file'))

@@ -103,7 +103,7 @@ class MobileAttachmentsTest extends TestCase
         $this->upload($loan, ['document_type' => 'item_photo', 'item_id' => $this->itemId($loan)])->assertStatus(201);
         $r = $this->act('GET', "/loans/{$loan->id}/attachments")->assertOk();
         $this->assertCount(1, $r->json('data.attachments'));
-        $this->assertEqualsCanonicalizing(['id', 'document_type', 'type_label', 'owner', 'item_id', 'is_image', 'mime', 'size_bytes', 'created_at'], array_keys($r->json('data.attachments.0')));
+        $this->assertEqualsCanonicalizing(['id', 'document_type', 'type_label', 'owner', 'item_id', 'is_image', 'mime', 'size_bytes', 'created_at', 'removable'], array_keys($r->json('data.attachments.0')));
         $this->assertStringNotContainsString('dhiran/', $r->getContent(), 'no storage path');
         $this->assertStringNotContainsString('file_path', $r->getContent());
         $this->assertSame('Item photo', $r->json('data.attachments.0.type_label'));
@@ -169,11 +169,96 @@ class MobileAttachmentsTest extends TestCase
         $this->withoutHeader('Authorization')->postJson("/api/mobile/v1/loans/{$loan->id}/attachments", [])->assertStatus(401);
     }
 
-    public function test_there_is_no_delete_route(): void
+    private function del(DhiranLoan $loan, int $id, ?string $token = null)
+    {
+        return $this->act('DELETE', "/loans/{$loan->id}/attachments/$id", [], $token);
+    }
+
+    private function listed(DhiranLoan $loan): array
+    {
+        return collect($this->act('GET', "/loans/{$loan->id}/attachments")->assertOk()->json('data.attachments'))->pluck('removable', 'id')->all();
+    }
+
+    private function approve(DhiranLoan $loan): void
+    {
+        TenantContext::runFor($this->shop->id, fn () => app(DhiranService::class)->activateLoan($loan->fresh()));
+    }
+
+    public function test_a_wrong_file_is_removed_before_approval_with_its_copies_and_a_log_line(): void
+    {
+        $loan = $this->pendingLoan();
+        $item = $this->upload($loan, ['document_type' => 'item_photo', 'item_id' => $this->itemId($loan)])->json('data.attachment.id');
+        $id = $this->upload($loan, ['document_type' => 'id_proof_front'])->json('data.attachment.id'); // kept on the borrower
+        $path = DhiranAttachment::withoutGlobalScopes()->find($item)->file_path;
+        $this->act('GET', "/attachments/$item/file?thumb=1")->assertOk();
+        $this->assertSame([true, true], array_values($this->listed($loan)));
+
+        $this->del($loan, $item)->assertOk()->assertJsonPath('data.removed', true);
+        $this->del($loan, $id)->assertOk();
+        $this->del($loan, $item)->assertStatus(404);
+
+        $this->assertSame(0, $this->stored());
+        Storage::disk('local')->assertMissing($path);
+        Storage::disk('local')->assertMissing($path . '.thumb.jpg');
+        $this->assertSame(2, \App\Models\Dhiran\LoanEvent::withoutGlobalScopes()->where('dhiran_loan_id', $loan->id)->where('event', 'document.removed')->count());
+    }
+
+    public function test_nothing_is_removable_after_approval_and_proof_that_approved_a_loan_stays(): void
+    {
+        $first = $this->pendingLoan();
+        $photo = $this->upload($first, ['document_type' => 'item_photo'])->json('data.attachment.id');
+        $proof = $this->upload($first, ['document_type' => 'id_proof_front'])->json('data.attachment.id');
+        $second = TenantContext::runFor($this->shop->id, fn () => app(DhiranService::class)->createLoan($this->shop, Customer::findOrFail($first->customer_id),
+            [['description' => 'Ring', 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000]],
+            ['principal_amount' => 5000, 'gold_rate_on_date' => 6000, 'interest_rate_monthly' => 2, 'interest_type' => 'flat', 'tenure_months' => 6, 'status' => 'pending_evidence']));
+        $this->assertFalse($this->listed($second)[$proof]); // added for another loan
+        $this->del($second, $proof)->assertStatus(422);
+
+        $this->approve($first);
+
+        $this->assertSame([false, false], array_values($this->listed($first)));
+        $this->del($first, $photo)->assertStatus(422);
+        $this->del($first, $proof)->assertStatus(422);
+        $this->del($second, $proof)->assertStatus(422);
+        $this->assertSame(2, $this->stored());
+    }
+
+    public function test_delete_refuses_strangers_viewers_other_loans_and_other_shops(): void
     {
         $loan = $this->pendingLoan();
         $id = $this->upload($loan, ['document_type' => 'item_photo'])->json('data.attachment.id');
-        $this->act('DELETE', "/attachments/$id")->assertStatus(404);
+        $other = $this->pendingLoan(null, '9000002002');
+        $this->del($other, $id)->assertStatus(404);
+        $this->del($loan, $id, $this->viewer())->assertStatus(403);
+
+        $shop = self::createDhiranShop(['name' => 'Other Co']);
+        DhiranSettings::getForShop($shop->id)->update(['is_enabled' => true]);
+        self::userWithRole($shop, ['name' => 'P', 'email' => 'p@x.test', 'password' => self::PASS, 'email_verified_at' => now()]);
+        $this->del($loan, $id, $this->login('p@x.test', 'device-pppppppp'))->assertStatus(404);
+
+        $this->app['auth']->forgetGuards();
+        $this->withoutHeader('Authorization')->deleteJson("/api/mobile/v1/loans/{$loan->id}/attachments/$id")->assertStatus(401);
         $this->assertSame(1, $this->stored());
+    }
+
+    public function test_the_web_page_offers_remove_only_before_approval(): void
+    {
+        $loan = $this->pendingLoan();
+        $photo = $this->upload($loan, ['document_type' => 'item_photo'])->json('data.attachment.id');
+        $this->upload($loan, ['document_type' => 'id_proof_front']);
+        $url = route('dhiran.attachments.destroy', [$loan->id, $photo]);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->owner->fresh(), 'web')->get(route('dhiran.show', $loan->id))->assertOk()->assertSee($url, false);
+
+        $this->actingAs($this->owner->fresh(), 'web')->delete($url)->assertRedirect(route('dhiran.show', $loan->id))->assertSessionHas('success');
+        $this->assertSame(1, $this->stored());
+
+        $again = $this->upload($loan, ['document_type' => 'item_photo'])->json('data.attachment.id');
+        $this->approve($loan);
+        $this->app['auth']->forgetGuards();
+        $url = route('dhiran.attachments.destroy', [$loan->id, $again]);
+        $this->actingAs($this->owner->fresh(), 'web')->get(route('dhiran.show', $loan->id))->assertOk()->assertDontSee($url, false);
+        $this->actingAs($this->owner->fresh(), 'web')->delete($url)->assertSessionHas('error');
+        $this->assertSame(2, $this->stored());
     }
 }

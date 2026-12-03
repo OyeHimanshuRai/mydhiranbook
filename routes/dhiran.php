@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Route;
             // Private evidence attachments (item photos, ID proof, loan documents).
             Route::post('/attachments', [\App\Http\Controllers\DhiranController::class, 'storeAttachment'])->middleware('can:dhiran.create')->name('attachments.store');
             Route::get('/attachments/{attachment}', [\App\Http\Controllers\DhiranController::class, 'showAttachment'])->middleware('can:dhiran.view')->name('attachments.show');
+            Route::delete('/loans/{loan}/attachments/{attachment}', [\App\Http\Controllers\DhiranController::class, 'destroyAttachment'])->middleware(['can:dhiran.create', 'throttle:30,1,attachment-delete'])->name('attachments.destroy');
 
             // Loan listing & detail — view permission
             Route::get('/loans', [\App\Http\Controllers\DhiranController::class, 'loans'])->middleware(['can:dhiran.view', 'report.password:export'])->name('loans');

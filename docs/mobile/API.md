@@ -151,7 +151,8 @@ A replay returns `replayed: true` with the original `payment` and the loan as it
 | Method path | Permission | Purpose | Notes |
 |---|---|---|---|
 | GET `/loans/{loan}/attachments` | view | List evidence files of the loan, its items and its borrower | |
-| POST `/loans/{loan}/attachments` | create | Upload one file (multipart): `document_type` (`item_photo`, `id_proof_front`, `id_proof_back`, `pan_card`, `address_proof`, `borrower_photo`, `pledge_agreement`, `signed_terms`, `valuation_proof`, `loan_document`), `file` (jpg, jpeg, png, pdf, max 8 MB), optional `item_id` | Throttle 60/min. 201. Not idempotent (no key). No delete route |
+| POST `/loans/{loan}/attachments` | create | Upload one file (multipart): `document_type` (`item_photo`, `id_proof_front`, `id_proof_back`, `pan_card`, `address_proof`, `borrower_photo`, `pledge_agreement`, `signed_terms`, `valuation_proof`, `loan_document`), `file` (jpg, jpeg, png, pdf, max 8 MB), optional `item_id` | Throttle 60/min. 201. Not idempotent (no key) |
+| DELETE `/loans/{loan}/attachments/{attachment}` | create | Remove a wrongly added file, only while the loan is `pending_evidence` (rows marked `removable` in the list). Borrower documents only if uploaded for this loan and no loan of theirs was approved since | Throttle 30/min. 422 when not allowed, 404 when not on this loan or already removed |
 | GET `/attachments/{attachment}/file` | view | Stream the private file (`?thumb=1` for the thumbnail) | Throttle 240/min. Binary. Other shop's file: 404 |
 
 ### Documents (receipts and certificates)

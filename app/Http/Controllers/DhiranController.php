@@ -490,7 +490,9 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             ? \App\Models\Dhiran\LoanEvent::where('dhiran_loan_id', $loan->id)->where('category', '!=', 'system')->orderByDesc('occurred_at')->orderByDesc('id')->limit(12)->get() // people's actions; the daily system lines live on the full log
             : null;
 
-        return view('dhiran.show', compact('loan', 'attachments', 'evidence', 'installment', 'activity'));
+        $removable = auth()->user()->can('dhiran.create') ? app(\App\Services\Dhiran\DhiranAttachmentService::class)->removableIds($loan, $attachments) : [];
+
+        return view('dhiran.show', compact('loan', 'attachments', 'removable', 'evidence', 'installment', 'activity'));
     }
 
     /* ================================================================
@@ -740,6 +742,22 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         }
 
         return $disk->response($path, $attachment->original_name, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff'] + ($mime === 'application/pdf' ? ['Cross-Origin-Resource-Policy' => 'same-origin'] : ['Content-Security-Policy' => 'sandbox']) /* Chromium's PDF viewer refuses sandboxed documents */, 'inline');
+    }
+
+    /** Takes a wrongly added file off a loan that is not approved yet (the service decides what may go). */
+    public function destroyAttachment(DhiranLoan $loan, \App\Models\Dhiran\DhiranAttachment $attachment)
+    {
+        abort_unless((int) $loan->shop_id === (int) auth()->user()->shop_id, 404);
+        $files = app(\App\Services\Dhiran\DhiranAttachmentService::class);
+        abort_unless($files->onLoan($loan, $attachment), 404);
+
+        try {
+            $files->remove($loan, $attachment);
+        } catch (\LogicException $e) {
+            return redirect()->route('dhiran.show', $loan)->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('dhiran.show', $loan)->with('success', 'File removed.');
     }
 
     /** Resolve+verify an attachment owner is in the current shop, or 404. */

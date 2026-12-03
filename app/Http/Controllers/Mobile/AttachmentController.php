@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Evidence files for the phone app. Storage, type / size checks, compression and the activity-log line are DhiranAttachmentService (the web's own);
- * lists never carry a path; a file is streamed only to a signed-in person of the same shop. There is no delete: the web has none either.
+ * lists never carry a path; a file is streamed only to a signed-in person of the same shop. A wrongly added file can be removed only before the loan is approved.
  */
 class AttachmentController
 {
@@ -36,7 +36,9 @@ class AttachmentController
             })->latest()->latest('id')->get();
         $labels = DhiranAttachment::ownerLabels($rows);
 
-        return MobileApi::ok(['attachments' => $rows->map(fn (DhiranAttachment $a) => self::row($a, $labels[$a->id] ?? null))->values()]);
+        $removable = $request->user()->can('dhiran.create') ? $this->files->removableIds($loan, $rows) : [];
+
+        return MobileApi::ok(['attachments' => $rows->map(fn (DhiranAttachment $a) => self::row($a, $labels[$a->id] ?? null) + ['removable' => in_array((int) $a->id, $removable, true)])->values()]);
     }
 
     public function store(Request $request, DhiranLoan $loan)
@@ -69,6 +71,21 @@ class AttachmentController
         }
 
         return MobileApi::ok(['attachment' => self::row($attachment, DhiranAttachment::ownerLabels([$attachment])[$attachment->id] ?? null)], 201);
+    }
+
+    /** Takes a wrongly added file off a loan that is not approved yet (same rule as the web). A second call is a 404. */
+    public function destroy(Request $request, DhiranLoan $loan, DhiranAttachment $attachment)
+    {
+        $this->own($request, $loan->shop_id);
+        abort_unless($this->files->onLoan($loan, $attachment), 404);
+
+        try {
+            $this->files->remove($loan, $attachment);
+        } catch (\LogicException $e) {
+            throw new BusinessRule($e->getMessage(), 0, $e);
+        }
+
+        return MobileApi::ok(['removed' => true]);
     }
 
     /** Streams the private file (or its small thumbnail with ?thumb=1). Never a public URL, never cached; another shop's file is a 404. */
