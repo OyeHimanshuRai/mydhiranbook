@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { AppBar, IconButton } from '../../src/AppBar';
@@ -25,9 +25,14 @@ export default function CustomerScreen() {
   const gate = useGate();
   const { profile } = useAuth();
   const t = useT();
+  const router = useRouter();
+  const canEdit = !gate && profile?.access === 'ok' && !!id && /^\d+$/.test(id) && profile.permissions.includes('dhiran.create');
   return (
     <View style={s.page}>
-      <TopBar id={id} canEdit={!gate && profile?.access === 'ok' && !!id && /^\d+$/.test(id) && profile.permissions.includes('dhiran.create')} />
+      <AppBar
+        title={t('Customer')} // the name is the first thing in the page, so the bar does not repeat it
+        actions={canEdit && id ? <IconButton name="create-outline" label={t('Edit customer')} onPress={() => router.push(`/customer/edit/${id}`)} /> : null}
+      />
       {gate ? <View style={s.pad}><GateCard gate={gate} /></View>
         : profile?.access === 'ok' && id && /^\d+$/.test(id) ? <Detail id={id} />
         : <Message text={t('This customer is no longer available.')} />}
@@ -35,20 +40,12 @@ export default function CustomerScreen() {
   );
 }
 
-function TopBar({ id, canEdit }: { id?: string; canEdit: boolean }) {
+function Detail({ id }: { id: string }) {
+  const { signOut, profile } = useAuth();
   const t = useT();
   const router = useRouter();
-  return (
-    <AppBar
-      title={t('Customer')} // the name is the first thing in the page, so the bar does not repeat it
-      actions={canEdit && id ? <IconButton name="create-outline" label={t('Edit customer')} onPress={() => router.push(`/customer/edit/${id}`)} /> : null}
-    />
-  );
-}
-
-function Detail({ id }: { id: string }) {
-  const { signOut } = useAuth();
-  const t = useT();
+  const canEdit = !!profile?.permissions.includes('dhiran.create'); // the same right the Edit button needs
+  const goEdit = () => router.push(`/customer/edit/${id}`); // the edit form has the PAN and Aadhaar fields
   const [pulling, setPulling] = useState(false);
 
   const q = useQuery({
@@ -77,13 +74,28 @@ function Detail({ id }: { id: string }) {
   const canWhatsApp = digits.length === 10;
   const open = (url: string) => { void Linking.openURL(url).catch(() => undefined); };
   const statusCounts = Object.entries(summary.loans_by_status).filter(([, n]) => n > 0);
+  const details: [keyof typeof Ionicons.glyphMap, string, string | null][] = [
+    ['location-outline', 'Address', customer.address], ['map-outline', 'State code', customer.state_code], ['document-text-outline', 'Notes', customer.notes],
+  ];
+  const recorded = details.filter(([, , v]) => !!v);
 
   return (
-    <>
-      <ScrollView
-        contentContainerStyle={s.scroll}
-        refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}
-      >
+    <ScrollView
+      contentContainerStyle={s.scroll}
+      refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.onCloth} colors={[color.cloth]} progressBackgroundColor={color.card} />}
+    >
+      {/* The header continues the maroon top bar: who this is, and the two ways to reach them. */}
+      <View style={s.header}>
+        <View style={s.who}>
+          <ProfilePhoto id={customer.id} name={customer.name} hasPhoto={customer.has_photo} stamp={q.dataUpdatedAt} />
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={s.name} numberOfLines={2} maxFontSizeMultiplier={1.3}>{customer.name}</Text>
+            {customer.customer_code ? <Text style={s.codeChip} numberOfLines={1}>{`${t('Code')} ${customer.customer_code}`}</Text> : null}
+          </View>
+        </View>
+      </View>
+
+      <View style={s.body}>
         {q.isError ? (
           <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
             <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>
@@ -93,36 +105,24 @@ function Detail({ id }: { id: string }) {
           </View>
         ) : null}
 
-        <View style={s.hero}>
-          <View style={s.who}>
-            <ProfilePhoto id={customer.id} name={customer.name} hasPhoto={customer.has_photo} stamp={q.dataUpdatedAt} />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={s.name} numberOfLines={2} maxFontSizeMultiplier={1.3}>{customer.name}</Text>
-              {customer.customer_code ? <Text style={s.codeChip} numberOfLines={1}>{`${t('Code')} ${customer.customer_code}`}</Text> : null}
+        {/* One card overlapping the header: the money first, then how many loans. */}
+        <View style={s.float}>
+          <View style={s.money} accessible accessibilityLabel={`${t('Outstanding')} ${summary.outstanding_formatted}`}>
+            <Text style={s.label}>{t('Outstanding')}</Text>
+            <Text style={s.big} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.3}>{summary.outstanding_formatted}</Text>
+          </View>
+          <View style={s.counts}>
+            <View style={s.count} accessible accessibilityLabel={`${t('Active loans')}: ${summary.active_loans}`}>
+              <Text style={s.countValue}>{summary.active_loans}</Text>
+              <Text style={s.label} numberOfLines={2}>{t('Active loans')}</Text>
+            </View>
+            <View style={s.countSep} />
+            <View style={s.count} accessible accessibilityLabel={`${t('Total loans')}: ${summary.total_loans}`}>
+              <Text style={s.countValue}>{summary.total_loans}</Text>
+              <Text style={s.label} numberOfLines={2}>{t('Total loans')}</Text>
             </View>
           </View>
-          {customer.mobile ? (
-            <View style={s.contactRow}>
-              <Pressable style={({ pressed }) => [s.actionBtn, s.callBtn, pressed && { opacity: 0.8 }]} onPress={() => open(`tel:${tel}`)} accessibilityRole="button" accessibilityLabel={t('Call {mobile}', { mobile: customer.mobile })}>
-                <Ionicons name="call" size={20} color={color.onCloth} />
-                <Text style={s.callText} numberOfLines={1} maxFontSizeMultiplier={1.3}>{customer.mobile}</Text>
-              </Pressable>
-              {canWhatsApp ? (
-                <Pressable style={({ pressed }) => [s.actionBtn, s.waBtn, pressed && { opacity: 0.8 }]} onPress={() => open(`https://wa.me/91${digits}`)} accessibilityRole="button" accessibilityLabel={t('Open WhatsApp chat with {name}', { name: customer.name })}>
-                  <Ionicons name="logo-whatsapp" size={20} color={color.ok} />
-                  <Text style={s.waText} numberOfLines={1} maxFontSizeMultiplier={1.3}>WhatsApp</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-          <View style={s.heroLine} />
-          <Text style={s.label}>{t('Outstanding')}</Text>
-          <Text style={s.big} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3} accessibilityLabel={`${t('Outstanding')} ${summary.outstanding_formatted}`}>{summary.outstanding_formatted}</Text>
-          <View style={s.stats}>
-            <Stat label="Active loans" value={String(summary.active_loans)} />
-            <Stat label="Total loans" value={String(summary.total_loans)} />
-          </View>
-          {statusCounts.some(([key]) => key !== 'active') ? ( // only when there is more to say than the Active tile already says
+          {statusCounts.some(([key]) => key !== 'active') ? (
             <View style={s.pills}>
               {statusCounts.map(([key, n]) => {
                 const tone = toneFor(key);
@@ -136,30 +136,50 @@ function Detail({ id }: { id: string }) {
           ) : null}
         </View>
 
-        <Card title="Details">
-          {customer.address || customer.state_code || customer.notes ? (
-            <>
-              <Info icon="location-outline" label="Address" value={customer.address} />
-              <Info icon="map-outline" label="State code" value={customer.state_code} />
-              <Info icon="document-text-outline" label="Notes" value={customer.notes} />
-            </>
-          ) : <Text style={s.missing}>{t('No address, state code or notes recorded.')}</Text>}
-        </Card>
+        <Text style={s.section} accessibilityRole="header">{t('Details')}</Text>
+        <View style={s.list}>
+          {customer.mobile ? (
+            <View style={s.row}>
+              <Ionicons name="phone-portrait-outline" size={20} color={color.soft} style={s.rowIcon} />
+              <View style={{ flex: 1 }} accessible accessibilityLabel={`${t('Mobile')}: ${customer.mobile}`}>
+                <Text style={s.label}>{t('Mobile')}</Text>
+                <Text style={s.value} numberOfLines={1}>{customer.mobile}</Text>
+              </View>
+              <Pressable style={({ pressed }) => [s.round, s.roundCall, pressed && { opacity: 0.8 }]} onPress={() => open(`tel:${tel}`)} accessibilityRole="button" accessibilityLabel={t('Call {mobile}', { mobile: customer.mobile })}>
+                <Ionicons name="call" size={18} color={color.onCloth} />
+              </Pressable>
+              {canWhatsApp ? (
+                <Pressable style={({ pressed }) => [s.round, s.roundWa, pressed && { opacity: 0.8 }]} onPress={() => open(`https://wa.me/91${digits}`)} accessibilityRole="button" accessibilityLabel={t('Open WhatsApp chat with {name}', { name: customer.name })}>
+                  <Ionicons name="logo-whatsapp" size={20} color={color.onCloth} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+          {recorded.length || customer.mobile ? recorded.map(([icon, label, value], i) => (
+            <View key={label} style={[s.row, (i > 0 || !!customer.mobile) && s.rowSep]} accessible accessibilityLabel={`${t(label)}: ${value}`}>
+              <Ionicons name={icon} size={20} color={color.soft} style={s.rowIcon} />
+              <View style={{ flex: 1 }}>
+                <Text style={s.label}>{t(label)}</Text>
+                <Text style={s.value}>{value}</Text>
+              </View>
+            </View>
+          )) : <Text style={s.missing}>{t('No address, state code or notes recorded.')}</Text>}
+        </View>
 
-        <Card title="KYC">
-          <View style={s.stats}>
-            <KycTile label="PAN" on={customer.kyc.has_pan} masked={customer.kyc.pan_masked} />
-            <KycTile label="Aadhaar" on={customer.kyc.has_id_number} masked={customer.kyc.aadhaar_masked} />
-          </View>
-        </Card>
+        <Text style={s.section} accessibilityRole="header">KYC</Text>
+        <View style={s.list}>
+          <KycRow label="PAN" on={customer.kyc.has_pan} masked={customer.kyc.pan_masked} onAdd={canEdit ? goEdit : undefined} />
+          <View style={s.rowSepLine} />
+          <KycRow label="Aadhaar" on={customer.kyc.has_id_number} masked={customer.kyc.aadhaar_masked} onAdd={canEdit ? goEdit : undefined} />
+        </View>
 
         <View style={s.sectionRow}>
-          <Text style={s.sectionTitle} accessibilityRole="header">{t('Loans')}</Text>
+          <Text style={s.section} accessibilityRole="header">{t('Loans')}</Text>
           {loans.length ? <Text style={s.soft}>{loans.length}</Text> : null}
         </View>
         {loans.length ? loans.map((l) => <LoanCard key={l.id} loan={l} />) : <Text style={s.empty}>{t('No loans for this customer yet')}</Text>}
-      </ScrollView>
-    </>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -167,52 +187,31 @@ function Detail({ id }: { id: string }) {
 function ProfilePhoto({ id, name, hasPhoto, stamp }: { id: number; name: string; hasPhoto: boolean; stamp: number }) {
   const { uri } = useCustomerPhoto(id, hasPhoto, stamp);
   const t = useT();
-  return uri ? <Image source={{ uri }} style={s.photo} accessibilityLabel={t('Photo of {name}', { name })} /> : <Avatar name={name} size={64} />;
-}
-
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  const t = useT();
   return (
-    <View style={s.card}>
-      <Text style={s.cardTitle} accessibilityRole="header">{t(title)}</Text>
-      {children}
+    <View style={s.ring}>
+      {uri ? <Image source={{ uri }} style={s.photo} accessibilityLabel={t('Photo of {name}', { name })} /> : <Avatar name={name} size={76} />}
     </View>
   );
 }
 
-/** One recorded detail: icon, label above, value wrapping under it. Nothing is drawn for an empty value. */
-function Info({ icon, label, value }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string | null }) {
+/** PAN or Aadhaar as one list row: the masked number when on file, a status pill on the right. */
+function KycRow({ label, on, masked, onAdd }: { label: string; on: boolean; masked: string | null; onAdd?: () => void }) {
   const t = useT();
-  if (!value) return null;
   return (
-    <View style={s.info} accessible accessibilityLabel={`${t(label)}: ${value}`}>
-      <View style={s.infoIcon}><Ionicons name={icon} size={18} color={color.cloth} /></View>
+    <View style={s.row} accessible={!onAdd} accessibilityLabel={`${label}: ${on ? `${t('on file')}${masked ? `, ${masked}` : ''}` : t('missing')}`}>
+      <Ionicons name={on ? 'shield-checkmark' : 'shield-outline'} size={20} color={on ? color.ok : color.warn} style={s.rowIcon} />
       <View style={{ flex: 1 }}>
-        <Text style={s.label}>{t(label)}</Text>
-        <Text style={s.value}>{value}</Text>
+        <Text style={s.label}>{label}</Text>
+        {on && masked ? <Text style={s.value}>{masked}</Text> : <Text style={s.missingTxt}>{t('Missing')}</Text>}
       </View>
-    </View>
-  );
-}
-
-/** PAN or Aadhaar as a tile: green with the masked number when on file, amber "Missing" when not. */
-function KycTile({ label, on, masked }: { label: string; on: boolean; masked: string | null }) {
-  const t = useT();
-  return (
-    <View style={[s.kyc, { backgroundColor: on ? color.okBg : color.warnBg }]} accessible accessibilityLabel={`${label}: ${on ? `${t('on file')}${masked ? `, ${masked}` : ''}` : t('missing')}`}>
-      <Ionicons name={on ? 'shield-checkmark' : 'shield-outline'} size={22} color={on ? color.ok : color.warn} />
-      <Text style={[s.kycLabel, { color: on ? color.ok : color.warn }]}>{label}</Text>
-      <Text style={[s.kycValue, { color: on ? color.ok : color.warn }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{on ? masked ?? t('On file') : t('Missing')}</Text>
-    </View>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  const t = useT();
-  return (
-    <View style={s.stat} accessible accessibilityLabel={`${t(label)}: ${value}`}>
-      <Text style={s.label} numberOfLines={1}>{t(label)}</Text>
-      <Text style={s.amount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>{value}</Text>
+      {on ? (
+        <View style={[s.pill, { backgroundColor: color.okBg }]}><Text style={[s.pillText, { color: color.ok }]}>{t('On file')}</Text></View>
+      ) : onAdd ? (
+        <Pressable style={({ pressed }) => [s.addBtn, pressed && { opacity: 0.8 }]} onPress={onAdd} accessibilityRole="button" accessibilityLabel={`${t('Add')} ${label}`}>
+          <Ionicons name="add" size={18} color={color.cloth} />
+          <Text style={s.addText}>{t('Add')}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -230,14 +229,16 @@ function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
 function Skeleton() {
   const t = useT();
   return (
-    <View style={s.scroll} accessibilityLabel={t('Loading customer')}>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={s.card}>
-          <View style={[s.bar, { width: '40%' }]} />
-          <View style={[s.bar, { width: '70%' }]} />
-          <View style={[s.bar, { width: '55%' }]} />
-        </View>
-      ))}
+    <View accessibilityLabel={t('Loading customer')}>
+      <View style={[s.header, { height: 170 }]} />
+      <View style={s.body}>
+        {[0, 1].map((i) => (
+          <View key={i} style={s.float}>
+            <View style={[s.bar, { width: '40%' }]} />
+            <View style={[s.bar, { width: '70%' }]} />
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -245,39 +246,41 @@ function Skeleton() {
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
   pad: { padding: space.md },
-  scroll: { padding: space.md, gap: space.md },
-  card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.md },
-  cardTitle: { color: color.cloth, fontSize: font.small, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
-  photo: { width: 64, height: 64, borderRadius: 32 },
-  hero: { backgroundColor: color.card, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.sm },
-  heroLine: { height: 1, backgroundColor: color.line, marginVertical: space.xs },
-  big: { color: color.cloth, fontSize: 30, lineHeight: 38, fontWeight: '700' },
+  scroll: { paddingBottom: space.xl },
+  header: { backgroundColor: color.cloth, paddingHorizontal: space.md, paddingTop: space.xs, paddingBottom: 60, gap: space.md },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  name: { color: color.ink, fontSize: font.title, lineHeight: 26, fontWeight: '600' },
-  codeChip: { alignSelf: 'flex-start', color: color.soft, backgroundColor: color.paper, borderWidth: 1, borderColor: color.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, fontSize: 12, lineHeight: 17, fontWeight: '500', overflow: 'hidden' },
-  soft: { color: color.soft, fontSize: font.small },
-  contactRow: { flexDirection: 'row', gap: space.sm },
-  actionBtn: { minHeight: 48, paddingHorizontal: space.md, borderRadius: radius.md, flexDirection: 'row', gap: space.sm, justifyContent: 'center', alignItems: 'center' },
-  callBtn: { flex: 1, backgroundColor: color.cloth },
-  callText: { color: color.onCloth, fontSize: font.body, fontWeight: '500', flexShrink: 1 },
-  waBtn: { backgroundColor: color.okBg, borderWidth: 1, borderColor: color.ok },
-  waText: { color: color.ok, fontSize: font.body, fontWeight: '500', flexShrink: 1 },
-  info: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
-  infoIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: color.paper, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
+  ring: { width: 84, height: 84, borderRadius: 42, borderWidth: 3, borderColor: 'rgba(255,255,255,0.85)', backgroundColor: color.card, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, // white behind the initial: the avatar's own tint is invisible on the maroon header
+  photo: { width: 78, height: 78, borderRadius: 39 },
+  name: { color: color.onCloth, fontSize: font.title + 2, lineHeight: 28, fontWeight: '600' },
+  codeChip: { alignSelf: 'flex-start', color: color.onCloth, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, fontSize: 12, lineHeight: 17, fontWeight: '500', overflow: 'hidden' },
+  round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  roundCall: { backgroundColor: color.cloth },
+  roundWa: { backgroundColor: color.ok },
+  body: { paddingHorizontal: space.md, gap: space.sm, marginTop: -44 },
+  float: { backgroundColor: color.card, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.md },
+  money: { gap: 2 },
+  big: { color: color.cloth, fontSize: 30, lineHeight: 38, fontWeight: '700' },
+  counts: { flexDirection: 'row', alignItems: 'center', backgroundColor: color.paper, borderRadius: radius.md },
+  count: { flex: 1, paddingVertical: space.sm, paddingHorizontal: space.md, gap: 2 },
+  countSep: { width: 1, alignSelf: 'stretch', marginVertical: space.sm, backgroundColor: color.line },
+  countValue: { color: color.ink, fontSize: font.title, lineHeight: 26, fontWeight: '600' },
+  section: { color: color.soft, fontSize: 12, lineHeight: 16, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6, marginTop: space.md, marginLeft: 4 },
+  sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  list: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.md },
+  row: { minHeight: touch + 8, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
+  rowSep: { borderTopWidth: 1, borderTopColor: color.line },
+  rowSepLine: { height: 1, backgroundColor: color.line },
+  rowIcon: { width: 24, textAlign: 'center' },
   label: { color: color.soft, fontSize: 12, lineHeight: 16 },
   value: { color: color.ink, fontSize: font.body, lineHeight: 21 },
-  missing: { color: color.soft, fontSize: font.body, fontStyle: 'italic' },
-  kyc: { flex: 1, borderRadius: radius.md, padding: space.sm + 2, gap: 2 },
-  kycLabel: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
-  kycValue: { fontSize: font.body, lineHeight: 21, fontWeight: '500' },
+  missing: { color: color.soft, fontSize: font.body, fontStyle: 'italic', paddingVertical: space.md },
+  missingTxt: { color: color.warn, fontSize: font.body, lineHeight: 21, fontWeight: '500' },
+  addBtn: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, borderWidth: 1, borderColor: color.cloth, paddingHorizontal: space.md },
+  addText: { color: color.cloth, fontSize: font.small, fontWeight: '600' },
+  soft: { color: color.soft, fontSize: font.small },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   pillText: { fontSize: 12, fontWeight: '500' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  stats: { flexDirection: 'row', gap: space.sm },
-  stat: { flex: 1, backgroundColor: color.paper, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.sm + 2, gap: 2 },
-  amount: { color: color.ink, fontSize: font.title, lineHeight: 26, fontWeight: '600' },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.sm },
-  sectionTitle: { color: color.ink, fontSize: font.body, fontWeight: '500' },
   empty: { color: color.soft, fontSize: font.body, textAlign: 'center', paddingVertical: space.lg },
   banner: { borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: touch },
   bannerCalm: { backgroundColor: color.warnBg }, bannerError: { backgroundColor: color.dangerBg },
