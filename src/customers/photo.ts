@@ -3,6 +3,7 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { API, apiForm, APP_VERSION, ApiError } from '../api';
+import { forgetAuthImages } from '../newloan/AuthImage';
 import { getToken } from '../session';
 
 const MAX_SIDE = 1200;
@@ -33,6 +34,7 @@ export async function uploadCustomerPhoto(customerId: number | string, uri: stri
   const form = new FormData();
   form.append('customer_photo', { uri, name: 'customer.jpg', type: 'image/jpeg' } as unknown as Blob);
   await apiForm(`/customers/${customerId}/photo`, form);
+  forgetAuthImages(`/customers/${customerId}/photo`);
 }
 
 /** The private photo as a data URI: fetched with the Authorization header into the cache folder, read, and deleted. Never a token in a URL. */

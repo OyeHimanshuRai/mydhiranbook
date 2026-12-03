@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Image, ImageStyle, StyleProp, StyleSheet, Text, View } from 'react-native';
 import { API } from '../api';
 import { useT } from '../i18n';
@@ -32,6 +32,30 @@ async function load(path: string): Promise<string> {
   if (cache.size >= LIMIT) cache.delete(cache.keys().next().value as string);
   cache.set(path, uri);
   return uri;
+}
+
+let version = 0;
+const watchers = new Set<() => void>();
+const watch = (f: () => void) => { watchers.add(f); return () => { watchers.delete(f); }; };
+
+/** Drop cached images whose path starts with `prefix`, so a replaced photo is fetched again. */
+export function forgetAuthImages(prefix: string) {
+  for (const key of [...cache.keys()]) if (key.startsWith(prefix)) cache.delete(key);
+  version++;
+  watchers.forEach((f) => f());
+}
+
+/** Data URI of a private image, or null while loading, on failure, or when there is no path. */
+export function useAuthImage(path: string | null) {
+  const v = useSyncExternalStore(watch, () => version);
+  const [got, setGot] = useState<{ path: string; uri: string } | null>(null);
+  useEffect(() => {
+    if (!path) return;
+    let live = true;
+    load(path).then((uri) => { if (live) setGot({ path, uri }); }, () => { /* the caller keeps its placeholder */ });
+    return () => { live = false; };
+  }, [path, v]);
+  return got && got.path === path ? got.uri : null;
 }
 
 /** An image served by the API (path is relative to /api/mobile/v1). */

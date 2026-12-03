@@ -7,6 +7,7 @@ import { IconButton } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
 import { CustomerCard } from '../../src/CustomerCard';
 import { useT } from '../../src/i18n';
+import { forgetAuthImages } from '../../src/newloan/AuthImage';
 import { color, font, radius, space, touch } from '../../src/theme';
 import type { CustomerListItem, CustomersResponse } from '../../src/types/customer';
 import { ScreenHeader, TabScreen } from '../../src/ui';
@@ -68,7 +69,8 @@ function CustomersList() {
 
   const openCustomer = useCallback((c: CustomerListItem) => router.push(`/customer/${c.id}`), [router]);
   const renderItem = useCallback(({ item }: { item: CustomerListItem }) => <CustomerCard customer={item} onPress={openCustomer} />, [openCustomer]);
-  const onRefresh = async () => { setPulling(true); try { await q.refetch(); } finally { setPulling(false); } };
+  // Pull-to-refresh also re-reads photos, so one replaced on the web shows up.
+  const onRefresh = async () => { setPulling(true); forgetAuthImages('/customers/'); try { await q.refetch(); } finally { setPulling(false); } };
   const onEnd = () => { if (q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError) void q.fetchNextPage(); };
 
   let body;
@@ -80,8 +82,7 @@ function CustomersList() {
       keyExtractor={(c) => String(c.id)}
       renderItem={renderItem}
       contentContainerStyle={s.list}
-      style={[s.sheet, q.isPlaceholderData && s.dim]}
-      ItemSeparatorComponent={Separator}
+      style={q.isPlaceholderData ? s.dim : undefined}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       onEndReached={onEnd}
@@ -117,8 +118,6 @@ function CustomersList() {
   );
 }
 
-const Separator = () => <View style={s.sep} />;
-
 function Skeleton() {
   const t = useT();
   return (
@@ -148,9 +147,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
-  list: { paddingBottom: space.lg },
-  sheet: { backgroundColor: color.card },
-  sep: { height: 1, backgroundColor: color.line, marginLeft: space.md + 46 + space.md }, // starts under the name, not under the initial
+  list: { padding: space.md, gap: space.sm },
   dim: { opacity: 0.6 },
   empty: { color: color.soft, fontSize: font.body, textAlign: 'center', paddingVertical: space.xl },
   footer: { paddingVertical: space.md },
