@@ -25,7 +25,7 @@ export function Avatar({ name, size = AVATAR }: { name: string; size?: number })
 function CustomerCardBase({ customer, onPress }: { customer: CustomerListItem; onPress?: (customer: CustomerListItem) => void }) {
   const t = useT();
   const hasActive = customer.active_loans > 0;
-  const sub = [customer.mobile, customer.customer_code ? `#${customer.customer_code}` : null].filter(Boolean).join('  ·  ');
+  const sub = customer.mobile ?? ''; // the customer code is a running number: it reads like a row index here, so it shows only on the profile (search still finds it)
   const tel = (customer.mobile ?? '').replace(/[^\d+]/g, '');
   return (
     <View style={s.row}>
