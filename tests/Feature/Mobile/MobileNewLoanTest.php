@@ -83,6 +83,7 @@ class MobileNewLoanTest extends TestCase
         }
         $this->assertEquals($web['items'][0]['market_value'], $r->json('data.items.0.market_value'));
         $this->assertStringStartsWith('₹', $r->json('data.formatted.totalMarketValue'));
+        $this->assertSame('₹50,000.00', $r->json('data.formatted.principal'));
         $this->assertStringStartsWith('₹', $r->json('data.items.0.loan_value_formatted'));
         $this->assertSame(0, $this->loans(), 'a preview saves nothing');
     }

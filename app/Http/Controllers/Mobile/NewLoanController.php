@@ -56,6 +56,7 @@ class NewLoanController
         foreach (['totalMarketValue', 'totalLoanValue', 'maxPrincipal', 'monthlyInterest', 'processingFee', 'advanceInterest', 'cashToHandOver', 'limitDifference'] as $k) {
             $out['formatted'][$k] = $rupee($out[$k] ?? 0);
         }
+        $out['formatted']['principal'] = $rupee((float) $request->input('principal_amount'));
         foreach ($out['items'] as $n => $item) {
             $out['items'][$n]['market_value_formatted'] = $rupee($item['market_value']);
             $out['items'][$n]['loan_value_formatted'] = $rupee($item['loan_value']);
