@@ -89,10 +89,7 @@
                                 <li role="presentation">
                                     <button type="button" role="option" class="fm-combo-opt" @click="selectCustomer(c)">
                                         <span class="dh-person">
-                                            <span class="customer-avatar customer-avatar--sm" aria-hidden="true">
-                                                <span x-text="c.name.split(' ').filter(Boolean).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase()"></span>
-                                                <template x-if="c.photo_url"><img :src="c.photo_url" alt="" decoding="async" x-on:error="$el.remove()"></template>
-                                            </span>
+                                            <x-dhiran.live-person of="c" />
                                             <span class="dh-person-name">
                                                 <span class="fm-combo-name" x-text="c.name"></span>
                                                 <span class="fm-combo-sub" x-text="[c.mobile, c.address].filter(Boolean).join(' · ') || 'No profile details added'"></span>

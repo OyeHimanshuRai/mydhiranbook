@@ -52,9 +52,12 @@ class DhiranOldLoanController extends Controller implements \Illuminate\Routing\
     {
         $shopId = auth()->user()->shop_id;
         $settings = DhiranSettings::getForShop($shopId);
-        $customers = Customer::where('shop_id', $shopId)->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'mobile']);
+        // The picker searches the server; only the one picked before a refused save is rendered back.
+        $old = old('customer_id');
+        $c = is_numeric($old) ? Customer::where('shop_id', $shopId)->active()->with('profilePhoto')->find((int) $old) : null;
+        $picked = $c ? ['id' => $c->id, 'name' => $c->name, 'mobile' => (string) $c->mobile, 'photo_url' => $c->profilePhoto?->url()] : null;
 
-        return view('dhiran.old-loans.create', compact('settings', 'customers'));
+        return view('dhiran.old-loans.create', compact('settings', 'picked'));
     }
 
     public function store(Request $request)

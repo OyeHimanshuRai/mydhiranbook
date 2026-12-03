@@ -201,6 +201,18 @@ class PhotosAtCreationTest extends TestCase
         }
     }
 
+    public function test_the_old_loan_form_searches_for_the_customer_and_keeps_the_pick_after_a_refusal(): void
+    {
+        $html = $this->as(fn ($t) => $t->get(self::HOST . '/dhiran/old-loans/create'))->assertOk()->getContent();
+        $this->assertStringContainsString('id="customer_id"', $html);
+        $this->assertStringContainsString('x-if="c.photo_url"', $html, 'results carry the photo');
+        $this->assertStringContainsString('name="customer_id"', $html);
+        $this->assertStringNotContainsString($this->customer->mobile, $html, 'the page no longer carries the customer book');
+
+        $html = $this->as(fn ($t) => $t->withSession(['_old_input' => ['customer_id' => (string) $this->customer->id]])->get(self::HOST . '/dhiran/old-loans/create'))->getContent();
+        $this->assertStringContainsString($this->customer->mobile, $html, 'the picked customer comes back');
+    }
+
     public function test_one_item_photo_leaves_only_the_borrower_id_to_activate(): void
     {
         $this->as(fn ($t) => $t->post(self::HOST . '/dhiran', $this->loanForm([$this->item('Chain', UploadedFile::fake()->image('a.jpg', 120, 120))])))->assertSessionHasNoErrors();
