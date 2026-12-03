@@ -223,6 +223,23 @@ class MobileAttachmentsTest extends TestCase
         $this->assertSame(2, $this->stored());
     }
 
+    public function test_proof_uploaded_here_stays_once_another_loan_was_approved_with_it(): void
+    {
+        \Illuminate\Support\Facades\DB::statement("SET TIME ZONE 'UTC'"); // the live server's session zone
+        $first = $this->pendingLoan();
+        $proof = $this->upload($first, ['document_type' => 'id_proof_front'])->json('data.attachment.id');
+        $second = TenantContext::runFor($this->shop->id, fn () => app(DhiranService::class)->createLoan($this->shop, Customer::findOrFail($first->customer_id),
+            [['description' => 'Ring', 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000]],
+            ['principal_amount' => 5000, 'gold_rate_on_date' => 6000, 'interest_rate_monthly' => 2, 'interest_type' => 'flat', 'tenure_months' => 6, 'status' => 'pending_evidence']));
+        $this->upload($second, ['document_type' => 'item_photo'])->assertCreated();
+        $this->travel(2)->minutes();
+        $this->approve($second); // passes on the proof added for the first loan
+
+        $this->assertFalse($this->listed($first)[$proof]);
+        $this->del($first, $proof)->assertStatus(422);
+        $this->assertSame(2, $this->stored());
+    }
+
     public function test_delete_refuses_strangers_viewers_other_loans_and_other_shops(): void
     {
         $loan = $this->pendingLoan();
