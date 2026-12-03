@@ -6,7 +6,6 @@ import { Dropdown } from '../Dropdown';
 import { ActivityIndicator, Image, KeyboardTypeOptions, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useT } from '../i18n';
 import { Card, Cell, Row } from '../loanDetail';
-import { METHODS, PaymentMethod } from '../payments/types';
 import { color, font, radius, space, touch } from '../theme';
 import { useBorrowerSearch } from './hooks';
 import { pickPhoto } from './photo';
@@ -255,7 +254,6 @@ export function TermsStep({ terms, onChange, items, onItems, options, preview, l
       {items.some((i) => i.metal === 'silver' && !isAppraised(i))
         ? <Field label="Silver rate today (pure, per gram)" prefix="₹" value={terms.silverRate} onChange={(silverRate) => set({ silverRate })} placeholder="Reference rate" keyboard="decimal-pad" max={12} locked={locked} />
         : null}
-      <Chips<PaymentMethod> label="Paid out by" value={terms.method} options={METHODS} onChange={(method) => set({ method })} locked={locked} />
     </View>
   );
 }
@@ -332,7 +330,6 @@ export function ReviewStep({ borrower, items, terms, docs, options, preview, onE
       <Card title="Terms" aside={edit(3, 'Terms')}>
         <View style={s.grid}>
           <Cell cols={2} label="Principal amount" value={terms.principal ? `₹${terms.principal}` : null} bold />
-          <Cell cols={2} label="Paid out by" value={label(METHODS, terms.method)} />
           <Cell cols={2} label="Interest rate (% / month)" value={terms.rate || null} />
           <Cell cols={2} label="Penalty rate (% / month)" value={terms.penalty || null} />
           <Cell cols={2} label="Interest type" value={terms.interestType ? label(TYPE_OPTIONS, terms.interestType) : null} />

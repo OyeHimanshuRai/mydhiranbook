@@ -1,4 +1,3 @@
-import { PaymentMethod } from '../payments/types';
 import { LoanDetail } from '../types/loan';
 
 export type Metal = 'gold' | 'silver' | 'other';
@@ -38,7 +37,7 @@ export const MAX_PHOTOS = 3;
 export type TermsForm = {
   principal: string; rate: string; penalty: string; tenure: string; interestType: InterestType;
   advance: string; // months taken now; '' = not filled yet, '0' = switched off
-  goldRate: string; silverRate: string; method: PaymentMethod; notes: string;
+  goldRate: string; silverRate: string; notes: string;
 };
 
 /** The borrower's papers, as on the web's KYC section. Local only: uploaded after the loan exists, never drafted. */
@@ -46,7 +45,7 @@ export type DocKey = 'id_proof_front' | 'id_proof_back' | 'pan_card';
 export type Docs = Partial<Record<DocKey, Photo>>;
 
 export const MAX_ITEMS = 20;
-export const emptyTerms: TermsForm = { principal: '', rate: '', penalty: '', tenure: '', interestType: '', advance: '', goldRate: '', silverRate: '', method: 'cash', notes: '' };
+export const emptyTerms: TermsForm = { principal: '', rate: '', penalty: '', tenure: '', interestType: '', advance: '', goldRate: '', silverRate: '', notes: '' };
 
 /** The web's rule: only what is still empty takes the shop's setting. */
 export function withDefaults(t: TermsForm, o: Options): TermsForm {
@@ -103,7 +102,7 @@ export function previewBody(items: ItemForm[], t: TermsForm) {
 }
 
 export function createBody(borrower: Borrower, items: ItemForm[], t: TermsForm) {
-  const b: Record<string, unknown> = { ...previewBody(items, t), customer_id: borrower.id, payment_method: t.method };
+  const b: Record<string, unknown> = { ...previewBody(items, t), customer_id: borrower.id };
   if (t.interestType) b.interest_type = t.interestType;
   if (t.penalty.trim()) b.penalty_rate_monthly = t.penalty.trim();
   if (t.notes.trim()) b.notes = t.notes.trim();
