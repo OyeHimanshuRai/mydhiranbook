@@ -81,7 +81,7 @@ Notes:
   `curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' https://mydhiranbook.shop/build/assets/<file>.js` must show `content-encoding: gzip` and `cache-control: public, max-age=31536000, immutable`, and `curl -w '%{size_download}'` must be well below the raw size.
 - `public/build` files are replaced, never edited, on deploy; old hashed files may stay on disk, so a long cache is safe.
 
-Set nginx `client_max_body_size`, PHP `post_max_size` and `upload_max_filesize` to at least 32M, because a New Loan form can carry several photos and documents (each file is limited to 8 MB by the app).
+Set nginx `client_max_body_size`, PHP `post_max_size` and `upload_max_filesize` to at least 32M, because a New Loan form can carry several photos and documents (each file is limited to 8 MB by the app). Set PHP `max_file_uploads` to 100 as well: a New Loan takes up to 3 photos per item, and the default of 20 caps the whole form (the form refuses to submit past the server's own limit).
 
 Only `public/` is web-reachable. Trusted proxies come from `TRUSTED_PROXIES` in `.env` (comma list of IPs/CIDRs; `*` trusts every sender and is refused in production). Production refuses to boot unless `TRUSTED_PROXIES` names at least one proxy (use `127.0.0.1` for nginx on the same host, or the load balancer's address so `X-Forwarded-Proto` is honoured) or `DIRECT_EXPOSURE=true` says the app is reachable from the internet with nothing in front of it. With the nginx in this guide (TLS ends in nginx, `fastcgi_param HTTPS on`), `TRUSTED_PROXIES=127.0.0.1` is the right value.
 

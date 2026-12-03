@@ -316,6 +316,10 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 /* Item photo buttons: a tidy row of 44px icon buttons, left on phones, at the end of the card from 560px. */
 .dh-app .fm-photo-row { gap: var(--sp-2); }
 .dh-app .fm-photo-row .fm-thumb-btn { flex: none; }
+/* Up to three thumbnails, each with its own remove badge in the corner. */
+.dh-app .fm-shot { position: relative; display: inline-block; flex: none; padding: 8px 8px 0 0; }
+.dh-app .fm-shot-x { position: absolute; top: 0; right: 0; width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border: 1px solid var(--kh-btn-edge); border-radius: 50%; background: var(--dh-muted-surface); color: var(--dh-ink); cursor: pointer; }
+.dh-app .fm-shot-x:focus-visible { outline: 2px solid var(--dh-focus); outline-offset: 2px; }
 
 /* Loan terms and summary: figures read as a compact block, not a 60rem-wide line. */
 .dh-app .fm-ltv, .dh-app .fm-sum { max-width: 28rem; }

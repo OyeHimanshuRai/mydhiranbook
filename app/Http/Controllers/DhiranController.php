@@ -298,7 +298,9 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             'advance_interest_months'  => 'nullable|integer|min:0|max:3', // the service also needs the shop's switch on
             'apply_gold_rate'          => 'nullable|boolean',
             'previous_gold_rate'       => 'nullable|numeric|min:0|max:999999.9999',
-            'items.*.photo'            => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png'], // a photo of each item, saved with the loan so activation needs no second trip
+            'items.*.photos'           => ['nullable', 'array', 'max:3'], // up to 3 photos of each item, saved with the loan so activation needs no second trip
+            'items.*.photos.*'         => ['file', 'max:8192', 'mimes:jpg,jpeg,png'],
+            'items.*.photo'            => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png'], // the one-photo name, still posted by a form opened before this deploy
             'id_proof_front'           => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png,pdf'], // the borrower's ID proof, saved to the borrower
             'id_proof_back'            => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png,pdf'],
             'pan_card'                 => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png,pdf'], // a photo of the PAN card
@@ -307,13 +309,13 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             'aadhaar'                  => ['nullable', 'string', 'max:20', 'regex:/^[0-9Xx\- ]{4,20}$/'],
             'pan'                      => ['nullable', new \App\Rules\PanFormatRule],
             'notes'                    => 'nullable|string|max:1000',
-        ], [], ['aadhaar' => 'Aadhaar card']);
+        ], [], ['aadhaar' => 'Aadhaar card', 'items.*.photos' => 'item photos', 'items.*.photos.*' => 'item photo']);
 
         // Photos travel beside the items, not inside the collateral rules: take them out, keep them by position.
         $itemPhotos = [];
         foreach ($data['items'] as $i => $row) {
-            $itemPhotos[$i] = $row['photo'] ?? null;
-            unset($data['items'][$i]['photo']);
+            $itemPhotos[$i] = array_slice(array_values(array_filter([...($row['photos'] ?? []), $row['photo'] ?? null])), 0, 3);
+            unset($data['items'][$i]['photos'], $data['items'][$i]['photo']);
         }
 
         // Authoritative collateral gate (shared with Old Loans); the backend is the source of truth, not the form.
@@ -360,16 +362,18 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $saved = 0;
         $failed = [];
         $created = $loan->items()->orderBy('id')->get()->values();
-        foreach (array_values($itemPhotos) as $n => $file) {
-            if (! $file || ! ($item = $created->get($n))) {
+        foreach (array_values($itemPhotos) as $n => $files) {
+            if (! ($item = $created->get($n))) {
                 continue;
             }
-            try {
-                app(\App\Services\Dhiran\DhiranAttachmentService::class)->store($file, (int) $loan->shop_id,
-                    \App\Models\Dhiran\DhiranAttachment::OWNER_ITEM, (int) $item->id, 'item_photo', auth()->id(), (int) $loan->id);
-                $saved++;
-            } catch (\LogicException $e) {
-                $failed[] = 'item ' . ($n + 1) . ': ' . $e->getMessage();
+            foreach ($files as $m => $file) {
+                try {
+                    app(\App\Services\Dhiran\DhiranAttachmentService::class)->store($file, (int) $loan->shop_id,
+                        \App\Models\Dhiran\DhiranAttachment::OWNER_ITEM, (int) $item->id, 'item_photo', auth()->id(), (int) $loan->id);
+                    $saved++;
+                } catch (\LogicException $e) {
+                    $failed[] = 'item ' . ($n + 1) . ', photo ' . ($m + 1) . ': ' . $e->getMessage();
+                }
             }
         }
 

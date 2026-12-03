@@ -260,29 +260,30 @@
                                     <div><dt>Loan value</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(item.loan_value)"></dd></div>
                                 </dl>
                                 <div class="fm-field fm-span fm-foot-end">
-                                    <span class="fm-label">Photo of this item</span>
+                                    <span class="fm-label" x-text="'Photos of this item (' + item.photos.length + ' of 3)'">Photos of this item</span>
                                     <div class="fm-photo-row">
-                                        <button type="button" class="fm-thumb-btn" x-show="item.photoUrl" x-cloak @click="viewPhoto(item.photoUrl, 'Item ' + (index + 1))" :aria-label="'View the photo of item ' + (index + 1) + ' full size'" title="View full size">
-                                            <img class="fm-photo-thumb" :src="item.photoUrl" alt="">
-                                        </button>
-                                        <button type="button" class="btn btn-secondary fm-photo-act" @click="document.getElementById('it-photo-pick-' + index).click()" :title="item.photoFile ? 'Change photo (upload a file)' : 'Upload a photo'" :aria-label="(item.photoFile ? 'Change photo of item ' : 'Upload a photo of item ') + (index + 1)">
+                                        <template x-for="(shot, n) in item.photos" :key="shot.url">
+                                            <span class="fm-shot">
+                                                <button type="button" class="fm-thumb-btn" @click="viewPhoto(shot.url, 'Item ' + (index + 1) + ', photo ' + (n + 1))" :aria-label="'View photo ' + (n + 1) + ' of item ' + (index + 1) + ' full size'" title="View full size">
+                                                    <img class="fm-photo-thumb" :src="shot.url" alt="">
+                                                </button>
+                                                <button type="button" class="fm-shot-x" @click="removeItemPhoto(index, n)" :aria-label="'Remove photo ' + (n + 1) + ' of item ' + (index + 1)" title="Remove photo">
+                                                    <x-icon name="x" size="14" />
+                                                </button>
+                                            </span>
+                                        </template>
+                                        <button type="button" class="btn btn-secondary fm-photo-act" x-show="item.photos.length + item.photoPending < 3" @click="document.getElementById('it-photo-pick-' + index).click()" title="Upload photos" :aria-label="'Upload a photo of item ' + (index + 1)">
                                             <x-icon name="upload" size="18" />
                                         </button>
-                                        <button type="button" class="btn btn-secondary fm-photo-act" @click="openCamera({ kind: 'item', index })" title="Take a photo with the camera" :aria-label="'Take a photo of item ' + (index + 1) + ' with the camera'">
+                                        <button type="button" class="btn btn-secondary fm-photo-act" x-show="item.photos.length + item.photoPending < 3" @click="openCamera({ kind: 'item', index })" title="Take a photo with the camera" :aria-label="'Take a photo of item ' + (index + 1) + ' with the camera'">
                                             <x-icon name="camera" size="18" />
                                         </button>
-                                        <button type="button" class="btn btn-secondary fm-photo-act" x-show="item.photoFile" x-cloak @click="viewPhoto(item.photoUrl, 'Item ' + (index + 1))" :aria-label="'View the photo of item ' + (index + 1) + ' full size'" title="View full size">
-                                            <x-icon name="eye" size="18" />
-                                        </button>
-                                        <button type="button" class="btn btn-secondary fm-photo-act" x-show="item.photoFile" x-cloak @click="clearItemPhoto(index)" :aria-label="'Remove photo of item ' + (index + 1)" title="Remove photo">
-                                            <x-icon name="trash-2" size="18" />
-                                        </button>
                                     </div>
-                                    <input type="file" hidden :id="'it-photo-pick-' + index" accept="image/jpeg,image/png" @change="pickItemPhoto(index, $event)">
-                                    <p class="fm-hint" role="status" x-show="item.photoBusy" x-cloak>Preparing photo…</p>
+                                    <input type="file" hidden multiple :id="'it-photo-pick-' + index" accept="image/jpeg,image/png" @change="pickItemPhoto(index, $event)">
+                                    <p class="fm-hint" role="status" x-show="item.photoPending" x-cloak>Preparing photo…</p>
                                     <p class="fm-error" role="alert" x-show="item.photoError" x-cloak><x-icon name="circle-alert" size="16" /><span x-text="item.photoError"></span></p>
-                                    {{-- The file that is posted: filled from the item's own photo at submit, so removing or reordering items can never mismatch a photo. --}}
-                                    <input type="file" class="fm-sr" tabindex="-1" aria-hidden="true" :id="'it-photo-submit-' + index" :name="'items['+index+'][photo]'">
+                                    {{-- The files that are posted: filled from the item's own photos at submit, so removing or reordering items can never mismatch a photo. --}}
+                                    <input type="file" multiple class="fm-sr" tabindex="-1" aria-hidden="true" :id="'it-photo-submit-' + index" :name="'items['+index+'][photos][]'">
                                 </div>
                             </div>
                         </fieldset>
@@ -758,8 +759,11 @@
                     'stone_weight' => 0, 'purity' => 22, 'purityPick' => '22', 'huid' => '',
                     'rate_per_gram_at_pledge' => 0, 'net_metal_weight' => 0, 'fine_weight' => 0,
                     'market_value' => 0, 'preview_market_value' => 0, 'loan_value' => 0,
-                    'photoFile' => null, 'photoUrl' => '', 'photoError' => '', 'photoBusy' => false,
+                    'photoError' => '', 'photoPending' => 0,
                 ]) }},
+                // What PHP will accept in one save: past either, files (or the whole form) are lost without a trace.
+                maxFiles: {{ (int) ini_get('max_file_uploads') }},
+                maxPostBytes: {{ ini_parse_quantity((string) ini_get('post_max_size')) }},
                 metalDefaults: {{ Illuminate\Support\Js::from([
                     'gold' => ['purity' => 22, 'purityPick' => '22'],
                     'silver' => ['purity' => 925, 'purityPick' => '925'],
@@ -781,7 +785,7 @@
                     'huid' => (string) ($i['huid'] ?? ''),
                     'net_metal_weight' => 0, 'fine_weight' => 0,
                     'market_value' => (float) ($i['market_value'] ?? 0), 'loan_value' => 0,
-                    'photoFile' => null, 'photoUrl' => '', 'photoError' => '', 'photoBusy' => false, // a chosen photo cannot be refilled after a refusal: choose again
+                    'photos' => [], 'photoError' => '', 'photoPending' => 0, // chosen photos cannot be refilled after a refusal: choose again
                 ])) }},
 
                 get totalMarketValue() { return this.preview.totalMarketValue ?? 0; },
@@ -978,30 +982,39 @@
                 },
 
                 addItem() {
-                    this.items.push({ ...this.newItemDefaults, rate_per_gram_at_pledge: this.goldRateOnDate || 0 });
+                    this.items.push({ ...this.newItemDefaults, photos: [], rate_per_gram_at_pledge: this.goldRateOnDate || 0 });
                     this.schedulePreview();
                 },
 
-                // An item's photo is held on the item itself (not in a file input), so it follows the item when others are removed.
+                // An item's photos are held on the item itself (not in a file input), so they follow the item when others are removed.
                 pickItemPhoto(index, ev) {
-                    const f = ev.target.files && ev.target.files[0];
+                    const files = Array.from(ev.target.files || []);
                     ev.target.value = '';
-                    this.setItemPhoto(index, f);
+                    const item = this.items[index];
+                    if (!item) return;
+                    const room = 3 - item.photos.length - item.photoPending;
+                    item.photoError = '';
+                    files.slice(0, room).forEach(f => this.setItemPhoto(index, f));
+                    if (files.length > room) item.photoError = 'Only 3 photos per item. The extra ones were left out.';
                 },
                 setItemPhoto(index, f) {
                     const item = this.items[index];
-                    if (!f || !item) return Promise.resolve();
-                    if (!/^image\/(jpeg|png)$/.test(f.type)) { item.photoError = 'Choose a JPG or PNG photo.'; return Promise.resolve(); }
-                    if (f.size > 40 * 1024 * 1024) { item.photoError = 'That photo is over 8 MB. Choose a smaller one.'; return Promise.resolve(); }
-                    item.photoBusy = true; item.photoError = '';
-                    // shrink to about 2400 px in the browser first (the server re-encodes anyway); the 8 MB limit applies to what is sent
-                    return window.loadPhotoTools().then((t) => t.resizeImage(f, { maxBytes: 8 * 1024 * 1024 }), () => f).then((g) => {
-                        item.photoBusy = false;
-                        if (this.items[index] !== item) return;
+                    if (!f || !item || item.photos.length + item.photoPending >= 3) return;
+                    if (!/^image\/(jpeg|png)$/.test(f.type)) { item.photoError = 'Choose a JPG or PNG photo.'; return; }
+                    if (f.size > 40 * 1024 * 1024) { item.photoError = 'That photo is over 8 MB. Choose a smaller one.'; return; }
+                    item.photoPending++;
+                    // shrink to about 1600 px in the browser first, like the phone app (the server re-encodes anyway)
+                    window.loadPhotoTools().then((t) => t.resizeImage(f, { maxSide: 1600, maxBytes: 8 * 1024 * 1024 }), () => f).then((g) => {
+                        if (!this.items.includes(item)) return;
                         if (g.size > 8 * 1024 * 1024) { item.photoError = 'That photo is over 8 MB. Choose a smaller one.'; return; }
-                        if (item.photoUrl) URL.revokeObjectURL(item.photoUrl);
-                        item.photoFile = g; item.photoUrl = URL.createObjectURL(g);
-                    });
+                        item.photos.push({ file: g, url: URL.createObjectURL(g) });
+                    }).finally(() => item.photoPending--);
+                },
+                removeItemPhoto(index, n) {
+                    const item = this.items[index];
+                    const [shot] = item.photos.splice(n, 1);
+                    if (shot) URL.revokeObjectURL(shot.url);
+                    item.photoError = '';
                 },
                 // Live camera for an item photo: one shared dialog, the same camera helper as the borrower photo.
                 camTarget: null, camTitle: 'Take photo', camError: '', camCanSwitch: false, cam: null,
@@ -1043,12 +1056,6 @@
                     this.camTarget = null; this.camError = '';
                 },
 
-                clearItemPhoto(index) {
-                    const item = this.items[index];
-                    if (item.photoUrl) URL.revokeObjectURL(item.photoUrl);
-                    item.photoFile = null; item.photoUrl = ''; item.photoError = '';
-                },
-
                 focusItem(index) {
                     document.getElementById('it-desc-' + index)?.focus();
                 },
@@ -1085,7 +1092,7 @@
 
                 removeItem(index) {
                     if (this.items.length > 1) {
-                        if (this.items[index].photoUrl) URL.revokeObjectURL(this.items[index].photoUrl);
+                        this.items[index].photos.forEach(shot => URL.revokeObjectURL(shot.url));
                         this.items.splice(index, 1);
                         this.schedulePreview();
                     }
@@ -1094,7 +1101,7 @@
                 // An item the clerk has typed into is never dropped by a stray tap: ask first.
                 confirmRemove(index) {
                     const i = this.items[index];
-                    const typed = (i.description || '').trim() || i.gross_weight > 0 || i.market_value > 0 || i.photoFile;
+                    const typed = (i.description || '').trim() || i.gross_weight > 0 || i.market_value > 0 || i.photos.length || i.photoPending;
                     if (!typed || window.confirm('Remove item ' + (index + 1) + '?')) this.removeItem(index);
                 },
 
@@ -1109,8 +1116,8 @@
                 prepareSubmit(e) {
                     if (this.submitting) { e.preventDefault(); return; } // one tap = one loan; the key below also guards it server-side
                     // a photo still being shrunk would be left out: wait for it (one tap = one loan, so the person taps again)
-                    if (this.items.some(i => i.photoBusy) || Object.values(this.docs).some(d => d.busy)) { e.preventDefault(); window.showToast?.('A photo is still being prepared. Try again in a moment.'); return; }
-                    // each item's own photo goes into the file input named for its position, so the server pairs them right
+                    if (this.items.some(i => i.photoPending) || Object.values(this.docs).some(d => d.busy)) { e.preventDefault(); window.showToast?.('A photo is still being prepared. Try again in a moment.'); return; }
+                    // each item's own photos go into the file input named for its position, so the server pairs them right
                     this.docDefs.forEach(d => {
                         const el = document.getElementById('doc-submit-' + d.key);
                         if (!el) return;
@@ -1122,9 +1129,16 @@
                         const el = document.getElementById('it-photo-submit-' + i);
                         if (!el) return;
                         const dt = new DataTransfer();
-                        if (it.photoFile) dt.items.add(it.photoFile);
+                        it.photos.forEach(shot => dt.items.add(shot.file));
                         el.files = dt.files;
                     });
+                    const files = Array.from(e.target.querySelectorAll('input[type=file][name]')).flatMap(el => Array.from(el.files || []));
+                    const bytes = files.reduce((sum, f) => sum + f.size, 0);
+                    if (files.length > this.maxFiles || (this.maxPostBytes && bytes > this.maxPostBytes - 256 * 1024)) {
+                        e.preventDefault();
+                        window.showToast?.('Too many photos to save at once (' + files.length + ' files, ' + (bytes / 1048576).toFixed(1) + ' MB). Remove some here and add them on the loan page after saving.');
+                        return;
+                    }
                     this.submitting = true;
                 }
             }));

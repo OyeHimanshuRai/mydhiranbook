@@ -129,7 +129,7 @@ class DhiranAttachmentService
             $type = ucfirst(str_replace('_', ' ', $documentType));
             \App\Services\Dhiran\LoanLog::record($shopId, (int) $logLoan, 'document.uploaded', 'document',
                 "Uploaded {$type}: " . mb_substr((string) $file->getClientOriginalName(), 0, 80) . ($ownerType === DhiranAttachment::OWNER_CUSTOMER ? " (kept on the borrower's profile)" : ''),
-                ['attachment_id' => $attachment->id, 'document_type' => $documentType, 'file' => $attachment->original_name, 'size_kb' => (int) round($file->getSize() / 1024),
+                ['attachment_id' => $attachment->id, 'document_type' => $documentType, 'file' => $attachment->original_name, 'size_kb' => (int) round($attachment->size_bytes / 1024),
                  'kept_on' => $ownerType === DhiranAttachment::OWNER_ITEM ? 'item' : ($ownerType === DhiranAttachment::OWNER_CUSTOMER ? 'borrower' : 'loan')]);
         }
         \Illuminate\Support\Facades\DB::commit();

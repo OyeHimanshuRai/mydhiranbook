@@ -65,6 +65,7 @@ clear_env = yes
 security.limit_extensions = .php
 php_admin_value[upload_max_filesize] = 32M
 php_admin_value[post_max_size] = 32M
+php_admin_value[max_file_uploads] = 100
 php_admin_value[memory_limit] = 256M
 CONFIG
  install -d -m 750 "/var/log/mydhiranbook-fpm-$color"
