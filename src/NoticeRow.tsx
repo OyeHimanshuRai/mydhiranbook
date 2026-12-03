@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -17,13 +18,14 @@ export function useNoticeCount(): number | undefined {
   return q.data?.total;
 }
 
-const tones: Record<string, { bar: string; bg: string }> = {
-  danger: { bar: color.danger, bg: color.dangerBg },
-  warn: { bar: color.warn, bg: color.warnBg },
-  ok: { bar: color.ok, bg: color.okBg },
-  info: { bar: color.accent, bg: color.card },
+// Urgency shows as one small icon in a tinted circle; the row itself stays plain white.
+const tones: Record<string, { fg: string; bg: string; icon: keyof typeof Ionicons.glyphMap }> = {
+  danger: { fg: color.danger, bg: color.dangerBg, icon: 'alert-circle-outline' },
+  warn: { fg: color.warn, bg: color.warnBg, icon: 'time-outline' },
+  ok: { fg: color.ok, bg: color.okBg, icon: 'checkmark-circle-outline' },
+  info: { fg: color.accent, bg: '#e3eaf7', icon: 'information-circle-outline' },
 };
-const neutral = { bar: color.line, bg: color.card };
+const neutral = { fg: color.soft, bg: '#ece7e1', icon: 'notifications-outline' as const };
 
 function NoticeRowBase({ notice, onPress }: { notice: NoticeLine; onPress: (n: NoticeLine) => void }) {
   const t = useT();
@@ -31,7 +33,7 @@ function NoticeRowBase({ notice, onPress }: { notice: NoticeLine; onPress: (n: N
   const tappable = notice.loans_query !== null;
   const content = (
     <>
-      <View style={[s.bar, { backgroundColor: tone.bar }]} />
+      <View style={[s.icon, { backgroundColor: tone.bg }]}><Ionicons name={tone.icon} size={20} color={tone.fg} /></View>
       <View style={s.text}>
         <Text style={s.label}>{notice.label}</Text>
         {notice.hint ? <Text style={s.hint}>{notice.hint}</Text> : null}
@@ -40,7 +42,7 @@ function NoticeRowBase({ notice, onPress }: { notice: NoticeLine; onPress: (n: N
       {tappable ? <Text style={s.chevron} accessible={false}>›</Text> : null}
     </>
   );
-  const style = [s.row, { backgroundColor: tone.bg }];
+  const style = [s.row];
   return tappable ? (
     <Pressable style={({ pressed }) => [...style, pressed && s.pressed]} onPress={() => onPress(notice)} accessibilityRole="button" accessibilityLabel={`${notice.label}. ${t('Show these loans')}`}>
       {content}
@@ -53,9 +55,9 @@ function NoticeRowBase({ notice, onPress }: { notice: NoticeLine; onPress: (n: N
 export const NoticeRow = memo(NoticeRowBase);
 
 const s = StyleSheet.create({
-  row: { minHeight: touch, flexDirection: 'row', alignItems: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: color.line, overflow: 'hidden', paddingRight: space.md },
+  row: { minHeight: touch, flexDirection: 'row', alignItems: 'center', backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.md },
   pressed: { opacity: 0.7 },
-  bar: { alignSelf: 'stretch', width: 6 },
+  icon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, paddingVertical: space.md, paddingLeft: space.md, gap: space.xs },
   label: { color: color.ink, fontSize: font.body, fontWeight: '600' },
   hint: { color: color.soft, fontSize: font.small, lineHeight: 18 },
