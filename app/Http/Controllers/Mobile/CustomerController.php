@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Mobile;
 
 use App\Models\Customer;
+use App\Models\Dhiran\DhiranAttachment;
 use App\Models\Dhiran\DhiranLoan;
 use App\Services\Dhiran\DhiranListFilters;
 use App\Support\AadhaarMask;
@@ -94,6 +95,9 @@ class CustomerController
                     'pan_masked' => filled($customer->pan) ? str_repeat('*', max(0, strlen($customer->pan) - 4)) . substr($customer->pan, -4) : null,
                     'has_id_number' => filled($customer->id_number),
                     'aadhaar_masked' => AadhaarMask::mask($customer->id_number),
+                    // so New Loan can say the proof is already on file, as on the web
+                    'has_id_proof' => DhiranAttachment::where('owner_type', DhiranAttachment::OWNER_CUSTOMER)->where('owner_id', $customer->id)
+                        ->whereIn('document_type', ['id_proof_front', 'id_proof_back'])->exists(),
                 ],
             ],
             'summary' => ['loans_by_status' => $counts, 'total_loans' => array_sum($counts)]

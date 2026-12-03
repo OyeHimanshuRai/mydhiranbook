@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Mobile;
 use App\Http\Controllers\DhiranDraftController;
 use App\Http\Controllers\DhiranPreviewController;
 use App\Models\Customer;
+use App\Models\Dhiran\DhiranSettings;
 use App\Services\Dhiran\DhiranCollateral;
 use App\Services\Dhiran\FormDrafts;
 use App\Services\Dhiran\LoanPreview;
 use App\Services\DhiranService;
+use App\Services\MetalRegistry;
+use App\Support\AadhaarMask;
 use App\Support\BusinessRule;
 use App\Support\IndianNumber;
 use App\Support\MobileApi;
@@ -22,6 +25,27 @@ use Illuminate\Validation\ValidationException;
 class NewLoanController
 {
     public function __construct(private DhiranService $service, private LoanDetailController $detail) {}
+
+    /** What the web New Loan page is built from: the purity choices and the shop's own loan defaults. */
+    public function options(Request $request)
+    {
+        $settings = DhiranSettings::getForShop((int) $request->user()->shop_id);
+        abort_unless($settings->is_enabled, 403, 'Pledge Loans is not enabled.');
+
+        return MobileApi::ok([
+            'purity' => array_map(fn (array $rows) => array_map(fn ($r) => ['value' => (string) $r['value'], 'label' => $r['label']], $rows), MetalRegistry::purityPresetTable()),
+            'defaults' => [
+                'interest_rate_monthly' => (string) (float) $settings->default_interest_rate_monthly,
+                'interest_type' => $settings->default_interest_type ?: 'flat',
+                'tenure_months' => (string) (int) $settings->default_tenure_months,
+                'penalty_rate_monthly' => (string) (float) $settings->default_penalty_rate_monthly,
+            ],
+            'advance' => [
+                'enabled' => (bool) $settings->advance_interest_enabled,
+                'default_months' => max(1, min(3, (int) $settings->advance_interest_default_months)),
+            ],
+        ]);
+    }
 
     /** The server's live numbers for the form being filled (same output as the web preview), plus ready-to-show rupee text. The app does no money maths. */
     public function preview(Request $request, LoanPreview $preview)
@@ -79,6 +103,9 @@ class NewLoanController
             'payment_method' => $data['payment_method'] ?? 'cash',
             'notes' => $data['notes'] ?? null,
             'created_by' => $user->id,
+            // The loan keeps the borrower's KYC as on the web, read here so neither number ever travels to the phone.
+            'kyc_pan' => filled($customer->pan) ? strtoupper(trim($customer->pan)) : null,
+            'kyc_aadhaar' => AadhaarMask::mask(preg_match('/^[0-9Xx\- ]{4,20}$/D', trim((string) $customer->id_number)) ? $customer->id_number : null),
             'status' => 'pending_evidence', // evidence gate, as on the web
         ];
 

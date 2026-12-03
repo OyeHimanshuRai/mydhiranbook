@@ -9,6 +9,7 @@ use App\Http\Controllers\Mobile\NewLoanController;
 use App\Http\Middleware\Mobile\MobileSubmitOnce;
 
 // The server's live numbers while the form is filled (nothing is saved), and the borrower picker.
+Route::get('/new-loan/options', [NewLoanController::class, 'options'])->middleware(['can:dhiran.create', 'throttle:60,1,mobile-new-loan-options']);
 Route::post('/loans/preview', [NewLoanController::class, 'preview'])->middleware(['can:dhiran.create', 'throttle:120,1,mobile-loan-preview']);
 Route::get('/borrowers/search', [NewLoanController::class, 'borrowers'])->middleware(['can:dhiran.create', 'throttle:60,1,mobile-borrower-search']);
 

@@ -166,6 +166,35 @@ class MobileNewLoanTest extends TestCase
         $this->act('POST', '/loans', ['customer_id' => $c->id])->assertStatus(422); // no idempotency_key
     }
 
+    public function test_form_options_are_the_webs_purity_list_and_the_shops_defaults(): void
+    {
+        DhiranSettings::getForShop($this->shop->id)->update(['default_interest_rate_monthly' => 1.75, 'default_interest_type' => 'daily', 'advance_interest_enabled' => false]);
+        $r = $this->act('GET', '/new-loan/options')->assertOk()
+            ->assertJsonPath('data.defaults.interest_rate_monthly', '1.75')->assertJsonPath('data.defaults.interest_type', 'daily')
+            ->assertJsonPath('data.advance.enabled', false);
+        foreach (\App\Services\MetalRegistry::purityPresetTable() as $metal => $rows) {
+            $this->assertSame(array_column($rows, 'label'), array_column($r->json("data.purity.$metal"), 'label'), $metal);
+        }
+        $this->assertStringContainsString('no-store', (string) $r->headers->get('Cache-Control'));
+        $this->act('GET', '/new-loan/options', [], $this->viewer())->assertStatus(403);
+        DhiranSettings::getForShop($this->shop->id)->update(['is_enabled' => false]);
+        $this->act('GET', '/new-loan/options')->assertStatus(403);
+        $this->app['auth']->forgetGuards();
+        $this->withoutHeader('Authorization')->getJson('/api/mobile/v1/new-loan/options')->assertStatus(401);
+    }
+
+    public function test_the_loan_keeps_the_borrowers_kyc_masked_and_never_returns_it(): void
+    {
+        $c = $this->customer();
+        TenantContext::runFor($this->shop->id, fn () => $c->update(['pan' => 'abcde1234f', 'id_number' => '1234 1234 5678']));
+        $r = $this->act('POST', '/loans', $this->body($c))->assertStatus(201);
+        $loan = DhiranLoan::withoutGlobalScopes()->findOrFail($r->json('data.loan.loan.id'));
+        $this->assertSame('ABCDE1234F', $loan->kyc_pan);
+        $this->assertSame('XXXX-XXXX-5678', $loan->kyc_aadhaar);
+        $this->assertStringNotContainsStringIgnoringCase('abcde1234f', (string) $r->getContent());
+        $this->assertStringNotContainsString('1234 1234 5678', (string) $r->getContent());
+    }
+
     public function test_borrower_search_returns_only_the_pickers_fields_for_this_shop(): void
     {
         $mine = $this->customer(null, '9000001002');

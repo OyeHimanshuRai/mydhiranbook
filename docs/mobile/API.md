@@ -138,6 +138,7 @@ A replay returns `replayed: true` with the original `payment` and the loan as it
 
 | Method path | Permission | Purpose | Notes |
 |---|---|---|---|
+| GET `/new-loan/options` | create | Purity choices (`purity.gold/silver[] {value,label}`), the shop's loan `defaults`, `advance {enabled, default_months}` | Throttle 60/min; 403 when Pledge Loans is off. `POST /loans` stores the borrower's PAN and masked Aadhaar server-side |
 | POST `/loans/preview` | create | Live numbers for the form (nothing saved) | Throttle 120/min |
 | GET `/borrowers/search?q=` | create | Borrower picker (2+ characters, 8 rows, active customers of the shop) | Returns `borrowers[]` of `id`, `name`, `mobile`, `code`, `has_photo`. Throttle 60/min |
 | POST `/loans` | create | Create a loan in `pending_evidence`. Body: `customer_id`, `principal_amount`, `items[]` (1-100), optional rates, `tenure_months`, `interest_type`, `advance_interest_months`, `payment_method`, `notes` | Idem. Throttle 20/min. 201. Gold/silver rate required when such items exist |

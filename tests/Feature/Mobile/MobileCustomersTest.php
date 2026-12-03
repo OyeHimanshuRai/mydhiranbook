@@ -133,7 +133,7 @@ class MobileCustomersTest extends TestCase
         $this->assertSame(['customer', 'summary', 'loans'], array_keys($d));
         $this->assertSame(['id', 'name', 'customer_code', 'mobile', 'address', 'state_code', 'notes', 'has_photo', 'kyc'], array_keys($d['customer']));
         $this->assertSame('Asha Test', $d['customer']['name']);
-        $this->assertSame(['has_pan' => true, 'pan_masked' => '******234F', 'has_id_number' => true, 'aadhaar_masked' => 'XXXX-XXXX-0123'], $d['customer']['kyc']);
+        $this->assertSame(['has_pan' => true, 'pan_masked' => '******234F', 'has_id_number' => true, 'aadhaar_masked' => 'XXXX-XXXX-0123', 'has_id_proof' => false], $d['customer']['kyc']);
         $this->assertSame(1, $d['summary']['loans_by_status']['active'] + $d['summary']['loans_by_status']['pending_evidence']);
         $this->assertSame(1, $d['summary']['total_loans']);
         $this->assertGreaterThan(0, (float) $d['summary']['outstanding']);
@@ -145,7 +145,7 @@ class MobileCustomersTest extends TestCase
         $this->assertStringNotContainsString('file_path', $body);
         // a customer with no KYC: nulls and false flags, not errors
         $n = $this->customer($this->shop, 'Bela', '9000000802');
-        $this->assertSame(['has_pan' => false, 'pan_masked' => null, 'has_id_number' => false, 'aadhaar_masked' => null], $this->fetchApi($this->token(device: 'device-cccccccc'), "/{$n->id}")->json('data.customer.kyc'));
+        $this->assertSame(['has_pan' => false, 'pan_masked' => null, 'has_id_number' => false, 'aadhaar_masked' => null, 'has_id_proof' => false], $this->fetchApi($this->token(device: 'device-cccccccc'), "/{$n->id}")->json('data.customer.kyc'));
     }
 
     public function test_another_shops_customer_is_a_404_envelope(): void
