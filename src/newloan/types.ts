@@ -123,7 +123,8 @@ export const itemReady = (i: ItemForm, goldRateLater = false) =>
 /** POST /loans/preview (data), exactly as the server sends it, plus its rupee text. */
 export type Preview = {
   items: { purity_note: string; stone_too_heavy: boolean; net_metal_weight: number; fine_weight: number; market_value_formatted: string; loan_value_formatted: string }[];
-  formatted: Record<'totalMarketValue' | 'totalLoanValue' | 'maxPrincipal' | 'monthlyInterest' | 'processingFee' | 'advanceInterest' | 'cashToHandOver' | 'limitDifference', string>;
+  formatted: Record<'totalMarketValue' | 'totalLoanValue' | 'maxPrincipal' | 'monthlyInterest' | 'processingFee' | 'advanceInterest' | 'cashToHandOver' | 'limitDifference' | 'principal', string>;
+  advanceInterest: number;
   principalHint: string;
   principalProblem: boolean;
   overLimit: boolean;

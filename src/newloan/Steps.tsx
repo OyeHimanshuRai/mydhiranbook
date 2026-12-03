@@ -329,7 +329,7 @@ export function ReviewStep({ borrower, items, terms, docs, options, preview, onE
       </Card>
       <Card title="Terms" aside={edit(3, 'Terms')}>
         <View style={s.grid}>
-          <Cell cols={2} label="Principal amount" value={terms.principal ? `₹${terms.principal}` : null} bold />
+          <Cell cols={2} label="Principal amount" value={preview?.formatted.principal ?? null} bold />
           <Cell cols={2} label="Interest rate (% / month)" value={terms.rate || null} />
           <Cell cols={2} label="Penalty rate (% / month)" value={terms.penalty || null} />
           <Cell cols={2} label="Interest type" value={terms.interestType ? label(TYPE_OPTIONS, terms.interestType) : null} />
@@ -346,7 +346,7 @@ export function ReviewStep({ borrower, items, terms, docs, options, preview, onE
 
 /* ---------- the server's numbers ---------- */
 
-export function PreviewPanel({ data, principal, loading, error }: { data: Preview | null; principal: string; loading: boolean; error: string | null }) {
+export function PreviewPanel({ data, loading, error }: { data: Preview | null; loading: boolean; error: string | null }) {
   const t = useT();
   return (
     <Card title="Loan summary" aside={loading ? <ActivityIndicator color={color.cloth} /> : null}>
@@ -355,10 +355,10 @@ export function PreviewPanel({ data, principal, loading, error }: { data: Previe
         <View style={{ gap: space.xs }}>
           <Row label="Total market value" value={data.formatted.totalMarketValue} />
           <Row label="Total loan value (from items)" value={data.formatted.totalLoanValue} />
-          <Row label="Principal amount" value={principal ? `₹${principal}` : '—'} bold />
+          <Row label="Principal amount" value={data.formatted.principal} bold />
           <Row label="Monthly interest (approx.)" value={data.formatted.monthlyInterest} />
           <Row label="Processing fee" value={data.formatted.processingFee} />
-          {data.advanceDays > 0 ? (
+          {data.advanceInterest > 0 ? (
             <>
               <Row label="Interest taken now" value={data.formatted.advanceInterest} />
               <Row label="Cash to hand over" value={data.formatted.cashToHandOver} bold />

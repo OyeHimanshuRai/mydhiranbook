@@ -141,14 +141,14 @@ function Wizard() {
         {shown === 3 ? (
           <>
             <TermsStep terms={terms} onChange={setTerms} items={items} onItems={setItems} options={options.data} preview={preview.data} />
-            <PreviewPanel data={preview.data} principal={terms.principal} loading={preview.loading} error={preview.error} />
+            <PreviewPanel data={preview.data} loading={preview.loading} error={preview.error} />
           </>
         ) : null}
         {shown === 4 ? <KycStep kyc={kyc.data} docs={docs} onDocs={setDocs} notes={terms.notes} onNotes={(notes) => setTerms({ ...terms, notes })} /> : null}
         {shown === LAST ? (
           <>
             <ReviewStep borrower={borrower} items={items} terms={terms} docs={docs} options={options.data} preview={preview.data} onEdit={locked ? undefined : setStep} />
-            <PreviewPanel data={preview.data} principal={terms.principal} loading={preview.loading} error={preview.error} />
+            <PreviewPanel data={preview.data} loading={preview.loading} error={preview.error} />
             {create.phase === 'ambiguous' ? (
               <View style={s.notice} accessibilityRole="alert">
                 <Text style={s.noticeText}>{t('We could not confirm whether the loan was created. Your details are locked. Try again to send the same request safely, or look in the Loans list first.')}</Text>
