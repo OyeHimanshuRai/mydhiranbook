@@ -9,7 +9,7 @@ export type FilterOption = { value: string; label: string };
 export type FilterGroup = { key: string; label: string; options: FilterOption[]; value: string; onChange: (v: string) => void };
 
 /**
- * The filter drawer: a bottom sheet with one dropdown per filter (one open at a time). Picking an option applies at once
+ * The filter drawer: a bottom sheet with one dropdown per filter. Picking an option applies at once
  * (the list behind updates). Reset puts every group back to '' and Done closes.
  */
 export function FilterSheet({ title = 'Filters', groups, onClose }: { title?: string; groups: FilterGroup[]; onClose: () => void }) {
