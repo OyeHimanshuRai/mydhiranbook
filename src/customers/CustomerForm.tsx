@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { ReactNode, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError } from '../api';
 import { BtnContent } from '../BtnContent';
 import { AppBar } from '../AppBar';
@@ -11,7 +12,7 @@ import { useT } from '../i18n';
 import { newKey } from '../payments/idempotency';
 import { color, font, radius, space, touch } from '../theme';
 import { GateCard, useGate } from '../ui';
-import { pickCustomerPhoto, uploadCustomerPhoto } from './photo';
+import { pickCustomerPhoto, uploadCustomerPhoto, useCustomerPhoto } from './photo';
 
 type Mode = 'create' | 'edit';
 type Key = 'first_name' | 'last_name' | 'mobile' | 'address' | 'state_code' | 'pan' | 'id_number' | 'notes';
@@ -60,6 +61,8 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
   const key = useRef('');
   if (!key.current) key.current = newKey();
   const busy = useRef(false);
+  const insets = useSafeAreaInsets();
+  const { uri: savedPhoto } = useCustomerPhoto(customer?.id ?? 0, !!customer?.has_photo, 0); // the photo already on the server, fetched with the token
   const sent = useRef<Body | null>(null); // the exact body of the last unresolved attempt
   const locked = saving || phase !== 'idle';
 
@@ -155,10 +158,10 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        {top ? <Text style={[s.banner, phase === 'ambiguous' ? s.bannerWarn : s.bannerError]} accessibilityRole="alert">{top}</Text> : null}
-
-        <View style={s.photoRow}>
-          {photo ? <Image source={{ uri: photo }} style={s.photo} accessibilityLabel={t('Selected customer photo')} /> : <View style={[s.photo, s.photoEmpty]}><Text style={s.photoHint}>{t('Photo')}</Text></View>}
+        <View style={s.photoBlock}>
+          {photo ? <Image source={{ uri: photo }} style={s.photo} accessibilityLabel={t('Selected customer photo')} />
+            : savedPhoto && !photoGone ? <Image source={{ uri: savedPhoto }} style={s.photo} accessibilityLabel={t('Photo of {name}', { name: v.first_name })} />
+            : <View style={[s.photo, s.photoEmpty]} accessibilityLabel={t('Photo')}><Ionicons name="person" size={44} color={color.cloth} /></View>}
           <View style={s.photoBtns}>
             <Pressable style={[s.small, locked && s.off]} disabled={locked} onPress={() => void choose('camera')} accessibilityRole="button" accessibilityLabel={t('Take a photo')}><Ionicons name="camera-outline" size={20} color={color.cloth} /><Text style={s.smallText}>{t('Take photo')}</Text></Pressable>
             <Pressable style={[s.small, locked && s.off]} disabled={locked} onPress={() => void choose('library')} accessibilityRole="button" accessibilityLabel={t('Choose a photo from the gallery')}><Ionicons name="images-outline" size={20} color={color.cloth} /><Text style={s.smallText}>{t('Choose photo')}</Text></Pressable>
@@ -171,15 +174,30 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
           </View>
         </View>
 
-        <Field label="First name" required value={v.first_name} error={errors.first_name} locked={locked} onChangeText={set('first_name')} maxLength={255} autoCapitalize="words" />
-        <Field label="Last name" value={v.last_name} error={errors.last_name} locked={locked} onChangeText={set('last_name')} maxLength={255} autoCapitalize="words" />
-        <Field label="Mobile" required value={v.mobile} error={errors.mobile} locked={locked} onChangeText={(t) => set('mobile')(tenDigits(t))} maxLength={16} keyboardType="number-pad" placeholder={t('10 digit number')} />
-        <Field label="Address" value={v.address} error={errors.address} locked={locked} onChangeText={set('address')} maxLength={500} multiline />
-        <Field label="State code" value={v.state_code} error={errors.state_code} locked={locked} onChangeText={set('state_code')} maxLength={5} placeholder={t('e.g. 24')} />
-        <Field label="PAN" value={v.pan} error={errors.pan} locked={locked} onChangeText={(t) => set('pan')(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))} maxLength={10} autoCapitalize="characters" autoCorrect={false} placeholder={panHint} hint={mode === 'edit' && customer?.kyc.has_pan ? t('Leave blank to keep the saved PAN.') : undefined} />
-        <Field label="Aadhaar card number" value={v.id_number} error={errors.id_number} locked={locked} onChangeText={set('id_number')} maxLength={50} keyboardType="number-pad" autoCorrect={false} placeholder={idHint} hint={mode === 'edit' && customer?.kyc.has_id_number ? t('Leave blank to keep the saved number.') : undefined} />
-        <Field label="Notes" value={v.notes} error={errors.notes} locked={locked} onChangeText={set('notes')} maxLength={1000} multiline />
+        <Section title="Customer details">
+          <Field label="First name" required value={v.first_name} error={errors.first_name} locked={locked} onChangeText={set('first_name')} maxLength={255} autoCapitalize="words" />
+          <Field label="Last name" value={v.last_name} error={errors.last_name} locked={locked} onChangeText={set('last_name')} maxLength={255} autoCapitalize="words" />
+          <Field label="Mobile" required value={v.mobile} error={errors.mobile} locked={locked} onChangeText={(t) => set('mobile')(tenDigits(t))} maxLength={16} keyboardType="number-pad" placeholder={t('10 digit number')} />
+        </Section>
 
+        <Section title="Details">
+          <Field label="Address" value={v.address} error={errors.address} locked={locked} onChangeText={set('address')} maxLength={500} multiline />
+          <Field label="State code" value={v.state_code} error={errors.state_code} locked={locked} onChangeText={set('state_code')} maxLength={5} placeholder={t('e.g. 24')} />
+          <Field label="Notes" value={v.notes} error={errors.notes} locked={locked} onChangeText={set('notes')} maxLength={1000} multiline />
+        </Section>
+
+        <Section title="KYC">
+          <Field label="PAN" value={v.pan} error={errors.pan} locked={locked} onChangeText={(t) => set('pan')(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))} maxLength={10} autoCapitalize="characters" autoCorrect={false} placeholder={panHint} hint={mode === 'edit' && customer?.kyc.has_pan ? t('Leave blank to keep the saved PAN.') : undefined} />
+          <Field label="Aadhaar card number" value={v.id_number} error={errors.id_number} locked={locked} onChangeText={set('id_number')} maxLength={50} keyboardType="number-pad" autoCorrect={false} placeholder={idHint} hint={mode === 'edit' && customer?.kyc.has_id_number ? t('Leave blank to keep the saved number.') : undefined} />
+        </Section>
+      </ScrollView>
+
+      {/* Save stays in reach at the bottom, whatever the scroll position. */}
+      <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+        {/* Errors show next to Save, so a failed attempt is seen from anywhere in the form (the field itself is marked too). */}
+        {top || Object.values(errors).some(Boolean) ? (
+          <Text style={[s.banner, phase === 'ambiguous' ? s.bannerWarn : s.bannerError]} accessibilityRole="alert">{top || Object.values(errors).find(Boolean)}</Text>
+        ) : null}
         {phase === 'conflict' ? (
           <Pressable style={s.save} onPress={() => (customer ? go(customer.id) : router.replace('/customers'))} accessibilityRole="button" accessibilityLabel={t('Close')}><BtnContent en="Close" label={t('Close')} icon="close" tint={color.onCloth} textStyle={s.saveText} /></Pressable>
         ) : (
@@ -187,8 +205,19 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
             {saving ? <ActivityIndicator color={color.onCloth} /> : <BtnContent en={phase === 'ambiguous' ? 'Retry' : 'Save'} label={phase === 'ambiguous' ? t('Retry') : mode === 'edit' ? t('Save changes') : t('Save customer')} tint={color.onCloth} textStyle={s.saveText} />}
           </Pressable>
         )}
-      </ScrollView>
+      </View>
     </KeyboardAvoidingView>
+  );
+}
+
+/** A titled group of fields on one white card. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const t = useT();
+  return (
+    <View style={s.section}>
+      <Text style={s.sectionTitle} accessibilityRole="header">{t(title)}</Text>
+      <View style={s.card}>{children}</View>
+    </View>
   );
 }
 
@@ -234,20 +263,21 @@ const s = StyleSheet.create({
   scroll: { padding: space.md, gap: space.md, paddingBottom: space.xl },
   banner: { borderRadius: radius.md, padding: space.md, fontSize: font.small, fontWeight: '500' },
   bannerError: { backgroundColor: color.dangerBg, color: color.danger }, bannerWarn: { backgroundColor: color.warnBg, color: color.warn },
-  photoRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  photo: { width: 80, height: 80, borderRadius: 40 },
+  photoBlock: { alignItems: 'center', gap: space.md, paddingVertical: space.sm },
+  photo: { width: 96, height: 96, borderRadius: 48 },
   photoEmpty: { backgroundColor: 'rgba(122,26,29,0.12)', alignItems: 'center', justifyContent: 'center' },
-  photoHint: { color: color.cloth, fontSize: font.small, fontWeight: '600' },
-  photoBtns: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  small: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, justifyContent: 'center' },
+  photoBtns: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
+  section: { gap: space.xs },
+  sectionTitle: { color: color.soft, fontSize: 12, lineHeight: 16, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6, marginLeft: 4 },
+  card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.md },  footer: { backgroundColor: color.card, borderTopWidth: 1, borderTopColor: color.line, paddingHorizontal: space.md, paddingTop: space.sm, gap: space.xs },  small: { minHeight: touch, flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.cloth, justifyContent: 'center' },
   smallText: { color: color.cloth, fontSize: font.small, lineHeight: 20, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
   field: { gap: 4 },
   label: { color: color.soft, fontSize: 12, fontWeight: '500' },
-  input: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.md, minHeight: touch, fontSize: font.body, color: color.ink },
+  input: { backgroundColor: color.paper, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.md, minHeight: touch, fontSize: font.body, color: color.ink },
   multi: { minHeight: 88, paddingTop: space.sm, textAlignVertical: 'top' },
   inputError: { borderColor: color.danger }, inputLocked: { opacity: 0.6 },
   error: { color: color.danger, fontSize: font.small }, hint: { color: color.soft, fontSize: font.small },
-  save: { minHeight: touch, borderRadius: radius.md, backgroundColor: color.cloth, alignItems: 'center', justifyContent: 'center', marginTop: space.sm },
+  save: { minHeight: 48, borderRadius: radius.md, backgroundColor: color.cloth, alignItems: 'center', justifyContent: 'center' },
   saveText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
   off: { opacity: 0.5 },
 });
