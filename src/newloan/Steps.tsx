@@ -10,7 +10,7 @@ import { METHODS, PaymentMethod } from '../payments/types';
 import { color, font, radius, space, touch } from '../theme';
 import { useBorrowerSearch } from './hooks';
 import { pickPhoto } from './photo';
-import { Borrower, emptyItem, InterestType, ItemForm, MAX_ITEMS, Metal, Preview, TermsForm } from './types';
+import { Borrower, emptyItem, InterestType, ItemForm, MAX_ITEMS, MAX_PHOTOS, Metal, Preview, TermsForm } from './types';
 
 export function Field({ label: en, value, onChange, keyboard = 'default', placeholder, max = 60, locked, hint, icon, prefix, big }: {
   label: string; value: string; onChange: (v: string) => void; keyboard?: KeyboardTypeOptions; placeholder?: string; max?: number; locked?: boolean; hint?: string;
@@ -139,7 +139,7 @@ function ItemCard({ n, item, note, onPatch, onRemove }: { n: number; item: ItemF
     const r = await pickPhoto(source);
     setWorking(false);
     if (r.error) setPhotoError(r.error);
-    else if (r.photo) onPatch({ photo: r.photo });
+    else if (r.photo) onPatch({ photos: [...item.photos, r.photo].slice(0, MAX_PHOTOS) });
   };
   const other = item.metal === 'other';
   const metal = <Chips label="Metal" value={item.metal} options={METAL_OPTIONS} onChange={(m) => onPatch({ metal: m })} />;
@@ -172,15 +172,26 @@ function ItemCard({ n, item, note, onPatch, onRemove }: { n: number; item: ItemF
       {note?.purity_note ? <Text style={s.hint}>{note.purity_note}</Text> : null}
       {note?.stone_too_heavy ? <Text style={s.err}>{t('Stone weight must be less than the gross weight.')}</Text> : null}
       <View style={s.photoRow}>
-        {item.photo ? <Image source={{ uri: item.photo.uri }} style={s.thumb} accessibilityLabel={t('Photo of item {n}', { n: n + 1 })} /> : null}
-        <Text style={[s.label, { flex: 1 }]}>{t('Item photo')}</Text>
-        {item.photo ? <IconBtn icon="trash-outline" label={t('Remove photo')} onPress={() => onPatch({ photo: null })} /> : (
+        <Text style={[s.label, { flex: 1 }]}>{`${t('Item photo')}  ${item.photos.length}/${MAX_PHOTOS}`}</Text>
+        {item.photos.length < MAX_PHOTOS ? (
           <>
             <IconBtn icon="camera-outline" label={t('Take a photo')} busy={working} onPress={() => void take('camera')} />
             <IconBtn icon="images-outline" label={t('Choose a photo from the gallery')} busy={working} onPress={() => void take('gallery')} />
           </>
-        )}
+        ) : null}
       </View>
+      {item.photos.length ? (
+        <View style={s.thumbs}>
+          {item.photos.map((p, i) => (
+            <View key={p.uri}>
+              <Image source={{ uri: p.uri }} style={s.thumb} accessibilityLabel={`${t('Photo of item {n}', { n: n + 1 })}, ${i + 1}`} />
+              <Pressable style={s.drop} hitSlop={12} onPress={() => onPatch({ photos: item.photos.filter((_, j) => j !== i) })} accessibilityRole="button" accessibilityLabel={`${t('Remove photo')} ${i + 1}`}>
+                <Ionicons name="close" size={14} color={color.onCloth} />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {photoError ? <Text style={s.err} accessibilityRole="alert">{t(photoError)}</Text> : null}
       {note ? (
         <View style={s.values}>
@@ -237,7 +248,7 @@ export function ReviewStep({ borrower, items, terms, preview, onEdit }: { borrow
       <Card title="Items" aside={edit(2, 'Items')}>
         {items.map((it, n) => (
           <View key={it.key} style={s.line}>
-            {it.photo ? <Image source={{ uri: it.photo.uri }} style={s.mini} /> : <View style={s.num}><Text style={s.numText}>{n + 1}</Text></View>}
+            {it.photos[0] ? <Image source={{ uri: it.photos[0].uri }} style={s.mini} /> : <View style={s.num}><Text style={s.numText}>{n + 1}</Text></View>}
             <View style={{ flex: 1 }}>
               <Text style={s.name} numberOfLines={2} maxFontSizeMultiplier={1.3}>{it.description}</Text>
               <Text style={s.hint} numberOfLines={1}>{[label(METAL_OPTIONS, it.metal), it.metal === 'other' ? '' : it.purity, it.gross ? `${it.gross} g` : ''].filter(Boolean).join(' · ')}</Text>
@@ -329,7 +340,9 @@ const s = StyleSheet.create({
   numText: { color: color.cloth, fontSize: font.small, fontWeight: '600' },
   mini: { width: 32, height: 32, borderRadius: radius.sm },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  thumb: { width: 48, height: 48, borderRadius: radius.sm, backgroundColor: '#ece7e1' },
+  thumbs: { flexDirection: 'row', gap: space.md },
+  thumb: { width: 72, height: 72, borderRadius: radius.sm, backgroundColor: '#ece7e1' },
+  drop: { position: 'absolute', top: -6, right: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: color.cloth, alignItems: 'center', justifyContent: 'center' },
   values: { flexDirection: 'row', backgroundColor: color.paper, borderRadius: radius.md, padding: space.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm },
   cash: { backgroundColor: color.paper, borderRadius: radius.md, padding: space.md, gap: 2 },

@@ -74,7 +74,10 @@ function Wizard() {
     draft.stop();
     // Item photos: the new loan's items come back in the order they were listed.
     const serverItems = [...d.loan.items].sort((a, b) => a.id - b.id);
-    const jobs = items.map((it, n) => ({ photo: it.photo, id: serverItems[n]?.id })).filter((j): j is { photo: NonNullable<ItemForm['photo']>; id: number } => !!j.photo && j.id !== undefined);
+    const jobs = items.flatMap((it, n) => {
+      const id = serverItems[n]?.id;
+      return id === undefined ? [] : it.photos.map((photo) => ({ photo, id }));
+    });
     let failed = 0;
     setUploading({ done: 0, total: jobs.length });
     for (const [n, j] of jobs.entries()) {

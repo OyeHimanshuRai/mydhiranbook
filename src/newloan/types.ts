@@ -19,8 +19,10 @@ export type ItemForm = {
   stone: string;
   rate: string; // rate per gram
   value: string; // appraised value, "other" only
-  photo: Photo | null; // local only: uploaded after the loan exists
+  photos: Photo[]; // up to MAX_PHOTOS, local only: uploaded after the loan exists
 };
+
+export const MAX_PHOTOS = 3;
 
 export type TermsForm = { principal: string; rate: string; tenure: string; interestType: InterestType; advance: string; method: PaymentMethod };
 
@@ -28,7 +30,7 @@ export const MAX_ITEMS = 20;
 export const emptyTerms: TermsForm = { principal: '', rate: '', tenure: '', interestType: '', advance: '0', method: 'cash' };
 
 let counter = 0;
-export const emptyItem = (): ItemForm => ({ key: `i${Date.now().toString(36)}${counter++}`, description: '', metal: 'gold', purity: '', gross: '', stone: '', rate: '', value: '', photo: null });
+export const emptyItem = (): ItemForm => ({ key: `i${Date.now().toString(36)}${counter++}`, description: '', metal: 'gold', purity: '', gross: '', stone: '', rate: '', value: '', photos: [] });
 
 /** What /loans/preview and POST /loans take for one item. Empty fields are left out so the server's own rules speak. */
 export function itemBody(i: ItemForm) {
