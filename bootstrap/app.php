@@ -3,8 +3,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Middleware;
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(web: __DIR__.'/../routes/web.php', commands: __DIR__.'/../routes/console.php', health: '/up', then: function () {
-        // Phone app API: stateless (tokens, no cookies, no CSRF), always JSON.
-        Illuminate\Support\Facades\Route::middleware(['api', App\Http\Middleware\Mobile\ForceJson::class])->prefix('api/mobile/v1')->group(base_path('routes/mobile_v1.php'));
+        // Phone app API: stateless (tokens, no cookies, no CSRF), always JSON, and scrubbed for NUL / broken UTF-8 before controllers or Postgres.
+        Illuminate\Support\Facades\Route::middleware(['api', App\Http\Middleware\Mobile\ForceJson::class, App\Http\Middleware\RejectBadInput::class])->prefix('api/mobile/v1')->group(base_path('routes/mobile_v1.php'));
     })
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->replace(Illuminate\Http\Middleware\TrustProxies::class, App\Http\Middleware\TrustProxies::class); // TRUSTED_PROXIES via config('app.trusted_proxies')

@@ -17,8 +17,8 @@ class MobileSession
         $user = $request->user();
         $token = $user?->currentAccessToken();
         $version = (string) $request->header('X-App-Version', '');
-        if ($version !== '' && version_compare($version, (string) config('mobile.min_app_version'), '<')) {
-            return MobileApi::error('app_update_required', 'Please update the MyDhiranBook app.', 426);
+        if ($blocked = self::versionResponse($version)) {
+            return $blocked;
         }
         $session = $token ? MobileDeviceSession::where('token_id', $token->id)->first() : null;
         if (! $session || ! $session->isLive()) {
@@ -37,6 +37,20 @@ class MobileSession
         }
         $request->attributes->set('mobile_session', $session);
         return $next($request);
+    }
+
+    public static function versionResponse(?string $version): ?\Illuminate\Http\JsonResponse
+    {
+        $min = trim((string) config('mobile.min_app_version', '0.0.0'));
+        if ($min === '' || version_compare($min, '0.0.0', '<=')) {
+            return null;
+        }
+        $v = trim((string) $version);
+        if ($v === '' || ! preg_match('/^\d+(?:\.\d+){0,3}$/', $v) || version_compare($v, $min, '<')) {
+            return MobileApi::error('app_update_required', 'Please update the MyDhiranBook app.', 426);
+        }
+
+        return null;
     }
 
     public static function stamp(string $passwordHash): string

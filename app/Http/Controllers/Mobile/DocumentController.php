@@ -140,6 +140,11 @@ class DocumentController
 
     private function html(View $view)
     {
-        return response($view->with('mobile', true)->render(), 200, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'no-store, private']);
+        return response($view->with('mobile', true)->render(), 200, [
+            'Content-Type' => 'text/html; charset=utf-8',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+        ]);
     }
 }

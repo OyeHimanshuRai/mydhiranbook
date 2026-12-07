@@ -25,6 +25,9 @@ class AuthController
             'device_id' => 'required|string|min:8|max:64', 'device_name' => 'nullable|string|max:120',
             'platform' => 'required|in:android,ios', 'app_version' => 'nullable|string|max:20', 'device_token' => 'nullable|string|max:80',
         ]);
+        if ($blocked = MobileSession::versionResponse($r->header('X-App-Version') ?: ($in['app_version'] ?? null))) {
+            return $blocked;
+        }
         $identity = trim($in['identity']);
         $column = filter_var($identity, FILTER_VALIDATE_EMAIL) ? 'email' : 'mobile_number';
         $identity = $column === 'email' ? strtolower($identity) : Mobile::normalize($identity);
@@ -84,7 +87,7 @@ class AuthController
             'shop' => $shop ? ['id' => $shop->id, 'name' => $shop->name, 'status' => $shop->status] : null,
             'access' => ShopAccess::state($user),   // ok | pending | rejected | blocked | expired
             // roles are tenant-scoped, and sign-in and /me run before any shop context exists: read them inside the user's own shop
-            'permissions' => \App\Support\TenantContext::runFor((int) $user->shop_id, fn () => array_values(array_filter(self::PERMISSIONS, fn ($p) => $user->fresh()->hasPermission($p)))),
+            'permissions' => $user->shop_id ? \App\Support\TenantContext::runFor((int) $user->shop_id, fn () => array_values(array_filter(self::PERMISSIONS, fn ($p) => $user->fresh()->hasPermission($p)))) : [],
         ];
     }
 }

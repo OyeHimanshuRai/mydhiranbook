@@ -104,12 +104,14 @@ class AccountController
         }
         RateLimiter::clear($fails);
 
-        TenantContext::runFor((int) $user->shop_id, function () use ($user, $request) {
+        $delete = function () use ($user, $request): void {
             DB::transaction(function () use ($user, $request) {
-                $roleId = Role::withoutTenant()->where('shop_id', $user->shop_id)->where('name', 'owner')->value('id');
-                $owners = User::where('shop_id', $user->shop_id)->where('role_id', $roleId)->lockForUpdate()->get(); // two owners deleting at once must not both pass
-                if ($owners->contains('id', $user->id) && $owners->where('is_active', true)->where('id', '!=', $user->id)->isEmpty()) {
-                    throw new BusinessRule('You are the only owner of this shop, so the account cannot be deleted here. Please contact support.');
+                if ($user->shop_id !== null) {
+                    $roleId = Role::withoutTenant()->where('shop_id', $user->shop_id)->where('name', 'owner')->value('id');
+                    $owners = User::where('shop_id', $user->shop_id)->where('role_id', $roleId)->lockForUpdate()->get(); // two owners deleting at once must not both pass
+                    if ($owners->contains('id', $user->id) && $owners->where('is_active', true)->where('id', '!=', $user->id)->isEmpty()) {
+                        throw new BusinessRule('You are the only owner of this shop, so the account cannot be deleted here. Please contact support.');
+                    }
                 }
 
                 $user->forceFill([
@@ -125,10 +127,17 @@ class AccountController
                 $user->tokens()->delete();
                 if (config('session.driver') === 'database') { DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete(); } // any open web sign-in too
 
-                AuditLog::create(['user_id' => $user->id, 'action' => 'account_deleted', 'model_type' => 'User', 'model_id' => $user->id,
-                    'description' => "User #{$user->id} deleted their own account from the phone app", 'ip' => $request->ip()]);
+                if ($user->shop_id !== null) {
+                    AuditLog::create(['user_id' => $user->id, 'action' => 'account_deleted', 'model_type' => 'User', 'model_id' => $user->id,
+                        'description' => "User #{$user->id} deleted their own account from the phone app", 'ip' => $request->ip()]);
+                }
             });
-        });
+        };
+        if ($user->shop_id !== null) {
+            TenantContext::runFor((int) $user->shop_id, $delete);
+        } else {
+            $delete();
+        }
         Log::info('mobile.account_deleted', ['user_id' => $user->id, 'shop_id' => $user->shop_id]);
 
         return MobileApi::ok(['deleted' => true]);
