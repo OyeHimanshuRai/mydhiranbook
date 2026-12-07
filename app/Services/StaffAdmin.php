@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * The staff and role-permission rules, shared by the web (StaffController, StaffSettingsController) and the phone API.
+ * The staff and role-permission rules, used by the website (StaffController, StaffSettingsController); the phone API has no staff endpoints.
  * Every method takes the acting user explicitly. Aborts (403) are the web's own; callers keep their own redirects / envelopes.
  */
 final class StaffAdmin
@@ -70,23 +70,6 @@ final class StaffAdmin
         }
 
         abort_unless($actor->canGrant($staff->assignedRole?->permissions()->pluck('permissions.id') ?? []), 403, 'This staff member holds permissions you do not have.');
-    }
-
-    /** The plain-words permission name the web roles page shows (English; the same mapping as resources/views/staff/settings.blade.php). */
-    public static function permissionLabel(Permission $perm): string
-    {
-        $words = ['view' => 'View', 'create' => 'Create', 'edit' => 'Edit', 'delete' => 'Remove', 'pay' => 'Record payments', 'renew' => 'Renew loans', 'release' => 'Release loans', 'forfeit' => 'Forfeit loans', 'settings' => 'Change loan settings', 'reports' => 'Open reports'];
-        [$area, $verb] = array_pad(explode('.', $perm->display_name, 2), 2, null);
-        if ($perm->display_name !== $perm->name || ! isset($words[$verb])) {
-            return $perm->display_name;
-        }
-        return in_array($verb, ['view', 'create', 'edit', 'delete'], true) ? $words[$verb] . ' ' . ($area === 'dhiran' ? 'loans' : $area) : $words[$verb];
-    }
-
-    /** The roles a person can be given: this shop's, never the owner role. */
-    public static function assignableRoles(int $shopId)
-    {
-        return Role::where('shop_id', $shopId)->where('name', '!=', 'owner')->get();
     }
 
     /** @throws StaffLimitReached when the plan limit is reached (re-checked under the shop row lock). */

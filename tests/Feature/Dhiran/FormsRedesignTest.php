@@ -94,7 +94,8 @@ class FormsRedesignTest extends TestCase
         $this->assertStringContainsString('inputmode="decimal"', $html);
 
         $this->assertSame(1, preg_match('/<div class="fm-bar".*?<\/form>/s', $html, $m));
-        foreach (['Principal', 'Max loan', 'Items total', 'type="submit"', ':disabled="submitting"'] as $needle) {
+        // NewLoanLimitGuardTest executes the submit bindings, including limit and double-submit protection.
+        foreach (['Principal', 'Max loan', 'Items total', 'type="submit"'] as $needle) {
             $this->assertStringContainsString($needle, $m[0]);
         }
         $this->assertStringContainsString('<dialog class="fm-dialog"', $html, 'borrower sheet is a native dialog');

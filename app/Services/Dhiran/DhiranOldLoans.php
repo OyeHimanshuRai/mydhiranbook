@@ -60,10 +60,10 @@ final class DhiranOldLoans
             'loan_date'              => 'required|date|before_or_equal:today',
             'principal_amount'       => 'required|numeric|min:1|max:999999999999.99', // decimal(14,2)
             'principal_owed'         => 'required|numeric|min:0.01|lte:principal_amount', // so also under the ceiling
-            'interest_rate_monthly'  => 'required|numeric|min:0|max:10',
+            'interest_rate_monthly'  => ['required', ...LoanRates::RULES],
             'interest_type'          => 'required|in:flat,daily,compound',
             'tenure_months'          => 'required|integer|min:1|max:60',
-            'penalty_rate_monthly'   => 'nullable|numeric|min:0|max:10',
+            'penalty_rate_monthly'   => ['nullable', ...LoanRates::RULES],
             'grace_period_days'      => 'nullable|integer|min:0|max:90',
             'interest_paid_until'    => 'required|date|after_or_equal:loan_date|before_or_equal:today',
             'unpaid_interest'        => 'nullable|numeric|min:0|max:999999999999.99',

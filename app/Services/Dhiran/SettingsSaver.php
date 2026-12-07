@@ -18,9 +18,9 @@ class SettingsSaver
     public static function loanRules(?string $feeType): array
     {
         return [
-            'default_interest_rate_monthly' => 'required|numeric|min:0|max:10',
+            'default_interest_rate_monthly' => ['required', ...LoanRates::RULES],
             'default_interest_type'         => 'required|in:flat,daily,compound',
-            'default_penalty_rate_monthly'  => 'required|numeric|min:0|max:10',
+            'default_penalty_rate_monthly'  => ['required', ...LoanRates::RULES],
             'default_min_interest_months'   => 'required|integer|min:0|max:12',
             'default_ltv_ratio'             => 'required|numeric|min:1|max:100',
             'high_value_threshold'          => 'required|numeric|min:0|max:999999999999.99', // decimal(14,2)

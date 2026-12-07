@@ -520,7 +520,8 @@
             <aside class="fm-aside" aria-labelledby="fm-h-summary">
                 <div class="fm-aside-card">
                     <h2 class="fm-aside-title" id="fm-h-summary">Loan summary</h2>
-                    <p class="fm-note" role="status" x-show="previewState !== 'ready'" x-text="previewState === 'failed' ? 'Live amounts are unavailable. Saving will validate and calculate everything on the server.' : 'Updating amounts…'"></p>
+                    <p class="fm-note" role="status" x-show="previewState !== 'ready'" x-text="previewState === 'failed' ? 'Live amounts are unavailable. Retry the lending check before creating this loan.' : 'Updating amounts…'"></p>
+                    <button type="button" class="btn btn-secondary" x-show="previewState === 'failed'" x-cloak @click="schedulePreview()">Retry lending check</button>
                     <dl class="fm-sum" aria-live="polite" :aria-busy="previewState === 'loading'">
                         <div><dt>Total market value</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(totalMarketValue)"></dd></div>
                         <div><dt>Total loan value (from items)</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(totalLoanValue)"></dd></div>
@@ -547,7 +548,7 @@
                     </dl>
                     <div class="fm-aside-acts">
                         <a href="{{ route('dhiran.loans') }}" class="btn btn-secondary">Cancel</a>
-                        <button type="submit" class="btn btn-primary" :disabled="submitting" :aria-busy="submitting.toString()">
+                        <button type="submit" class="btn btn-primary" :disabled="submitting || !limitReady" :aria-busy="submitting.toString()">
                             <x-icon name="save" size="16" /> <span x-text="submitting ? 'Creating…' : 'Create loan'">Create loan</span>
                         </button>
                     </div>
@@ -564,7 +565,7 @@
                 </dl>
                 <div class="fm-bar-acts">
                     <a href="{{ route('dhiran.loans') }}" class="btn btn-secondary">Cancel</a>
-                    <button type="submit" class="btn btn-primary" :disabled="submitting" :aria-busy="submitting.toString()">
+                    <button type="submit" class="btn btn-primary" :disabled="submitting || !limitReady" :aria-busy="submitting.toString()">
                         <x-icon name="save" size="16" /> <span x-text="submitting ? 'Creating…' : 'Create loan'">Create loan</span>
                     </button>
                 </div>
@@ -797,7 +798,8 @@
                 get totalLoanValue() { return this.preview.totalLoanValue ?? 0; },
                 get maxPrincipal() { return this.preview.maxPrincipal ?? 0; },
                 get principalProblem() { return this.previewState === 'ready' && (this.preview.principalProblem ?? false); },
-                get principalHint() { return this.previewState === 'ready' ? (this.preview.principalHint || '') : (this.previewState === 'failed' ? 'Live limit unavailable. Saving will check the current limit.' : 'Updating lending limit…'); },
+                get limitReady() { return this.previewState === 'ready' && this.preview.itemsDone === true && this.preview.principalProblem === false && this.preview.overLimit === false; },
+                get principalHint() { return this.previewState === 'ready' ? (this.preview.principalHint || '') : (this.previewState === 'failed' ? 'Live limit unavailable. Retry the lending check before creating this loan.' : 'Updating lending limit…'); },
                 get monthlyInterest() { return this.preview.monthlyInterest ?? 0; },
                 get advanceDays() { return this.preview.advanceDays ?? 0; },
                 get advanceInterest() { return this.preview.advanceInterest ?? 0; },
@@ -1120,6 +1122,14 @@
 
                 prepareSubmit(e) {
                     if (this.submitting) { e.preventDefault(); return; } // one tap = one loan; the key below also guards it server-side
+                    if (!this.limitReady) {
+                        e.preventDefault();
+                        window.showToast?.(this.principalHint);
+                        const principal = document.getElementById('principal_amount');
+                        principal?.focus();
+                        principal?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                        return;
+                    }
                     // a photo still being shrunk would be left out: wait for it (one tap = one loan, so the person taps again)
                     if (this.items.some(i => i.photoPending) || Object.values(this.docs).some(d => d.busy)) { e.preventDefault(); window.showToast?.('A photo is still being prepared. Try again in a moment.'); return; }
                     // each item's own photos go into the file input named for its position, so the server pairs them right

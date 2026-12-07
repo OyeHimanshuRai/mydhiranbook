@@ -48,6 +48,26 @@ final class Notices
         ];
     }
 
+    /** The row's name next to its count (the count stands apart in the list, so it is not in the words). */
+    private static function short(string $key, array $o): string
+    {
+        [$a, $b, $c] = $o['days'];
+
+        return match ($key) {
+            'forfeit_ready' => 'Ready to forfeit',
+            'forfeit_notice' => 'Forfeiture notice needed',
+            'inst_late' => 'Installment overdue',
+            'pending' => 'Waiting for evidence',
+            'inst_w1' => "Interest due in $a days",
+            'inst_w2' => 'Interest due in '.($a + 1)."–$b days",
+            'inst_w3' => 'Interest due in '.($b + 1)."–$c days",
+            'forfeit_soon' => "Forfeiture within {$o['forfeit_days']} days",
+            'mat_w1' => "Matures in $a days",
+            'mat_w2' => 'Matures in '.($a + 1)."–$b days",
+            'mat_w3' => 'Matures in '.($b + 1)."–$c days",
+        };
+    }
+
     /** Row key => settings-page label (what the owner switches on or off). */
     public static function toggles(array $o): array
     {
@@ -176,6 +196,7 @@ final class Notices
             $rows[] = [
                 'key' => $key, 'tone' => $tone, 'count' => $n,
                 'title' => $n.' '.($n === 1 ? 'loan' : 'loans').' '.self::text($key, $o, $n),
+                'short' => self::short($key, $o),
                 'hint' => $hint,
                 'url' => $n === 1 ? route('dhiran.show', (int) $row[$key.'_id']) : route('dhiran.loans', $filter),
             ];
@@ -191,6 +212,7 @@ final class Notices
                 array_unshift($rows, [
                     'key' => 'plan_ending', 'tone' => $left <= 7 ? 'danger' : 'warn', 'count' => 1,
                     'title' => $left === 0 ? 'Your access ends today' : 'Your access ends in '.$left.' '.($left === 1 ? 'day' : 'days').' ('.$ends->format('d M Y').')',
+                    'short' => $left === 0 ? 'Your access ends today' : 'Your access ends in '.$left.' '.($left === 1 ? 'day' : 'days'),
                     'hint' => 'When it ends the software is blocked until we extend it by another year. Contact us in good time.',
                     'url' => route('subscription.status'),
                 ]);

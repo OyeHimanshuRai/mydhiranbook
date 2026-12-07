@@ -21,6 +21,6 @@ Route::middleware(['auth:sanctum', MobileSession::class, 'throttle:120,1,mobile-
 
         // One file per module (routes/mobile/*.php) so modules are built and reviewed apart. Every route inside is already behind
         // sanctum + MobileSession + UseShopApi; each must still add its own can:dhiran.* middleware.
-        foreach (['loans', 'customers', 'notices', 'loan_actions', 'newloan', 'attachments', 'documents', 'oldloans', 'reports', 'settings', 'account', 'devices', 'security', 'staff'] as $module) { require __DIR__ . "/mobile/{$module}.php"; }
+        foreach (['loans', 'customers', 'notices', 'loan_actions', 'newloan', 'attachments', 'documents', 'oldloans', 'reports', 'settings', 'account', 'devices', 'security'] as $module) { require __DIR__ . "/mobile/{$module}.php"; }
     });
 });

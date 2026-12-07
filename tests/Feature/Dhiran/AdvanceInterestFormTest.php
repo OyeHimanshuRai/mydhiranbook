@@ -234,7 +234,7 @@ class AdvanceInterestFormTest extends TestCase
         $this->assertMatchesRegularExpression('#action="[^"]*/loans/' . $l->id . '/pay-installment"[^>]*>.*?name="idempotency_key" value="[0-9a-f-]{36}"#s', $show);
 
         $list = fn () => $this->as(fn ($t) => $t->get(self::HOST . '/dhiran/loans'))->getContent();
-        $this->assertStringNotContainsString('Interest due', $list(), '30 days away: nothing to flag yet');
+        $this->assertDoesNotMatchRegularExpression('/Interest due \d{1,2} /', $list(), '30 days away: nothing to flag yet'); // the row's date flag, not the notices card
 
         \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-20 10:00', 'Asia/Kolkata'));
         $this->assertStringContainsString('Interest due 24 Dec', $list());

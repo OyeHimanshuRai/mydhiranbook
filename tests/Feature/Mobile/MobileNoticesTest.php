@@ -88,9 +88,10 @@ class MobileNoticesTest extends TestCase
         $this->assertSame(['pending' => 2, 'inst_w1' => 1], array_column($lines, 'count', 'key'));
         $this->assertSame(array_column($expected, 'title'), array_column($lines, 'label'));
         $this->assertSame(array_column($expected, 'tone'), array_column($lines, 'severity'));
+        $this->assertSame(['Waiting for evidence', 'Interest due in 3 days'], array_column($lines, 'title'));
         $this->assertSame(2, $r->json('data.total'));
         $this->assertTrue($r->json('data.unseen'));
-        $this->assertSame(['key', 'label', 'count', 'severity', 'hint', 'loans_query'], array_keys($lines[0]));
+        $this->assertSame(['key', 'label', 'title', 'count', 'severity', 'hint', 'loans_query'], array_keys($lines[0]));
         $this->assertStringNotContainsString('Secret', $r->getContent()); // counts and wording only, no customer data
     }
 

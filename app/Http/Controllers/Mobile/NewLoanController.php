@@ -5,6 +5,7 @@ use App\Http\Controllers\DhiranDraftController;
 use App\Http\Controllers\DhiranPreviewController;
 use App\Models\Customer;
 use App\Models\Dhiran\DhiranSettings;
+use App\Services\Dhiran\LoanRates;
 use App\Services\Dhiran\DhiranCollateral;
 use App\Services\Dhiran\FormDrafts;
 use App\Services\Dhiran\LoanPreview;
@@ -39,6 +40,7 @@ class NewLoanController
                 'interest_type' => $settings->default_interest_type ?: 'flat',
                 'tenure_months' => (string) (int) $settings->default_tenure_months,
                 'penalty_rate_monthly' => (string) (float) $settings->default_penalty_rate_monthly,
+                'grace_period_days' => (string) (int) $settings->grace_period_days,
             ],
             'advance' => [
                 'enabled' => (bool) $settings->advance_interest_enabled,
@@ -79,10 +81,10 @@ class NewLoanController
             'principal_amount' => 'required|numeric|min:1|max:999999999999.99',
             'gold_rate_on_date' => ($needsGold ? 'required' : 'nullable') . '|numeric|min:0',
             'silver_rate_on_date' => ($needsSilver ? 'required' : 'nullable') . '|numeric|min:0',
-            'interest_rate_monthly' => 'nullable|numeric|min:0|max:10',
+            'interest_rate_monthly' => ['nullable', ...LoanRates::RULES],
             'interest_type' => 'nullable|in:flat,daily,compound',
             'tenure_months' => 'nullable|integer|min:1|max:60',
-            'penalty_rate_monthly' => 'nullable|numeric|min:0|max:10',
+            'penalty_rate_monthly' => ['nullable', ...LoanRates::RULES],
             'advance_interest_months' => 'nullable|integer|min:0|max:3',
             'payment_method' => 'nullable|in:cash,upi,card,bank_transfer', // how the money goes out; the service already takes it (the web form leaves it at cash)
             'notes' => 'nullable|string|max:1000',

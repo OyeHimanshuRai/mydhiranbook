@@ -188,7 +188,7 @@ All behind `view` and throttle 60/min (`mobile-documents`). They return the web'
 
 | Method path | Permission | Purpose | Notes |
 |---|---|---|---|
-| GET `/notices` | view | Today's notice lines (`key`, `label`, `count`, `severity`, `hint`, `loans_query`), `total`, `unseen`, `popup` | `loans_query` is the `/loans` filter to open; null = not a loan list |
+| GET `/notices` | view | Today's notice lines (`key`, `label`, `title` (short, no count), `count`, `severity`, `hint`, `loans_query`), `total`, `unseen`, `popup` | `loans_query` is the `/loans` filter to open; null = not a loan list |
 | POST `/notices/seen` | view | Mark today's card as seen for this user | Throttle 30/min. Naturally repeatable, no key |
 
 ### Reports (read only, password gated)

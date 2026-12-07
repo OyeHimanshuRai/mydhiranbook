@@ -10,6 +10,7 @@ use App\Models\Dhiran\DhiranLoanItem;
 use App\Models\Dhiran\DhiranPayment;
 use App\Models\Dhiran\DhiranSettings;
 use App\Models\Shop;
+use App\Services\Dhiran\LoanRates;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -152,6 +153,11 @@ class DhiranService
             }
 
             $settings = DhiranSettings::getForShop($shop->id);
+
+            LoanRates::validatePrecision([
+                'interest_rate_monthly' => $params['interest_rate_monthly'] ?? $settings->default_interest_rate_monthly,
+                'penalty_rate_monthly' => $params['penalty_rate_monthly'] ?? $settings->default_penalty_rate_monthly,
+            ]);
 
             // ── Resolve parameters with settings defaults ────
             $principalAmount      = (float) $params['principal_amount'];
@@ -1462,6 +1468,7 @@ class DhiranService
      */
     public function renewalAdvance(DhiranLoan $loan, float $newRate, int $newTenure, float $principal, ?Carbon $loanDate = null): array
     {
+        LoanRates::validatePrecision(['interest_rate_monthly' => $newRate]);
         $loanDate ??= today();
         $keepMonths = ((int) $loan->advance_interest_months > 0 && DhiranSettings::getForShop($loan->shop_id)->advance_interest_enabled)
             ? min((int) $loan->advance_interest_months, $newTenure, 3) : 0;
@@ -1471,6 +1478,7 @@ class DhiranService
 
     public function renewLoan(DhiranLoan $loan, ?int $newTenure = null, ?float $newRate = null, string $method = 'cash'): DhiranLoan
     {
+        LoanRates::validatePrecision(['interest_rate_monthly' => $newRate ?? $loan->interest_rate_monthly]);
         $this->assertActive($loan);
 
         // Accrue interest up to today

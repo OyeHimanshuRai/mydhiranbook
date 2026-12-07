@@ -7,6 +7,7 @@ use App\Models\Dhiran\DhiranLoan;
 use App\Models\Dhiran\DhiranLoanItem;
 use App\Models\Dhiran\DhiranPayment;
 use App\Models\Dhiran\DhiranSettings;
+use App\Services\Dhiran\LoanRates;
 use App\Rules\IndianMobileRule;
 use Illuminate\Support\Facades\DB;
 use App\Services\Dhiran\CustomerWrites;
@@ -284,7 +285,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             'principal_amount'         => 'required|numeric|min:1|max:999999999999.99', // decimal(14,2)
             'gold_rate_on_date'        => ($needsGold ? 'required' : 'nullable') . '|numeric|min:0',
             'silver_rate_on_date'      => ($needsSilver ? 'required' : 'nullable') . '|numeric|min:0',
-            'interest_rate_monthly'    => 'nullable|numeric|min:0|max:10',
+            'interest_rate_monthly'    => ['nullable', ...LoanRates::RULES],
             'interest_type'            => 'nullable|in:flat,daily,compound',
             // No future dates; back-dating (entering existing paper loans) stays allowed, but the service refuses any
             // date inside the shop's locked accounting period (owner 2026-11-12).
@@ -292,7 +293,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             'tenure_months'            => 'nullable|integer|min:1|max:60',
             'min_lock_months'          => 'nullable|integer|min:0|max:60',
             'grace_period_days'        => 'nullable|integer|min:0|max:90',
-            'penalty_rate_monthly'     => 'nullable|numeric|min:0|max:10',
+            'penalty_rate_monthly'     => ['nullable', ...LoanRates::RULES],
             'processing_fee'           => 'nullable|numeric|min:0|max:999999999999.99',
             'processing_fee_type'      => 'nullable|in:flat,percent',
             'advance_interest_months'  => 'nullable|integer|min:0|max:3', // the service also needs the shop's switch on
@@ -610,7 +611,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
 
         $data = $request->validate([
             'tenure_months'         => 'nullable|integer|min:1|max:60',
-            'interest_rate_monthly' => 'nullable|numeric|min:0|max:10',
+            'interest_rate_monthly' => ['nullable', ...LoanRates::RULES],
             'payment_method'        => 'nullable|in:cash,upi,card,bank_transfer',
         ]);
 

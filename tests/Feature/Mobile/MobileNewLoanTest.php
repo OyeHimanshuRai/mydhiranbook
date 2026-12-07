@@ -169,10 +169,10 @@ class MobileNewLoanTest extends TestCase
 
     public function test_form_options_are_the_webs_purity_list_and_the_shops_defaults(): void
     {
-        DhiranSettings::getForShop($this->shop->id)->update(['default_interest_rate_monthly' => 1.75, 'default_interest_type' => 'daily', 'advance_interest_enabled' => false]);
+        DhiranSettings::getForShop($this->shop->id)->update(['default_interest_rate_monthly' => 1.75, 'default_interest_type' => 'daily', 'advance_interest_enabled' => false, 'grace_period_days' => 12]);
         $r = $this->act('GET', '/new-loan/options')->assertOk()
             ->assertJsonPath('data.defaults.interest_rate_monthly', '1.75')->assertJsonPath('data.defaults.interest_type', 'daily')
-            ->assertJsonPath('data.advance.enabled', false);
+            ->assertJsonPath('data.advance.enabled', false)->assertJsonPath('data.defaults.grace_period_days', '12');
         foreach (\App\Services\MetalRegistry::purityPresetTable() as $metal => $rows) {
             $this->assertSame(array_column($rows, 'label'), array_column($r->json("data.purity.$metal"), 'label'), $metal);
         }

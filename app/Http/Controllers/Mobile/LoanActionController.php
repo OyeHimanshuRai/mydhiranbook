@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mobile;
 use App\Models\Dhiran\DhiranLoan;
 use App\Models\Dhiran\DhiranLoanItem;
 use App\Models\Dhiran\DhiranPayment;
+use App\Services\Dhiran\LoanRates;
 use App\Services\DhiranService;
 use App\Support\BusinessRule;
 use App\Support\IndianNumber;
@@ -56,7 +57,7 @@ class LoanActionController
         $this->own($request, $loan);
         $data = $request->validate([
             'tenure_months' => ['nullable', 'integer', 'min:1', 'max:60'],
-            'interest_rate_monthly' => ['nullable', 'numeric', 'min:0', 'max:10'],
+            'interest_rate_monthly' => ['nullable', ...LoanRates::RULES],
             'payment_method' => ['nullable', 'in:cash,upi,card,bank_transfer'],
         ]);
 
@@ -83,7 +84,7 @@ class LoanActionController
     public function renewPreview(Request $request, DhiranLoan $loan)
     {
         $this->own($request, $loan);
-        $in = $request->validate(['interest_rate_monthly' => ['nullable', 'numeric', 'min:0', 'max:10'], 'tenure_months' => ['nullable', 'integer', 'min:1', 'max:60']]);
+        $in = $request->validate(['interest_rate_monthly' => ['nullable', ...LoanRates::RULES], 'tenure_months' => ['nullable', 'integer', 'min:1', 'max:60']]);
         $active = $loan->status === 'active';
         $due = $advance = 0.0;
         $months = 0;

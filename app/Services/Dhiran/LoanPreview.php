@@ -11,6 +11,7 @@ final class LoanPreview
 {
     public function create(DhiranSettings $settings, array $input): array
     {
+        LoanRates::validatePrecision(['interest_rate_monthly' => $input['interest_rate_monthly'] ?? $settings->default_interest_rate_monthly]);
         if (! empty($input['apply_gold_rate'])) {
             $input['items'] = DhiranCollateral::applyGoldRate($input['items'] ?? [], (float) ($input['gold_rate_on_date'] ?? 0), (float) ($input['previous_gold_rate'] ?? 0));
         }

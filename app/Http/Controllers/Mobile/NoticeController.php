@@ -21,7 +21,7 @@ class NoticeController
     {
         $user = $request->user();
         $lines = array_map(fn (array $n) => [
-            'key' => $n['key'], 'label' => $n['title'], 'count' => $n['count'], 'severity' => $n['tone'], 'hint' => $n['hint'],
+            'key' => $n['key'], 'label' => $n['title'], 'title' => $n['short'], 'count' => $n['count'], 'severity' => $n['tone'], 'hint' => $n['hint'],
             'loans_query' => self::LOANS_QUERY[$n['key']] ?? null, // null = not a loan list (plan_ending: open the subscription screen)
         ], Notices::forShop((int) $user->shop_id));
 

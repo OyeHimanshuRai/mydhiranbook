@@ -55,7 +55,7 @@
                     <x-icon name="clock" />
                 </div>
                 <div class="dr-report-title">Overdue Loans Report</div>
-                <div class="dr-report-desc">Loans past maturity date with days overdue and penalty accrued.</div>
+                <div class="dr-report-desc">Loans past maturity date, with days overdue.</div>
             </a>
             <a href="{{ route('dhiran.reports.index', ['type' => 'interest']) }}" class="dr-report-card">
                 <div class="dr-report-icon bg-[var(--kh-ink-soft)] text-[var(--kh-ink)]">
@@ -69,7 +69,7 @@
                     <x-icon name="triangle-alert" />
                 </div>
                 <div class="dr-report-title">Forfeiture Report</div>
-                <div class="dr-report-desc">Loans approaching or past forfeiture threshold with collateral details.</div>
+                <div class="dr-report-desc">Forfeited loans with the amount written off.</div>
             </a>
             <a href="{{ route('dhiran.reports.index', ['type' => 'cashbook']) }}" class="dr-report-card">
                 <div class="dr-report-icon bg-sky-100 text-sky-700">
