@@ -5,6 +5,8 @@ namespace Tests\Feature\Mobile;
 use App\Models\Customer;
 use App\Models\Dhiran\DhiranLoan;
 use App\Models\Dhiran\DhiranSettings;
+use App\Models\Platform\PlatformAdmin;
+use App\Models\Platform\ShopSubscription;
 use App\Models\Shop;
 use App\Models\User;
 use App\Services\DhiranService;
@@ -184,5 +186,78 @@ class MobileSecurityHardeningTest extends TestCase
             $this->app['auth']->forgetGuards();
             $this->withHeaders(['Authorization' => "Bearer $token"])->getJson("/api/mobile/v1$url")->assertOk();
         }
+    }
+
+    public function test_web_and_mobile_expose_suspension_rejection_and_expiry_reasons_accurately(): void
+    {
+        config(['business.email' => 'support@dhiran.test']);
+        $shop = self::createDhiranShop(['name' => 'Reason Shop']);
+        DhiranSettings::getForShop($shop->id)->update(['is_enabled' => true]);
+        $owner = self::userWithRole($shop, ['name' => 'Owner', 'email' => 'r@x.test', 'password' => self::PASS, 'email_verified_at' => now()]);
+        $staff = self::userWithRole($shop, ['name' => 'Staff', 'email' => 's@x.test', 'mobile_number' => '9000000996', 'password' => self::PASS, 'email_verified_at' => now()], 'staff');
+
+        $token = $this->postJson('/api/mobile/v1/auth/login', ['identity' => 'r@x.test', 'password' => self::PASS, 'device_id' => 'device-rsn-001', 'platform' => 'android'])
+            ->assertOk()->assertJsonPath('data.access_detail', null)->json('data.token');
+        $staffToken = $this->postJson('/api/mobile/v1/auth/login', ['identity' => 's@x.test', 'password' => self::PASS, 'device_id' => 'device-rsn-002', 'platform' => 'android'])
+            ->assertOk()->json('data.token');
+
+        $admin = PlatformAdmin::create(['name' => 'Super', 'email' => 'super@dhiran.test', 'password' => 'Super-pass-12345', 'role' => 'super_admin', 'is_active' => true, 'two_factor_secret' => app(\App\Services\TotpService::class)->generateSecret(), 'two_factor_enabled' => true]);
+        $this->post('/admin/login', ['email' => 'super@dhiran.test', 'password' => 'Super-pass-12345'])->assertRedirect('/admin/mfa');
+        $this->post('/admin/mfa', ['code' => app(\App\Services\TotpService::class)->computeCode($admin->two_factor_secret, (int) floor(time() / 30))])->assertRedirect('/admin');
+
+        // 1. Admin suspends shop with reason -> web blocked page & mobile /me + /auth/login show exact reason
+        $this->patch("/admin/shops/{$shop->id}", ['status' => 'suspended', 'reason' => 'Unpaid overdue KYC check'])
+            ->assertRedirect();
+
+        $this->app['auth']->forgetGuards();
+        \Illuminate\Support\Facades\Auth::shouldUse('web');
+        $this->actingAs($owner->fresh(), 'web')->get(route('dhiran.blocked'))->assertOk()->assertSee('Unpaid overdue KYC check');
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => "Bearer $token"])->getJson('/api/mobile/v1/me')->assertOk()
+            ->assertJsonPath('data.access', 'blocked')
+            ->assertJsonPath('data.access_detail.kind', 'shop_suspended')
+            ->assertJsonPath('data.access_detail.reason', 'Unpaid overdue KYC check')
+            ->assertJsonPath('data.access_detail.contact_email', 'support@dhiran.test');
+
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/mobile/v1/auth/login', ['identity' => 'r@x.test', 'password' => self::PASS, 'device_id' => 'device-rsn-001b', 'platform' => 'android'])
+            ->assertOk()->assertJsonPath('data.access_detail.reason', 'Unpaid overdue KYC check');
+
+        // 2. Reactivating clears suspension_reason cleanly
+        $this->app['auth']->forgetGuards();
+        \Illuminate\Support\Facades\Auth::shouldUse('platform_admin');
+        $this->patch("/admin/shops/{$shop->id}", ['status' => 'active', 'reason' => 'Verified'])
+            ->assertRedirect();
+        $this->assertNull($shop->fresh()->suspension_reason);
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => "Bearer $token"])->getJson('/api/mobile/v1/me')->assertOk()
+            ->assertJsonPath('data.access', 'ok')
+            ->assertJsonPath('data.access_detail', null);
+
+        // 3. Deactivated staff sees account_inactive (distinct from shop suspension)
+        $staff->forceFill(['is_active' => false])->save();
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => "Bearer $staffToken"])->getJson('/api/mobile/v1/me')->assertOk()
+            ->assertJsonPath('data.access', 'blocked')
+            ->assertJsonPath('data.access_detail.kind', 'account_inactive')
+            ->assertJsonPath('data.access_detail.reason', null);
+
+        // 4. Expired plan sends ended_on date
+        $endDate = today()->subDay();
+        ShopSubscription::where('shop_id', $shop->id)->update(['status' => 'expired', 'ends_at' => $endDate, 'grace_ends_at' => $endDate]);
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => "Bearer $token"])->getJson('/api/mobile/v1/me')->assertOk()
+            ->assertJsonPath('data.access', 'expired')
+            ->assertJsonPath('data.access_detail.kind', 'access_expired')
+            ->assertJsonPath('data.access_detail.ended_on', $endDate->toDateString());
+
+        // 5. Rejected onboarding carries review_note
+        $shop->forceFill(['status' => 'rejected', 'review_note' => 'Address proof blurry'])->save();
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => "Bearer $token"])->getJson('/api/mobile/v1/me')->assertOk()
+            ->assertJsonPath('data.access', 'rejected')
+            ->assertJsonPath('data.access_detail.kind', 'shop_rejected')
+            ->assertJsonPath('data.access_detail.reason', 'Address proof blurry');
     }
 }

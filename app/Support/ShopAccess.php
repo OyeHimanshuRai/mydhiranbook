@@ -15,4 +15,29 @@ final class ShopAccess
         if (! $shop->hasEdition('dhiran')) { return 'expired'; }                        // the year is over (or never granted)
         return 'ok';
     }
+
+    /** Reason and support details behind a non-'ok' access state for login/me and UI gates. */
+    public static function detail(User $user): ?array
+    {
+        $state = self::state($user);
+        if ($state === 'ok') { return null; }
+
+        $shop = $user->shop;
+        [$kind, $reason, $endedOn] = match ($state) {
+            'pending' => ['shop_pending', null, null],
+            'rejected' => ['shop_rejected', $shop?->review_note ?: null, null],
+            'blocked' => ! $user->is_active
+                ? ['account_inactive', null, null]
+                : ['shop_suspended', $shop?->suspension_reason ?: null, null],
+            'expired' => ['access_expired', null, $shop?->accessUntil(true)?->toDateString()],
+        };
+
+        return [
+            'kind' => $kind,
+            'reason' => $reason,
+            'ended_on' => $endedOn,
+            'contact_email' => config('business.email') ?: null,
+            'contact_phone' => config('business.phone') ?: null,
+        ];
+    }
 }

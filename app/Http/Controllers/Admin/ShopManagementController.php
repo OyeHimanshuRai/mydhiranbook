@@ -166,7 +166,12 @@ class ShopManagementController
             $shop=Shop::whereKey($shop->id)->lockForUpdate()->firstOrFail();
             $from=$data['status']==='suspended' ? 'active' : 'suspended';
             if ($shop->status!==$from) { throw ValidationException::withMessages(['status'=>'This shop is '.$shop->status.'. '.($shop->awaitsApproval() ? 'Approve or reject it on the New shop requests page.' : 'Only an active shop can be suspended and only a suspended one re-activated.')]); }
-            $before=$shop->only('status'); $shop->update(['status'=>$data['status']]);
+            $before=$shop->only('status');
+            $shop->update([
+                'status'=>$data['status'],
+                'suspension_reason'=>$data['status']==='suspended' ? $data['reason'] : null,
+                'suspended_at'=>$data['status']==='suspended' ? now() : null,
+            ]);
             $this->audit->log(Auth::guard('platform_admin')->user(),'shop.updated','shop',$shop->id,$before,$shop->only('status'),$data['reason'],$r);
         });
         return back()->with('success','Shop '.($data['status']==='active'?'activated':'suspended').'.');

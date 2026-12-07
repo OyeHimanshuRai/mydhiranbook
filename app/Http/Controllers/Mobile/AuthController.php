@@ -86,6 +86,7 @@ class AuthController
             'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'mobile' => $user->mobile_number],
             'shop' => $shop ? ['id' => $shop->id, 'name' => $shop->name, 'status' => $shop->status] : null,
             'access' => ShopAccess::state($user),   // ok | pending | rejected | blocked | expired
+            'access_detail' => ShopAccess::detail($user),
             // roles are tenant-scoped, and sign-in and /me run before any shop context exists: read them inside the user's own shop
             'permissions' => $user->shop_id ? \App\Support\TenantContext::runFor((int) $user->shop_id, fn () => array_values(array_filter(self::PERMISSIONS, fn ($p) => $user->fresh()->hasPermission($p)))) : [],
         ];
