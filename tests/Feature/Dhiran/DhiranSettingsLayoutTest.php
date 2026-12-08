@@ -60,7 +60,7 @@ class DhiranSettingsLayoutTest extends TestCase
 
         // Labels, hints and errors are wired: every control has a label[for], numbers carry a keypad hint and a unit, and there is one save button.
         preg_match_all('/<(?:input|select)\b[^>]*\bname="(?!_)[^"]+"[^>]*>/', $board, $controls);
-        $this->assertCount(19, $controls[0], 'all sixteen settings, the two advance-interest controls and the loan number length are posted');
+        $this->assertCount(22, $controls[0], 'all sixteen settings, the two advance-interest controls, the loan number length and the three metal-rate fields are posted');
         foreach ($controls[0] as $tag) {
             $this->assertMatchesRegularExpression('/\bid="([^"]+)"/', $tag);
             preg_match('/\bid="([^"]+)"/', $tag, $id);

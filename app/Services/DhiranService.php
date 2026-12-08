@@ -132,6 +132,33 @@ class DhiranService
         \App\Services\InvoiceAccountingService::assertShopLockForDate($shopId, Carbon::parse($date)->toDateString());
     }
 
+    /**
+     * Whoever may not change the shop's settings may not value gold or silver above the shop's rate plus its tolerance,
+     * whether by the rate per gram or by typing an appraised value. No shop rate set = no check.
+     */
+    private function assertWithinShopRate(DhiranSettings $settings, array $items): void
+    {
+        $user = auth()->user();
+        if (! $user || $user->can('dhiran.settings')) {
+            return;
+        }
+        foreach ($items as $item) {
+            $metal = $item['metal_type'];
+            $rate = (float) ($settings->{"{$metal}_rate_per_gram"} ?? 0);
+            if (! in_array($metal, ['gold', 'silver'], true) || $rate <= 0) {
+                continue;
+            }
+            $fine = (float) $item['fine_weight'];
+            if ($fine <= 0) {
+                throw new LogicException("Enter the weight and purity of this {$metal} item: its value is checked against the shop's {$metal} rate.");
+            }
+            $limit = round($fine * $rate * (1 + (float) $settings->rate_tolerance_percent / 100), 2);
+            if ((float) $item['market_value'] > $limit + 0.005) {
+                throw new LogicException("\"{$item['description']}\" is valued above the shop's {$metal} rate: at most {$limit}. Ask the owner to update the rate.");
+            }
+        }
+    }
+
     public function createLoan(Shop $shop, Customer $customer, array $items, array $params): DhiranLoan
     {
         return DB::transaction(function () use ($shop, $customer, $items, $params): DhiranLoan {
@@ -185,6 +212,9 @@ class DhiranService
             }
             // a back-dated loan must not land in a closed period; a brought-forward one books only today
             $this->assertOpen((int) $shop->id, $broughtForward ? today() : $loanDate);
+            if (! $broughtForward && $loanDate->lt(today()) && ($user = auth()->user()) && ! $user->can('dhiran.backdate')) {
+                throw new LogicException('Giving a loan a past date needs the owner or a manager.');
+            }
             $goldRateOnDate       = (float) $params['gold_rate_on_date'];
             $silverRateOnDate     = isset($params['silver_rate_on_date']) ? (float) $params['silver_rate_on_date'] : null;
             $paymentMethod        = $params['payment_method'] ?? 'cash';
@@ -200,6 +230,10 @@ class DhiranService
                 $totalFineWeight += $valuation['fine'];
                 $totalCollateral += $valuation['item']['market_value'];
                 $computedItems[] = $valuation['item'];
+            }
+
+            if (! $broughtForward) {
+                $this->assertWithinShopRate($settings, $computedItems);
             }
 
             // ── Tiered LTV from settings ─────────────────────
@@ -254,6 +288,10 @@ class DhiranService
                 } else {
                     $processingFee = $feeValue;
                 }
+            }
+
+            if ($processingFee > 0 && $processingFee >= $principalAmount) {
+                throw new LogicException('The processing fee must be less than the loan amount.');
             }
 
             // ── Advance interest (the first N months taken at the counter) ──

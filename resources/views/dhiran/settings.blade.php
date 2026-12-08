@@ -41,6 +41,9 @@
                         <x-settings.field name="default_ltv_ratio" id="ds-ltv" label="Loan value" type="number" inputmode="decimal" step="0.01" min="1" max="100" req required suffix="% of market value" :value="$num('default_ltv_ratio')" />
                         <x-settings.field name="high_value_threshold" id="ds-hv-threshold" label="Large loans from" type="number" inputmode="decimal" step="0.01" min="0" req required prefix="₹" inr :value="$num('high_value_threshold')" />
                         <x-settings.field name="high_value_ltv_ratio" id="ds-hv-ltv" label="Large-loan value" type="number" inputmode="decimal" step="0.01" min="1" max="100" req required suffix="%" :value="$num('high_value_ltv_ratio')" hint="Used instead of the normal % for loans of this size or more." />
+                        <x-settings.field name="gold_rate_per_gram" id="ds-gold-rate" label="Shop gold rate, 24K" hint="Staff cannot value an item above this plus the allowance. Blank for no check." type="number" inputmode="decimal" step="0.0001" min="0" prefix="₹" suffix="per gram" :value="$v('gold_rate_per_gram')" />
+                        <x-settings.field name="silver_rate_per_gram" id="ds-silver-rate" label="Shop silver rate, 999" type="number" inputmode="decimal" step="0.0001" min="0" prefix="₹" suffix="per gram" :value="$v('silver_rate_per_gram')" />
+                        <x-settings.field name="rate_tolerance_percent" id="ds-rate-tol" label="Allowance above the rate" type="number" inputmode="decimal" step="0.01" min="0" max="50" suffix="%" :value="$num('rate_tolerance_percent')" />
                     </div>
                 </x-settings.panel>
 

@@ -39,6 +39,9 @@ class SettingsSaver
             'advance_interest_enabled'      => 'nullable|boolean',
             'advance_interest_default_months' => 'nullable|integer|min:1|max:3',
             'loan_number_digits'            => 'nullable|integer|min:1|max:8',
+            'gold_rate_per_gram'            => 'nullable|numeric|min:0|max:999999.9999',
+            'silver_rate_per_gram'          => 'nullable|numeric|min:0|max:999999.9999',
+            'rate_tolerance_percent'        => 'nullable|numeric|min:0|max:50',
         ];
     }
 
@@ -51,6 +54,7 @@ class SettingsSaver
         $data['advance_interest_default_months'] = $data['advance_interest_default_months'] ?? 1;
         $settings = DhiranSettings::getForShop($shopId);
         $data['loan_number_digits'] = $data['loan_number_digits'] ?? $settings->loan_number_digits ?? 6;
+        if (($data['rate_tolerance_percent'] ?? null) === null) { unset($data['rate_tolerance_percent']); } // blank keeps the stored tolerance
         $settings->update($data);
 
         return $settings;
