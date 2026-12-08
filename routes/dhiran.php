@@ -76,6 +76,11 @@ use Illuminate\Support\Facades\Route;
             Route::post('/loans/{loan}/send-notice', [\App\Http\Controllers\DhiranController::class, 'sendNotice'])->middleware('can:dhiran.forfeit')->name('send-notice');
             Route::post('/loans/{loan}/forfeit', [\App\Http\Controllers\DhiranController::class, 'forfeit'])->middleware('can:dhiran.forfeit')->name('forfeit');
 
+            // Selling a forfeited item: owner only, reviewed on its own screen and confirmed with the password.
+            Route::get('/loans/{loan}/items/{item}/sell', [\App\Http\Controllers\DhiranSaleController::class, 'review'])->middleware('can:dhiran.sell')->name('sale.review');
+            Route::post('/loans/{loan}/items/{item}/sell', [\App\Http\Controllers\DhiranSaleController::class, 'store'])->middleware(['can:dhiran.sell', 'throttle:10,1,item-sale'])->name('sale.store');
+            Route::post('/loans/{loan}/sales/{sale}/surplus', [\App\Http\Controllers\DhiranSaleController::class, 'surplus'])->middleware('can:dhiran.sell')->name('sale.surplus');
+
             // Printable documents — view permission
             Route::get('/loans/{loan}/activity', [\App\Http\Controllers\DhiranController::class, 'activity'])->middleware('can:dhiran.audit')->name('activity');
             Route::get('/loans/{loan}/activity/export', [\App\Http\Controllers\DhiranController::class, 'activityExport'])->middleware('can:dhiran.audit')->name('activity.export');

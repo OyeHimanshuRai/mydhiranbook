@@ -79,14 +79,16 @@ class AccessMatrixTest extends AdminTestCase
 
         $svc = app(DhiranService::class);
         $item = [['description' => 'Chain', 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 50, 'rate_per_gram_at_pledge' => 6000]];
-        [$cust, $loan, $oldLoan, $pay, $att, $itemRow] = TenantContext::runFor($a->id, function () use ($a, $svc, $item, $ownerA) {
+        [$cust, $loan, $oldLoan, $pay, $att, $itemRow, $saleId] = TenantContext::runFor($a->id, function () use ($a, $svc, $item, $ownerA) {
             $c = Customer::create(['shop_id' => $a->id, 'first_name' => self::MARKER, 'last_name' => 'Marker', 'mobile' => '9810000001']);
             $l = $svc->createLoan($a, $c, $item, ['principal_amount' => 100000, 'gold_rate_on_date' => 6000, 'created_by' => $ownerA->id, 'status' => 'active', 'loan_date' => today()->subDays(90)->toDateString()]);
             $p = $svc->recordPayment($l->refresh(), 500, 'cash');
             $old = $svc->createLoan($a, $c, $item, ['brought_forward' => true, 'status' => 'active', 'loan_number' => 'OLD-1', 'loan_date' => today()->subDays(100)->toDateString(),
                 'principal_amount' => 50000, 'principal_owed' => 40000, 'interest_paid_until' => today()->subDays(20)->toDateString(), 'interest_rate_monthly' => 2, 'interest_type' => 'flat', 'tenure_months' => 12, 'gold_rate_on_date' => 6000, 'created_by' => $ownerA->id]);
             $at = app(DhiranAttachmentService::class)->store(UploadedFile::fake()->image('id.jpg', 200, 200), $a->id, DhiranAttachment::OWNER_LOAN, $l->id, 'id_proof_front', $ownerA->id);
-            return [$c, $l, $old, $p, $at, DhiranLoanItem::where('dhiran_loan_id', $l->id)->firstOrFail()];
+            $itemRow = DhiranLoanItem::where('dhiran_loan_id', $l->id)->firstOrFail();
+            $sale = \App\Models\Dhiran\DhiranItemSale::create(['shop_id' => $a->id, 'dhiran_loan_id' => $l->id, 'dhiran_loan_item_id' => $itemRow->id, 'sale_date' => today(), 'sale_value' => 1, 'dues_recovered' => 0, 'surplus' => 1, 'shortfall_after' => 0]);
+            return [$c, $l, $old, $p, $at, $itemRow, $sale->id];
         });
 
         $token = (string) \Illuminate\Support\Str::uuid();
@@ -104,7 +106,7 @@ class AccessMatrixTest extends AdminTestCase
         return compact('a', 'b', 'ownerA', 'staffA', 'viewerA', 'ownerB', 'readerA', 'delegateA', 'roles', 'loan', 'cust', 'loanB', 'custB') + ['ids' => [
             'loan' => $loan->id, 'payment' => $pay->id, 'customer' => $cust->id, 'item' => $itemRow->id, 'attachment' => $att->id, 'token' => $token, 'doc' => 'pledge',
             'staff' => $staffA->id, 'role' => $roles['staff']->id, 'shop' => $a->id, 'plan' => Plan::orderBy('id')->value('id'),
-            'admin' => $targetAdmin->id, 'form' => 'new-loan',
+            'admin' => $targetAdmin->id, 'form' => 'new-loan', 'sale' => $saleId,
         ], 'oldLoan' => $oldLoan, 'att' => $att];
     }
 

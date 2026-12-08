@@ -134,6 +134,39 @@
                 </section>
             @endif
 
+            @if($loan->status === 'forfeited')
+                @php $sales = \App\Models\Dhiran\DhiranItemSale::where('dhiran_loan_id', $loan->id)->get()->keyBy('dhiran_loan_item_id'); @endphp
+                <section class="dd-card" aria-labelledby="dd-sale-h">
+                    <h2 id="dd-sale-h" class="dd-h">Forfeited items</h2>
+                    @foreach($loan->items->where('status', 'forfeited') as $item)
+                        <div class="dd-reason">
+                            <strong>{{ $item->description }}</strong>
+                            @if($sale = $sales->get($item->id))
+                                Sold {{ $sale->sale_date->format('d M Y') }} for {{ $rupee($sale->sale_value) }}: dues recovered {{ $rupee($sale->dues_recovered) }}, still short {{ $rupee($sale->shortfall_after) }}.
+                                @if((float) $sale->surplus > 0)
+                                    Surplus {{ $rupee($sale->surplus) }} {{ $sale->surplus_paid_at ? 'paid to the borrower.' : 'is owed to the borrower.' }}
+                                    @if(! $sale->surplus_paid_at && $user->can('dhiran.sell'))
+                                        <form method="POST" action="{{ route('dhiran.sale.surplus', [$loan, $sale]) }}" data-turbo-frame="_top">
+                                            @csrf <x-dhiran.once />
+                                            <label><input type="checkbox" name="confirm" value="1" required> I have paid {{ $rupee($sale->surplus) }} to the borrower</label>
+                                            <button type="submit" class="btn btn-secondary btn-sm">Record payment</button>
+                                        </form>
+                                    @endif
+                                @endif
+                            @elseif($user->can('dhiran.sell'))
+                                <form method="GET" action="{{ route('dhiran.sale.review', [$loan, $item]) }}" data-turbo-frame="_top">
+                                    <label for="sale-{{ $item->id }}">Sale value (₹)</label>
+                                    <input id="sale-{{ $item->id }}" type="number" step="0.01" min="0.01" name="sale_value" required inputmode="decimal" class="dh-form-control dd-input">
+                                    <button type="submit" class="btn btn-secondary btn-sm">Review sale</button>
+                                </form>
+                            @else
+                                Not sold yet.
+                            @endif
+                        </div>
+                    @endforeach
+                </section>
+            @endif
+
             {{-- Evidence gate: a pending-evidence loan must have a pledged-item photo AND a borrower ID proof before it can be activated. --}}
             @if($isPending)
                 <section class="dd-gate" aria-labelledby="dd-gate-h">
@@ -223,7 +256,7 @@
                             {{-- Execute Forfeit: only after the notice is sent AND the notice period has elapsed (mirrors the service guard). Serious terminal action: explicit confirm. --}}
                             @if($canExecute)
                                 <form method="POST" action="{{ route('dhiran.forfeit', $loan) }}" data-turbo-frame="_top"
-                                      onsubmit="return confirm('Execute forfeiture for {{ $loan->loan_number }}? This permanently forfeits all pledged items and writes off the outstanding balance. This cannot be undone.');">
+                                      onsubmit="return confirm('Execute forfeiture for {{ $loan->loan_number }}? Dues {{ $rupee($loan->total_outstanding) }}, pledged value at pledge {{ $rupee($loan->items->where('status', 'pledged')->sum('market_value')) }}. This permanently forfeits all pledged items and writes off the outstanding balance. This cannot be undone.');">
                                     @csrf <x-dhiran.once />
                                     <button type="submit" class="btn btn-danger btn-sm"><x-icon name="trash-2" size="16" />Execute Forfeit</button>
                                 </form>

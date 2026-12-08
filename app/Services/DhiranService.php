@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Customer;
 use App\Models\Dhiran\DhiranCashEntry;
+use App\Models\Dhiran\DhiranItemSale;
 use App\Models\Dhiran\DhiranLedgerEntry;
 use App\Models\Dhiran\DhiranLoan;
 use App\Models\Dhiran\DhiranLoanItem;
@@ -2079,6 +2080,99 @@ class DhiranService
         });
 
         $loan->refresh();
+    }
+
+    /* ══════════════════════════════════════════════════════════
+     *  10b. SALE OF FORFEITED ITEMS
+     * ══════════════════════════════════════════════════════════ */
+
+    /**
+     * What selling a forfeited item for $value would do; nothing is written. Dues are what forfeiture wrote off, less what
+     * earlier sales of this loan recovered, taken penalty first, then interest, then principal.
+     *
+     * @return array{dues:float, recovered:float, surplus:float, shortfall:float, penalty:float, interest:float, principal:float}
+     */
+    public function saleQuote(DhiranLoanItem $item, float $value): array
+    {
+        $loan = DhiranLoan::findOrFail($item->dhiran_loan_id);
+        if ($loan->status !== 'forfeited' || $item->status !== 'forfeited') {
+            throw new LogicException('Only an item of a forfeited loan can be sold.');
+        }
+        if (DhiranItemSale::where('dhiran_loan_item_id', $item->id)->exists()) {
+            throw new LogicException('This item is already sold.');
+        }
+        $this->assertPaise($value);
+
+        $written = DhiranLedgerEntry::where('dhiran_loan_id', $loan->id)->where('entry_type', 'forfeiture')->first();
+        $meta = $written?->meta;
+        $meta = is_string($meta) ? json_decode($meta, true) : (array) $meta;
+        $before = (float) DhiranItemSale::where('dhiran_loan_id', $loan->id)->sum('dues_recovered');
+        $dues = round(max(0, (float) $written?->amount - $before), 2);
+        $recovered = min($value, $dues);
+
+        $split = [];
+        $skip = $before;
+        $left = $recovered;
+        foreach (['penalty', 'interest', 'principal'] as $part) {
+            $owed = (float) ($meta["written_off_{$part}"] ?? 0);
+            $used = min($skip, $owed);
+            $skip -= $used;
+            $split[$part] = round(min($left, $owed - $used), 2);
+            $left -= $split[$part];
+        }
+
+        return $split + ['dues' => $dues, 'recovered' => round($recovered, 2), 'surplus' => round($value - $recovered, 2), 'shortfall' => round($dues - $recovered, 2)];
+    }
+
+    /** Record the sale: the money comes in, the recovery and any surplus are kept. The owner's confirmation is the caller's job. */
+    public function sellForfeitedItem(DhiranLoanItem $item, float $value, string $method = 'cash'): DhiranItemSale
+    {
+        return DB::transaction(function () use ($item, $value, $method): DhiranItemSale {
+            $loan = DhiranLoan::lockForUpdate()->findOrFail($item->dhiran_loan_id); // one sale at a time per loan
+            $item = DhiranLoanItem::lockForUpdate()->findOrFail($item->id);
+            $q = $this->saleQuote($item, $value);
+            $this->assertOpen((int) $loan->shop_id, today());
+            $actor = $this->actor($loan);
+
+            $sale = DhiranItemSale::create([
+                'shop_id' => $loan->shop_id, 'dhiran_loan_id' => $loan->id, 'dhiran_loan_item_id' => $item->id,
+                'sale_date' => today()->toDateString(), 'sale_value' => $value, 'dues_recovered' => $q['recovered'],
+                'surplus' => $q['surplus'], 'shortfall_after' => $q['shortfall'], 'sold_by' => $actor,
+            ]);
+            $this->bookForfeitureMoney($loan, 'forfeiture_sale', 'in', $value, $method, "Sale of forfeited item: {$item->description}", $q);
+
+            return $sale;
+        });
+    }
+
+    /** Pay the borrower the surplus of a sale. */
+    public function paySaleSurplus(DhiranItemSale $sale, string $method = 'cash'): void
+    {
+        DB::transaction(function () use ($sale, $method): void {
+            $loan = DhiranLoan::lockForUpdate()->findOrFail($sale->dhiran_loan_id);
+            $sale = DhiranItemSale::lockForUpdate()->findOrFail($sale->id);
+            if ((float) $sale->surplus <= 0 || $sale->surplus_paid_at) {
+                throw new LogicException('There is no surplus left to pay on this sale.');
+            }
+            $this->assertOpen((int) $loan->shop_id, today());
+            $this->bookForfeitureMoney($loan, 'surplus_refund', 'out', (float) $sale->surplus, $method, "Sale surplus paid to the borrower: {$loan->loan_number}");
+            $sale->update(['surplus_paid_at' => now()]);
+        });
+    }
+
+    private function bookForfeitureMoney(DhiranLoan $loan, string $type, string $direction, float $amount, string $method, string $note, array $split = []): void
+    {
+        $base = ['shop_id' => $loan->shop_id, 'dhiran_loan_id' => $loan->id, 'created_by' => $this->actor($loan)];
+        $zero = ['outstanding_principal_after' => 0, 'outstanding_interest_after' => 0, 'outstanding_penalty_after' => 0];
+        $payment = DhiranPayment::record($base + $zero + [
+            'payment_date' => today()->toDateString(), 'type' => $type, 'direction' => $direction, 'amount' => $amount, 'payment_method' => $method,
+            'principal_component' => $split['principal'] ?? 0, 'interest_component' => $split['interest'] ?? 0,
+            'penalty_component' => $split['penalty'] ?? 0, 'processing_fee_component' => 0, 'notes' => $note,
+        ]);
+        DhiranCashEntry::record($base + ['dhiran_payment_id' => $payment->id, 'entry_date' => today()->toDateString(), 'type' => $direction,
+            'amount' => $amount, 'source_type' => $type, 'payment_method' => $method, 'description' => $note]);
+        DhiranLedgerEntry::record($base + ['dhiran_payment_id' => $payment->id, 'entry_type' => $type, 'direction' => $direction === 'in' ? 'credit' : 'debit',
+            'amount' => $amount, 'balance_after' => 0, 'interest_balance_after' => 0, 'penalty_balance_after' => 0, 'note' => $note]);
     }
 
     /* ══════════════════════════════════════════════════════════
