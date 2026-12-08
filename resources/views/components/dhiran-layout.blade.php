@@ -80,7 +80,7 @@
                         <x-icon name="plus" />
                         <span class="dh-nav-text">New Loan</span>
                     </a>
-                    @can('dhiran.create')
+                    @can('dhiran.import')
                     <a href="{{ route('dhiran.old-loans.index') }}" class="dh-nav-link {{ request()->routeIs('dhiran.old-loans.*') ? 'active' : '' }}" @if(request()->routeIs('dhiran.old-loans.*')) aria-current="page" @endif @click="show = false">
                         <x-icon name="book-open" />
                         <span class="dh-nav-text">Old Loans</span>

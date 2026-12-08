@@ -15,7 +15,8 @@
         $noticeDue = $canForfeit && $loan->forfeitureNoticeDue();
         $canExecute = $canForfeit && $loan->canExecuteForfeit();
         $removableOld = $loan->brought_forward && $isActive && $loan->payments->isEmpty();
-        $canRemove = $removableOld && $canCreate;
+        $canCancel = $user->can('dhiran.cancel');
+        $canRemove = $removableOld && $canCancel;
         $off = array_filter(\App\Services\Dhiran\LoanActions::for($loan, $user)); // action => why it is off now
         $hasMore = $canRelease || $canRenew || $canPay || $noticeDue || $canExecute || $canRemove;
         $canView = $user->can('dhiran.view');
@@ -167,7 +168,7 @@
                     @unless($evidence['ok'] ?? false)
                         <p class="dd-reason">Upload both required documents in the Evidence &amp; Documents section below to enable activation.</p>
                     @endunless
-                    <button type="button" class="btn btn-danger btn-sm" onclick="document.getElementById('cancelLoanModal').showModal()">Cancel loan</button>
+                    @if($canCancel)<button type="button" class="btn btn-danger btn-sm" onclick="document.getElementById('cancelLoanModal').showModal()">Cancel loan</button>@endif
                 @endif
 
                 @if($canPay)
@@ -430,7 +431,7 @@
     </div>
 
     {{-- Cancel a loan that is waiting for evidence, or remove an old loan entered by mistake --}}
-    @if(($isPending || $removableOld) && $canCreate)
+    @if(($isPending || $removableOld) && $canCancel)
         <x-dhiran.sheet id="cancelLoanModal" :title="($removableOld ? 'Remove' : 'Cancel') . ' ' . $loan->loan_number . '?'" :sub="$loan->customer->name ?? null"
                         :action="route('dhiran.cancel', $loan)" :submit="$removableOld ? 'Remove old loan' : 'Cancel loan'" cancel="Keep loan" variant="danger" busy="Working…">
             <p>

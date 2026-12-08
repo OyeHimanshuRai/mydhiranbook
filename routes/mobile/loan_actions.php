@@ -11,10 +11,8 @@ Route::get('/loans/{loan}/renew-preview', [A::class, 'renewPreview'])->middlewar
 
 Route::post('/loans/{loan}/release-item', [A::class, 'releaseItem'])->middleware(['can:dhiran.release', 'throttle:20,1,mobile-release', MobileSubmitOnce::class])->whereNumber('loan');
 Route::post('/loans/{loan}/renew', [A::class, 'renew'])->middleware(['can:dhiran.renew', 'throttle:20,1,mobile-renew', MobileSubmitOnce::class])->whereNumber('loan');
-Route::middleware(['can:dhiran.create', 'throttle:20,1,mobile-loan-status', MobileSubmitOnce::class])->whereNumber('loan')->group(function () {
-    Route::post('/loans/{loan}/cancel', [A::class, 'cancel']);
-    Route::post('/loans/{loan}/activate', [A::class, 'activate']);
-});
+Route::post('/loans/{loan}/cancel', [A::class, 'cancel'])->middleware(['can:dhiran.cancel', 'throttle:20,1,mobile-loan-status', MobileSubmitOnce::class])->whereNumber('loan');
+Route::post('/loans/{loan}/activate', [A::class, 'activate'])->middleware(['can:dhiran.create', 'throttle:20,1,mobile-loan-status', MobileSubmitOnce::class])->whereNumber('loan');
 Route::middleware(['can:dhiran.forfeit', 'throttle:20,1,mobile-forfeit', MobileSubmitOnce::class])->whereNumber('loan')->group(function () {
     Route::post('/loans/{loan}/send-notice', [A::class, 'sendNotice']);
     Route::post('/loans/{loan}/forfeit', [A::class, 'forfeit']);

@@ -22,6 +22,8 @@ class LoanActions
         if ($loan->status === 'pending_evidence') {
             if ($user->can('dhiran.create')) {
                 $out['activate'] = app(DhiranService::class)->evidenceStatus($loan)['ok'] ? null : 'Upload the pledged-item photo and the borrower ID proof first.';
+            }
+            if ($user->can('dhiran.cancel')) {
                 $out['cancel'] = null;
             }
 
@@ -56,7 +58,7 @@ class LoanActions
                 $out['forfeit'] = null;
             }
         }
-        if ($loan->brought_forward && $user->can('dhiran.create') && ! $loan->payments()->exists()) {
+        if ($loan->brought_forward && $user->can('dhiran.cancel') && ! $loan->payments()->exists()) {
             $out['cancel'] = null;
         }
 

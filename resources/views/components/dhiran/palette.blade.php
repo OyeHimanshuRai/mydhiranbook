@@ -9,7 +9,7 @@
         ['key' => 'loans', 'label' => 'Loans', 'kw' => 'loan list pledges', 'url' => route('dhiran.loans', [], false)],
         $u->can('dhiran.create') ? ['key' => 'new', 'label' => 'New loan', 'kw' => 'create add pledge', 'url' => route('dhiran.create', [], false)] : null,
         ['key' => 'customers', 'label' => 'Customers', 'kw' => 'borrowers people', 'url' => route('dhiran.borrowers.index', [], false)],
-        $u->can('dhiran.create') ? ['key' => 'old', 'label' => 'Old loans', 'kw' => 'import upload paper running', 'url' => route('dhiran.old-loans.index', [], false)] : null,
+        $u->can('dhiran.import') ? ['key' => 'old', 'label' => 'Old loans', 'kw' => 'import upload paper running', 'url' => route('dhiran.old-loans.index', [], false)] : null,
     ];
     if ($u->can('dhiran.reports')) {
         $go[] = ['key' => 'reports', 'label' => 'Reports hub', 'kw' => 'reports all', 'url' => route('dhiran.reports.index', [], false)];
