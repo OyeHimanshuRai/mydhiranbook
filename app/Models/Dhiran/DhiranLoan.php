@@ -70,6 +70,8 @@ class DhiranLoan extends Model
         'forfeiture_notice_text',
         'forfeiture_deadline',
         'brought_forward',
+        'items_handed_over_at',
+        'items_handed_over_by',
         'interest_capitalised',
         'created_by',
     ];
@@ -105,6 +107,7 @@ class DhiranLoan extends Model
         'forfeiture_notice_sent_at' => 'datetime',
         'forfeiture_deadline'       => 'date',
         'brought_forward'           => 'boolean',
+        'items_handed_over_at'      => 'datetime',
         'gold_rate_on_date'         => 'decimal:4',
         'silver_rate_on_date'       => 'decimal:4',
         'principal_amount'          => 'decimal:2',

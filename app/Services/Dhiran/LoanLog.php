@@ -72,6 +72,7 @@ final class LoanLog
             'renewal_interest' => "Renewal interest {$amount} received", 'pre_closure' => "Pre-closure payment {$amount} received",
             'cancellation' => "Payout {$amount} returned (loan cancelled)", 'fee_refund' => "Processing fee {$amount} refunded",
             'advance_refund' => "Advance interest {$amount} returned (loan cancelled)",
+            'reversal' => "Wrong payment {$amount} reversed",
         ][$p->type] ?? null;
         if ($p->type === 'principal_repayment') {
             $label = str_starts_with($note, 'Item release payment:')

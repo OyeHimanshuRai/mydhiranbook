@@ -51,6 +51,10 @@ use Illuminate\Support\Facades\Route;
             Route::post('/loans/{loan}/close', [\App\Http\Controllers\DhiranController::class, 'close'])->middleware('can:dhiran.pay')->name('close');
             Route::post('/loans/{loan}/cancel', [\App\Http\Controllers\DhiranController::class, 'cancel'])->middleware('can:dhiran.cancel')->name('cancel');
 
+            // A wrongly entered payment is undone with new opposite rows; the items' return is recorded after closing.
+            Route::post('/loans/{loan}/payments/{payment}/reverse', [\App\Http\Controllers\DhiranController::class, 'reversePayment'])->middleware('can:dhiran.reverse_payment')->name('reverse-payment');
+            Route::post('/loans/{loan}/handover', [\App\Http\Controllers\DhiranController::class, 'handover'])->middleware('can:dhiran.release')->name('handover');
+
             // Old Loans: bring a shop's running paper loans in, borrower and loan together (owner 2026-11-12)
             Route::get('/old-loans', [\App\Http\Controllers\DhiranOldLoanController::class, 'index'])->middleware('can:dhiran.import')->name('old-loans.index');
             Route::get('/old-loans/create', [\App\Http\Controllers\DhiranOldLoanController::class, 'create'])->middleware('can:dhiran.import')->name('old-loans.create');

@@ -20,6 +20,7 @@
         $off = array_filter(\App\Services\Dhiran\LoanActions::for($loan, $user)); // action => why it is off now
         $hasMore = $canRelease || $canRenew || $canPay || $noticeDue || $canExecute || $canRemove;
         $canView = $user->can('dhiran.view');
+        $reversible = $user->can('dhiran.reverse_payment') ? $service->reversiblePayment($loan) : null;
         $docs = $canView && ($loan->forfeitureNoticeSent() || $loan->status === 'closed');
         $hasRail = $canPay || $hasMore || ($isPending && $canCreate) || $docs;
         $through = \Illuminate\Support\Carbon::parse($loan->interest_accrued_through ?? $loan->loan_date)->format('d M Y');
@@ -119,6 +120,17 @@
                     @if($canPay ?? false)
                         <button type="button" class="btn btn-primary btn-sm" @disabled($installment['days'] > 7) onclick="document.getElementById('installmentModal').showModal()"><x-icon name="dollar-sign" size="16" />Collect installment</button>
                     @endif
+                </section>
+            @endif
+
+            @if($loan->status === 'closed' && ! $loan->items_handed_over_at && $user->can('dhiran.release'))
+                <section class="dd-gate">
+                    <p>This loan is closed. Once the borrower has the pledged items back, record it here.</p>
+                    <form method="POST" action="{{ route('dhiran.handover', $loan) }}" data-turbo-frame="_top">
+                        @csrf <x-dhiran.once />
+                        <label><input type="checkbox" name="confirm" value="1" required> I have handed all pledged items to the borrower</label>
+                        <button type="submit" class="btn btn-success btn-sm">Record handover</button>
+                    </form>
                 </section>
             @endif
 
@@ -401,7 +413,7 @@
                             <td data-label="Interest" class="num"><span class="dh-money">{{ $rupee($payment->interest_component ?? 0) }}</span></td>
                             <td data-label="Penalty" class="num"><span class="dh-money">{{ $rupee($payment->penalty_component ?? 0) }}</span></td>
                             <td data-label="Method"><span class="dd-method">{{ \App\Models\Dhiran\DhiranPayment::methodLabel($payment->payment_method) }}</span></td>
-                            <td data-cell="act" data-label="Receipt"><a href="{{ route('dhiran.payment-receipt', [$loan, $payment]) }}" target="_blank" class="dd-tlink" data-turbo-prefetch="false">Payment Receipt</a></td>
+                            <td data-cell="act" data-label="Receipt"><a href="{{ route('dhiran.payment-receipt', [$loan, $payment]) }}" target="_blank" class="dd-tlink" data-turbo-prefetch="false">Payment Receipt</a>@if($reversible?->id === $payment->id) <button type="button" class="dd-tlink" onclick="document.getElementById('reverseModal').showModal()">Reverse</button>@endif</td>
                         </tr>
                     @empty
                         <tr><td colspan="9" class="is-empty">No payments recorded yet</td></tr>
@@ -459,6 +471,16 @@
         <x-dhiran.amount id="pi-amount" name="amount" label="Amount" autofocus />
         <x-dhiran.pay-method id="pi-method" />
     </x-dhiran.sheet>
+
+    @if($reversible)
+    <x-dhiran.sheet id="reverseModal" title="Reverse Payment" :sub="$loan->loan_number" :action="route('dhiran.reverse-payment', [$loan, $reversible])" submit="Reverse Payment" variant="danger" busy="Reversing…">
+        <p class="dd-takes is-danger">This takes back the payment of <strong>{{ $rupee($reversible->amount) }}</strong> on {{ $reversible->payment_date->format('d M Y') }}. The cash book shows it going out again and the balance returns.{{ $loan->status === 'closed' ? ' The loan reopens and its items stay pledged.' : '' }}</p>
+        <div>
+            <label for="rv-reason">Reason <x-req /></label>
+            <input id="rv-reason" type="text" name="reason" maxlength="255" required aria-required="true" autofocus class="dh-form-control dd-input">
+        </div>
+    </x-dhiran.sheet>
+    @endif
 
     @if($installment ?? null)
     <x-dhiran.sheet id="installmentModal" title="Collect Installment" :sub="$loan->loan_number . ' · ' . ($loan->customer->name ?? '')" :action="route('dhiran.pay-installment', $loan)" submit="Collect {{ $rupee($installment['amount']) }}" busy="Recording…">

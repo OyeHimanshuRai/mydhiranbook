@@ -646,6 +646,34 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             ->with('success', 'Loan closed successfully.');
     }
 
+    public function reversePayment(Request $request, DhiranLoan $loan, DhiranPayment $payment)
+    {
+        abort_unless((int) $loan->shop_id === (int) auth()->user()->shop_id && (int) $payment->dhiran_loan_id === (int) $loan->id, 404);
+        $data = $request->validate(['reason' => 'required|string|max:255']);
+
+        try {
+            $this->dhiranService->reversePayment($payment, $data['reason']);
+        } catch (\LogicException $e) {
+            return redirect()->route('dhiran.show', $loan)->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('dhiran.show', $loan)->with('success', 'Payment reversed.');
+    }
+
+    public function handover(Request $request, DhiranLoan $loan)
+    {
+        abort_unless((int) $loan->shop_id === (int) auth()->user()->shop_id, 404);
+        $request->validate(['confirm' => 'accepted']);
+
+        try {
+            $this->dhiranService->confirmHandover($loan);
+        } catch (\LogicException $e) {
+            return redirect()->route('dhiran.show', $loan)->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('dhiran.show', $loan)->with('success', 'Handover recorded.');
+    }
+
     /** Cancel a loan still awaiting evidence; its payout and fee are reversed (DhiranService::cancelPendingLoan). */
     public function cancel(Request $request, DhiranLoan $loan)
     {

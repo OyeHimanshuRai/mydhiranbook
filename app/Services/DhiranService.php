@@ -93,8 +93,9 @@ class DhiranService
     }
 
     /** Closing collects at least min_interest_months of interest: book any shortfall as interest owed (pre-close and last-item release). */
-    private function applyMinimumInterest(DhiranLoan $loan): void
+    private function applyMinimumInterest(DhiranLoan $loan): float
     {
+        $shortfall = 0.0;
         $minimumInterest = $loan->minimumInterestAmount();
         $totalInterestCollected = (float) $loan->total_interest_collected + (float) $loan->outstanding_interest;
 
@@ -121,6 +122,8 @@ class DhiranService
                 ]),
             ]);
         }
+
+        return $shortfall;
     }
 
     private function assertOpen(int $shopId, mixed $date): void
@@ -1350,7 +1353,7 @@ class DhiranService
         return DB::transaction(function () use ($loan, $method): ?DhiranPayment {
             $loan = $this->lockActive($loan);
 
-            $this->applyMinimumInterest($loan);
+            $topUp = $this->applyMinimumInterest($loan);
 
             // ── Pay full outstanding ─────────────────────────
             $totalOutstanding = $loan->totalOutstanding();
@@ -1425,6 +1428,7 @@ class DhiranService
                 'interest_balance_after'  => 0,
                 'penalty_balance_after'   => 0,
                 'note'                    => "Pre-closure completed: {$loan->loan_number}",
+                'meta'                    => ['minimum_topup' => $topUp], // withdrawn if this payment is reversed
                 'created_by'              => $this->actor($loan),
             ]);
 
@@ -1795,14 +1799,15 @@ class DhiranService
         // Release all remaining pledged items. released_by must be set for
         // audit consistency with the per-item releaseItem() path (see M5 fix).
         \App\Services\Dhiran\LoanLog::bulkItems($loan, 'released', 'returned to the borrower (loan closed)');
+        $at = now(); // one stamp for the loan and the items closure released: a reversal re-pledges exactly those
         $loan->items()->where('status', 'pledged')->update([
             'status'      => 'released',
-            'released_at' => now(),
+            'released_at' => $at,
             'released_by' => $actorId,
         ]);
 
         $loan->status    = 'closed';
-        $loan->closed_at = now();
+        $loan->closed_at = $at;
         $loan->save();
 
         DhiranLedgerEntry::record([
@@ -1817,6 +1822,140 @@ class DhiranService
             'note'                    => "Loan closed: {$loan->loan_number}",
             'created_by'              => $actorId,
         ]);
+    }
+
+    /** Record that the pledged items of a closed loan physically went back to the borrower. */
+    public function confirmHandover(DhiranLoan $loan): void
+    {
+        DB::transaction(function () use ($loan): void {
+            $loan = DhiranLoan::lockForUpdate()->findOrFail($loan->id);
+            if ($loan->status !== 'closed') {
+                throw new LogicException('Only a closed loan has items to hand back.');
+            }
+            if ($loan->items_handed_over_at) {
+                throw new LogicException('The handover is already recorded.');
+            }
+            $loan->items_handed_over_at = now();
+            $loan->items_handed_over_by = $this->actor($loan);
+            $loan->save();
+        });
+    }
+
+    /* ══════════════════════════════════════════════════════════
+     *  8b. REVERSE A WRONG PAYMENT
+     * ══════════════════════════════════════════════════════════ */
+
+    private const REVERSIBLE = ['interest_payment', 'penalty_payment', 'principal_repayment', 'pre_closure'];
+
+    /** The one payment that may be reversed now (the latest that is neither a reversal nor reversed), or null. */
+    public function reversiblePayment(DhiranLoan $loan): ?DhiranPayment
+    {
+        if (! ($loan->status === 'active' || ($loan->status === 'closed' && ! $loan->items_handed_over_at))) {
+            return null;
+        }
+        $latest = $this->latestStanding($loan);
+
+        return $latest && $this->isReversibleKind($latest) ? $latest : null;
+    }
+
+    private function latestStanding(DhiranLoan $loan): ?DhiranPayment
+    {
+        return DhiranPayment::where('dhiran_loan_id', $loan->id)->where('type', '!=', 'reversal')
+            ->whereNotIn('id', DhiranPayment::where('dhiran_loan_id', $loan->id)->whereNotNull('reverses_payment_id')->select('reverses_payment_id'))
+            ->orderByDesc('id')->first();
+    }
+
+    private function isReversibleKind(DhiranPayment $p): bool
+    {
+        return in_array($p->type, self::REVERSIBLE, true) && ! str_starts_with((string) $p->notes, 'Item release payment:'); // that item has left the shop
+    }
+
+    /**
+     * Undo a wrongly entered payment with new equal-and-opposite rows (booked rows never change). Balances go back, interest
+     * not counted on the repaid principal since then is charged, and a loan the payment had closed reopens while its items
+     * are still in the shop.
+     */
+    public function reversePayment(DhiranPayment $payment, string $reason): DhiranPayment
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new LogicException('Give the reason for the reversal.');
+        }
+        $this->accrueInterest(DhiranLoan::findOrFail($payment->dhiran_loan_id));
+
+        return DB::transaction(function () use ($payment, $reason): DhiranPayment {
+            $loan = DhiranLoan::lockForUpdate()->findOrFail($payment->dhiran_loan_id);
+            $payment = DhiranPayment::where('dhiran_loan_id', $loan->id)->findOrFail($payment->id);
+
+            if (DhiranPayment::where('reverses_payment_id', $payment->id)->exists()) {
+                throw new LogicException('This payment is already reversed.');
+            }
+            if (! $this->isReversibleKind($payment)) {
+                throw new LogicException('This kind of entry cannot be reversed.');
+            }
+            if ($loan->status === 'closed' && $loan->items_handed_over_at) {
+                throw new LogicException('The items were handed back to the borrower, so this loan cannot reopen.');
+            }
+            if (! in_array($loan->status, ['active', 'closed'], true)) {
+                throw new LogicException(self::notActive($loan->status));
+            }
+            if ($this->latestStanding($loan)?->id !== $payment->id) {
+                throw new LogicException('Only the latest payment can be reversed. Reverse the later ones first.');
+            }
+            $this->assertOpen((int) $loan->shop_id, today());
+
+            $principal = (float) $payment->principal_component;
+            $interest = (float) $payment->interest_component;
+            $penalty = (float) $payment->penalty_component;
+            $days = (int) Carbon::parse($payment->payment_date)->diffInDays($loan->interest_accrued_through ?? $payment->payment_date, false);
+            if ($days > 0 && $loan->interest_type === 'compound') {
+                throw new LogicException('Compound interest has been counted since this payment, so it can no longer be reversed exactly.');
+            }
+
+            // what the lower principal saved since then is owed again
+            $missed = $days > 0 ? round($principal * (float) $loan->interest_rate_monthly / 100 / 30 * $days, 2) : 0.0;
+            $graceEnd = Carbon::parse($loan->maturity_date)->addDays((int) $loan->grace_period_days);
+            $from = Carbon::parse($payment->payment_date)->max($graceEnd);
+            $overdueDays = $days > 0 ? max(0, (int) $from->diffInDays($loan->interest_accrued_through, false)) : 0;
+            $missedPenalty = round($principal * (float) $loan->penalty_rate_monthly / 100 / 30 * $overdueDays, 2);
+            $fromAdvance = min((float) $loan->interest_prepaid, $missed);
+
+            $topUp = (float) (DhiranLedgerEntry::where('dhiran_payment_id', $payment->id)->where('entry_type', 'pre_closure')->first()?->meta['minimum_topup'] ?? 0);
+
+            $closedAt = $loan->closed_at;
+            if ($loan->status === 'closed') {
+                $loan->items()->where('status', 'released')->where('released_at', $closedAt)
+                    ->update(['status' => 'pledged', 'released_at' => null, 'released_by' => null]);
+                $loan->status = 'active';
+                $loan->closed_at = null;
+            }
+            $loan->outstanding_principal = round((float) $loan->outstanding_principal + $principal, 2);
+            $loan->outstanding_interest = round(max(0, (float) $loan->outstanding_interest + $interest - $topUp + $missed - $fromAdvance), 2);
+            $loan->interest_prepaid = round((float) $loan->interest_prepaid - $fromAdvance, 2);
+            $loan->outstanding_penalty = round((float) $loan->outstanding_penalty + $penalty + $missedPenalty, 2);
+            $loan->total_principal_collected = round((float) $loan->total_principal_collected - $principal, 2);
+            $loan->total_interest_collected = round((float) $loan->total_interest_collected - $interest, 2);
+            $loan->total_penalty_collected = round((float) $loan->total_penalty_collected - $penalty, 2);
+            $loan->save();
+
+            $note = "Reversal of payment #{$payment->id}: {$reason}";
+            $base = ['shop_id' => $loan->shop_id, 'dhiran_loan_id' => $loan->id, 'created_by' => $this->actor($loan)];
+            $after = ['interest_balance_after' => (float) $loan->outstanding_interest, 'penalty_balance_after' => (float) $loan->outstanding_penalty];
+            $back = DhiranPayment::record($base + [
+                'payment_date' => today()->toDateString(), 'type' => 'reversal', 'direction' => 'out', 'amount' => (float) $payment->amount,
+                'payment_method' => $payment->payment_method, 'interest_component' => $interest, 'penalty_component' => $penalty,
+                'principal_component' => $principal, 'processing_fee_component' => 0, 'reverses_payment_id' => $payment->id,
+                'outstanding_principal_after' => (float) $loan->outstanding_principal, 'outstanding_interest_after' => (float) $loan->outstanding_interest,
+                'outstanding_penalty_after' => (float) $loan->outstanding_penalty, 'notes' => $note,
+            ]);
+            DhiranCashEntry::record($base + ['dhiran_payment_id' => $back->id, 'entry_date' => today()->toDateString(), 'type' => 'out',
+                'amount' => (float) $payment->amount, 'source_type' => 'reversal', 'payment_method' => $payment->payment_method, 'description' => $note]);
+            DhiranLedgerEntry::record($base + $after + ['dhiran_payment_id' => $back->id, 'entry_type' => 'reversal', 'direction' => 'debit',
+                'amount' => (float) $payment->amount, 'balance_after' => (float) $loan->outstanding_principal, 'note' => $note,
+                'meta' => ['missed_interest' => $missed, 'missed_penalty' => $missedPenalty, 'minimum_topup_withdrawn' => $topUp]]);
+
+            return $back;
+        });
     }
 
     /* ══════════════════════════════════════════════════════════
