@@ -25,7 +25,6 @@ for (const [name, state, preview] of [
     ['below minimum', 'ready', { principalProblem: true, overLimit: false, principalHint: 'The smallest loan is ₹1,000.00.' }],
     ['zero permitted amount', 'ready', { principalProblem: true, overLimit: false, principalHint: 'Too high: these items allow up to ₹0.00.' }],
     ['items not yet valued', 'ready', { principalProblem: false, overLimit: false, itemsDone: false, principalHint: 'Add the pledged items to see how much can be lent.' }],
-    ['pending preview after an edit', 'loading', { principalProblem: false, overLimit: false }],
     ['failed preview with older valid amounts', 'failed', { principalProblem: false, overLimit: false }],
 ]) {
     const form = factory();
@@ -53,5 +52,48 @@ for (const principal of [1000, 20000, 35062.50]) {
     let prevented = false;
     form.prepareSubmit({ preventDefault() { prevented = true; } });
     assert(prevented, 'Double submit remains blocked');
+}
+// Leaving a field fires `change` between the mouse going down on Create and the click. Unchanged amounts must not
+// restart the lending check, or Create is disabled under the pointer and the first click is lost.
+{
+    let hooks;
+    sandbox.window.createServerPreview = options => {
+        hooks = options;
+        return { schedule: () => options.onState('loading'), destroy() {} };
+    };
+    const form = factory();
+    form.init();
+    const answer = () => {
+        hooks.onResult({ items: [{ rate_per_gram_at_pledge: 7000 }], goldRateApplied: true, goldRate: 7000 });
+        hooks.onState('ready');
+    };
+    answer(); // the server fills the item rate, which is part of what was sent
+    form.schedulePreview();
+    assert.equal(form.previewState, 'ready', 'unchanged amounts: no new check');
+    form.principal_amount = 5000;
+    form.schedulePreview();
+    assert.equal(form.previewState, 'loading', 'changed principal: check again');
+    hooks.onState('failed');
+    form.schedulePreview();
+    assert.equal(form.previewState, 'loading', 'Retry after a failure');
+
+    // A click while the check is running is remembered, not lost, and nothing is sent until the answer arrives.
+    let sent = 0;
+    let prevented = 0;
+    const target = { requestSubmit: () => sent++ };
+    const click = () => form.prepareSubmit({ preventDefault: () => prevented++, target });
+    form.$nextTick = run => run();
+    for (const expression of disabled) assert.equal(vm.runInNewContext('with (form) { ' + expression + ' }', { form }), false, 'Create stays clickable while checking');
+    click();
+    assert.deepEqual([prevented, sent, form.submitting], [1, 0, false]);
+    answer();
+    assert.equal(sent, 1, 'the remembered click is sent once the answer arrives');
+    form.principal_amount = 6000;
+    form.schedulePreview();
+    click();
+    form.principal_amount = 7000;
+    form.schedulePreview();
+    answer();
+    assert.equal(sent, 1, 'an edit after the click cancels it');
 }
 console.log('Web New Loan limit guards OK');

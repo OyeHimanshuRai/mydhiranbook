@@ -548,8 +548,8 @@
                     </dl>
                     <div class="fm-aside-acts">
                         <a href="{{ route('dhiran.loans') }}" class="btn btn-secondary">Cancel</a>
-                        <button type="submit" class="btn btn-primary" :disabled="submitting || !limitReady" :aria-busy="submitting.toString()">
-                            <x-icon name="save" size="16" /> <span x-text="submitting ? 'Creating…' : 'Create loan'">Create loan</span>
+                        <button type="submit" class="btn btn-primary" :disabled="submitting || (previewState !== 'loading' && !limitReady)" :aria-busy="submitting.toString()">
+                            <x-icon name="save" size="16" /> <span x-text="submitting ? 'Creating…' : (queuedForm ? 'Checking…' : 'Create loan')">Create loan</span>
                         </button>
                     </div>
                 </div>
@@ -565,8 +565,8 @@
                 </dl>
                 <div class="fm-bar-acts">
                     <a href="{{ route('dhiran.loans') }}" class="btn btn-secondary">Cancel</a>
-                    <button type="submit" class="btn btn-primary" :disabled="submitting || !limitReady" :aria-busy="submitting.toString()">
-                        <x-icon name="save" size="16" /> <span x-text="submitting ? 'Creating…' : 'Create loan'">Create loan</span>
+                    <button type="submit" class="btn btn-primary" :disabled="submitting || (previewState !== 'loading' && !limitReady)" :aria-busy="submitting.toString()">
+                        <x-icon name="save" size="16" /> <span x-text="submitting ? 'Creating…' : (queuedForm ? 'Checking…' : 'Create loan')">Create loan</span>
                     </button>
                 </div>
             </div>
@@ -760,6 +760,8 @@
                 preview: {},
                 previewState: 'loading',
                 previewRequest: null,
+                previewKey: '', // what the last lending check was asked about
+                queuedForm: null, // Create was clicked while that check was still running
                 newItemDefaults: {{ Illuminate\Support\Js::from([
                     'description' => '', 'metal_type' => 'gold', 'value_mode' => 'metal', 'gross_weight' => 0,
                     'stone_weight' => 0, 'purity' => 22, 'purityPick' => '22', 'huid' => '',
@@ -810,6 +812,12 @@
                 get customerDone() { return !!this.selectedCustomer; },
                 schedulePreview() {
                     if (!this.previewRequest) return;
+                    // Leaving a field fires `change` just before the click on Create lands. Nothing new to check means
+                    // no new check, so Create is not disabled under the pointer.
+                    const key = JSON.stringify(this.previewPayload());
+                    if (key === this.previewKey && this.previewState !== 'failed') return;
+                    this.previewKey = key;
+                    this.queuedForm = null; // amounts changed after the click: ask for a new click
                     this.previewRequest.schedule();
                 },
                 previewPayload() {
@@ -839,7 +847,13 @@
                     this.previewRequest = window.createServerPreview({
                         url: '{{ route('dhiran.preview') }}',
                         payload: () => this.previewPayload(),
-                        onState: state => { this.previewState = state; },
+                        onState: state => {
+                            this.previewState = state;
+                            const form = this.queuedForm;
+                            if (state === 'loading' || !form) return;
+                            this.queuedForm = null;
+                            this.$nextTick(() => form.requestSubmit()); // runs every guard in prepareSubmit again
+                        },
                         onResult: result => {
                             this.preview = result;
                             result.items.forEach((values, index) => {
@@ -853,6 +867,7 @@
                                 item.rate_per_gram_at_pledge = values.rate_per_gram_at_pledge;
                             });
                             if (result.goldRateApplied) { this.lastGoldRate = result.goldRate; this.applyGoldRatePending = false; }
+                            this.previewKey = JSON.stringify(this.previewPayload()); // the answer itself fills in rates
                         },
                     });
                     this.schedulePreview();
@@ -1122,6 +1137,7 @@
 
                 prepareSubmit(e) {
                     if (this.submitting) { e.preventDefault(); return; } // one tap = one loan; the key below also guards it server-side
+                    if (this.previewState === 'loading') { e.preventDefault(); this.queuedForm = e.target; return; }
                     if (!this.limitReady) {
                         e.preventDefault();
                         window.showToast?.(this.principalHint);
