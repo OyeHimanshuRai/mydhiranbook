@@ -505,7 +505,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         abort_unless((int) $loan->shop_id === (int) auth()->user()->shop_id, 404);
 
         $data = $request->validate([
-            'amount'         => 'required|numeric|min:1',
+            'amount'         => 'required|numeric|min:0.01|decimal:0,2',
             'payment_method' => 'nullable|in:cash,upi,card,bank_transfer',
         ]);
 
@@ -541,7 +541,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         abort_unless((int) $loan->shop_id === (int) auth()->user()->shop_id, 404);
 
         $data = $request->validate([
-            'amount'         => 'required|numeric|min:1',
+            'amount'         => 'required|numeric|min:0.01|decimal:0,2',
             'payment_method' => 'nullable|in:cash,upi,card,bank_transfer',
         ]);
 

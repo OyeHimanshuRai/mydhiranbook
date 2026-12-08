@@ -35,7 +35,8 @@ class LoanDetailController
         $loan->load(['customer.profilePhoto', 'items']); // both scoped to this loan / this shop by their relations and the tenant scope
         $payments = $loan->payments()->orderByDesc('payment_date')->orderByDesc('id')->get();
         $evidence = $this->service->evidenceStatus($loan);
-        $actions = self::actions($loan, $payments->isEmpty(), $evidence['ok'], fn (string $p) => $user->can($p));
+        $states = \App\Services\Dhiran\LoanActions::for($loan, $user);
+        $actions = array_keys(array_filter($states, fn (?string $why) => $why === null));
 
         return [
             'loan' => [
@@ -72,32 +73,9 @@ class LoanDetailController
                 'collectable' => $installment['days'] <= 7 && in_array('pay_interest', $actions, true), // the web enables the button from 7 days before
             ] + self::money(['amount' => $installment['amount']]) : null,
             'actions' => $actions,
+            'disabled_actions' => (object) array_filter($states), // action => why it is off now
             'activity' => $user->can('dhiran.audit') ? $this->activity($loan) : null, // null = not allowed to read it (an empty list = nothing logged)
         ];
-    }
-
-    /** The buttons the web loan page shows for this loan and this user (show.blade.php), as keys. The app never works this out itself. */
-    private static function actions(DhiranLoan $loan, bool $noPayments, bool $evidenceOk, callable $can): array
-    {
-        $active = $loan->status === 'active';
-        $pending = $loan->status === 'pending_evidence';
-        $create = $can('dhiran.create');
-        $pay = $active && $can('dhiran.pay');
-        $forfeit = $active && $can('dhiran.forfeit');
-        $removableOld = $loan->brought_forward && $active && $noPayments;
-
-        return array_keys(array_filter([
-            'activate' => $pending && $create && $evidenceOk,
-            'cancel' => ($pending || $removableOld) && $create,
-            'pay_interest' => $pay,
-            'pay_installment' => $pay && ($due = $loan->nextInstallmentDue()) && $due->lte(today()->addDays(7)), // the web enables its button from 7 days before the due date
-            'repay' => $pay,
-            'release_item' => $active && $can('dhiran.release'),
-            'renew' => $active && $can('dhiran.renew'),
-            'pre_close' => $pay,
-            'send_notice' => $forfeit && $loan->forfeitureNoticeDue(),
-            'forfeit' => $forfeit && $loan->canExecuteForfeit(),
-        ]));
     }
 
     /** Amounts as an exact 2-decimal string plus the Indian-grouped rupee text, like LoanController::row. */

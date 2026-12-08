@@ -79,7 +79,7 @@ class LoanPaymentController
     {
         abort_unless((int) $loan->shop_id === (int) $request->user()->shop_id, 404);
         return $request->validate(
-            ($amount ? ['amount' => ['required', 'numeric', 'min:1', 'max:999999999.99', 'decimal:0,2']] : [])
+            ($amount ? ['amount' => ['required', 'numeric', 'min:0.01', 'max:999999999.99', 'decimal:0,2']] : [])
             + ['payment_method' => ['nullable', 'in:cash,upi,card,bank_transfer']]
         );
     }

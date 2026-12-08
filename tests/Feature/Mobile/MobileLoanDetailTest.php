@@ -74,7 +74,7 @@ class MobileLoanDetailTest extends TestCase
         $loan = $this->loan($this->shop);
         $r = $this->detail('owner@x.test', $loan)->assertOk()->assertJsonPath('errors', []);
         $d = $r->json('data');
-        $this->assertSame(['loan', 'customer', 'money', 'items', 'payments', 'evidence', 'installment', 'actions', 'activity'], array_keys($d));
+        $this->assertSame(['loan', 'customer', 'money', 'items', 'payments', 'evidence', 'installment', 'actions', 'disabled_actions', 'activity'], array_keys($d));
         $this->assertSame($loan->id, $d['loan']['id']);
         $this->assertSame($loan->loan_number, $d['loan']['number']);
         $this->assertSame('Active', $d['loan']['status_label']);
@@ -145,7 +145,7 @@ class MobileLoanDetailTest extends TestCase
 
     public function test_actions_follow_loan_status_and_permissions(): void
     {
-        $active = $this->loan($this->shop);
+        $active = $this->dueForRenewal($this->loan($this->shop));
         $this->makeUser('viewer@x.test', 'viewer');
         $this->makeUser('cashier@x.test', 'cashier');
 

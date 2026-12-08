@@ -16,6 +16,7 @@
         $canExecute = $canForfeit && $loan->canExecuteForfeit();
         $removableOld = $loan->brought_forward && $isActive && $loan->payments->isEmpty();
         $canRemove = $removableOld && $canCreate;
+        $off = array_filter(\App\Services\Dhiran\LoanActions::for($loan, $user)); // action => why it is off now
         $hasMore = $canRelease || $canRenew || $canPay || $noticeDue || $canExecute || $canRemove;
         $canView = $user->can('dhiran.view');
         $docs = $canView && ($loan->forfeitureNoticeSent() || $loan->status === 'closed');
@@ -171,9 +172,10 @@
 
                 @if($canPay)
                     <div class="dd-act-main">
-                        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('payInterestModal').showModal()"><x-icon name="dollar-sign" size="16" />Pay Interest</button>
-                        <button type="button" class="btn btn-dark btn-sm" onclick="document.getElementById('repayModal').showModal()"><x-icon name="square-check-big" size="16" />Repay</button>
+                        <button type="button" class="btn btn-primary btn-sm" @if(isset($off['pay_interest'])) disabled title="{{ $off['pay_interest'] }}" @else onclick="document.getElementById('payInterestModal').showModal()" @endif><x-icon name="dollar-sign" size="16" />Pay Interest</button>
+                        <button type="button" class="btn btn-dark btn-sm" @if(isset($off['repay'])) disabled title="{{ $off['repay'] }}" @else onclick="document.getElementById('repayModal').showModal()" @endif><x-icon name="square-check-big" size="16" />Repay</button>
                     </div>
+                    @foreach(array_intersect_key($off, ['pay_interest' => 1, 'repay' => 1]) as $why)<p class="dd-reason">{{ $why }}</p>@endforeach
                 @endif
 
                 @if($hasMore)
@@ -189,13 +191,15 @@
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('releaseItemModal').showModal()"><x-icon name="package-open" size="16" />Release Item</button>
                             @endif
                             @if($canRenew)
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('renewModal').showModal()"><x-icon name="rotate-cw" size="16" />Renew</button>
+                                <button type="button" class="btn btn-secondary btn-sm" @if(isset($off['renew'])) disabled title="{{ $off['renew'] }}" @else onclick="document.getElementById('renewModal').showModal()" @endif><x-icon name="rotate-cw" size="16" />Renew</button>
+                                @isset($off['renew'])<p class="dd-reason">{{ $off['renew'] }}</p>@endisset
                             @endif
                         @endif
                         @if($canPay || $noticeDue || $canExecute || $canRemove)
                             <p class="dd-group">Close out</p>
                             @if($canPay)
-                                <button type="button" class="btn btn-danger btn-sm" onclick="document.getElementById('precloseModal').showModal()"><x-icon name="circle-x" size="16" />Pre-Close</button>
+                                <button type="button" class="btn btn-danger btn-sm" @if(isset($off['pre_close'])) disabled title="{{ $off['pre_close'] }}" @else onclick="document.getElementById('precloseModal').showModal()" @endif><x-icon name="circle-x" size="16" />Pre-Close</button>
+                                @isset($off['pre_close'])<p class="dd-reason">{{ $off['pre_close'] }}</p>@endisset
                             @endif
                             @if($noticeDue)
                                 <form method="POST" action="{{ route('dhiran.send-notice', $loan) }}" data-turbo-frame="_top">
