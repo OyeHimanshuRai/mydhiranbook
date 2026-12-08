@@ -19,6 +19,9 @@ class DhiranLoan extends Model
     /** Loans that owe nothing any more. (A loan not yet saved has no status: it is neither.) */
     public const FINISHED = ['closed', 'renewed', 'forfeited', 'cancelled'];
 
+    /** A loan may be renewed from this many days before maturity (and any time after it). */
+    public const RENEW_WINDOW_DAYS = 7;
+
     protected $fillable = [
         'shop_id',
         'customer_id',
@@ -258,6 +261,20 @@ class DhiranLoan extends Model
     }
 
     /** A forfeiture notice has been sent for this loan. */
+    /** Why this loan cannot be renewed today; null when it can. The one rule for the service, the web page and the phone. */
+    public function renewBlockedReason(): ?string
+    {
+        if ($this->status !== 'active') {
+            return 'Only an active loan can be renewed.';
+        }
+        $opens = $this->maturity_date?->copy()->startOfDay()->subDays(self::RENEW_WINDOW_DAYS);
+        if ($opens && today()->lt($opens)) {
+            return "Renewal opens on {$opens->format('d M Y')}, " . self::RENEW_WINDOW_DAYS . ' days before maturity. This loan is running normally.';
+        }
+
+        return null;
+    }
+
     public function forfeitureNoticeSent(): bool
     {
         return $this->forfeiture_notice_sent_at !== null;

@@ -458,7 +458,7 @@ class AdvanceInterestTest extends TestCase
         foreach ([10 => '2026-12-04', 40 => '2027-01-03'] as $n => $date) {
             $l = $this->loan();
             $this->at($this->day($n));
-            $new = $this->t(fn () => $this->svc->renewLoan($this->fresh($l)));
+            $new = $this->t(fn () => $this->svc->renewLoan($this->fresh($this->dueForRenewal($l))));
 
             $this->assertSame(1, (int) $new->advance_interest_months, "day {$n}");
             $this->assertSame(1, (int) $new->interest_periods_paid, "day {$n}");
@@ -474,7 +474,7 @@ class AdvanceInterestTest extends TestCase
     {
         $l = $this->loan(['advance_interest_months' => 3]);
         $this->at($this->day(10));
-        $new = $this->t(fn () => $this->svc->renewLoan($this->fresh($l), 2));
+        $new = $this->t(fn () => $this->svc->renewLoan($this->fresh($this->dueForRenewal($l)), 2));
 
         $this->assertSame(2, (int) $new->advance_interest_months, 'a 2 month loan cannot take 3 months in advance');
         $this->assertSame(2, (int) $new->interest_periods_paid);
@@ -484,7 +484,7 @@ class AdvanceInterestTest extends TestCase
     {
         $l = $this->loan(['advance_interest_months' => 0]);
         $this->at($this->day(10));
-        $new = $this->t(fn () => $this->svc->renewLoan($this->fresh($l)));
+        $new = $this->t(fn () => $this->svc->renewLoan($this->fresh($this->dueForRenewal($l))));
 
         $this->assertSame(0, (int) $new->advance_interest_months);
         $this->assertEquals(0.00, (float) $new->interest_prepaid);
@@ -496,7 +496,7 @@ class AdvanceInterestTest extends TestCase
         $l = $this->loan();
         DhiranSettings::getForShop($this->shop->id)->update(['advance_interest_enabled' => false]);
         $this->at($this->day(10));
-        $new = $this->t(fn () => $this->svc->renewLoan($this->fresh($l)));
+        $new = $this->t(fn () => $this->svc->renewLoan($this->fresh($this->dueForRenewal($l))));
 
         $this->assertSame(0, (int) $new->advance_interest_months);
         $this->assertEquals(0.00, (float) $new->interest_prepaid);

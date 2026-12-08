@@ -1486,6 +1486,9 @@ class DhiranService
 
         return DB::transaction(function () use ($loan, $newTenure, $newRate, $method): DhiranLoan {
             $loan = $this->lockActive($loan);
+            if ($why = $loan->renewBlockedReason()) {
+                throw new LogicException($why);
+            }
 
             // Enforce minimum interest on renewal (same rule as pre-close)
             // so a same-day renewal cannot bypass min_interest_months.
@@ -1704,9 +1707,10 @@ class DhiranService
                 'total_principal_collected' => 0,
                 'tenure_months'            => $newTenureVal,
                 'maturity_date'            => $newMaturity->toDateString(),
-                'min_lock_months'          => (int) $loan->min_lock_months,
+                // the lock period and minimum interest belong to the original lending: renewal already collected them
+                'min_lock_months'          => 0,
                 'grace_period_days'        => (int) $loan->grace_period_days,
-                'min_interest_months'      => (int) $loan->min_interest_months,
+                'min_interest_months'      => 0,
                 'status'                   => 'active',
                 'renewed_count'            => 0,
                 'renewed_from_id'          => $loan->id,
@@ -1723,6 +1727,10 @@ class DhiranService
             $loan->items()->where('status', 'pledged')->update([
                 'dhiran_loan_id' => $newLoan->id,
             ]);
+
+            // Evidence filed on the loan itself follows the collateral (item-owned files move with their item rows).
+            \App\Models\Dhiran\DhiranAttachment::where('owner_type', \App\Models\Dhiran\DhiranAttachment::OWNER_LOAN)
+                ->where('owner_id', $loan->id)->update(['owner_id' => $newLoan->id]);
 
             // ── Ledger entry for new loan (no cash disbursement) ─
             DhiranLedgerEntry::record([

@@ -417,7 +417,7 @@ class LoanDatesAndStatesTest extends TestCase
         $old = $this->mk([], ['loan_date' => '2026-04-01', 'advance_interest_months' => 1]); // first month ended 1 May: installment late
         $this->assertSame(['inst_late' => 1], $this->keys());
         $this->actingAs($this->owner);
-        $this->t(fn () => $this->svc()->renewLoan($this->fresh($old)));
+        $this->t(fn () => $this->svc()->renewLoan($this->fresh($this->dueForRenewal($old))));
 
         $this->assertSame('renewed', $this->fresh($old)->status);
         $new = DhiranLoan::withoutGlobalScopes()->where('renewed_from_id', $old->id)->firstOrFail();
@@ -513,7 +513,7 @@ class LoanDatesAndStatesTest extends TestCase
         $this->refused(fn () => $this->t(fn () => $this->svc()->executeForfeit($this->fresh($l))), 'forfeiting twice');
         $this->refused(fn () => $this->t(fn () => $this->svc()->sendForfeitureNotice($this->fresh($l))), 'a notice on a forfeited loan');
         $this->refused(fn () => $this->t(fn () => $this->svc()->recordPayment($this->fresh($l), 100)), 'a payment on a forfeited loan');
-        $this->refused(fn () => $this->t(fn () => $this->svc()->renewLoan($this->fresh($l))), 'renewing a forfeited loan');
+        $this->refused(fn () => $this->t(fn () => $this->svc()->renewLoan($this->fresh($this->dueForRenewal($l)))), 'renewing a forfeited loan');
         $this->assertSame(1, $this->ledgers($l, 'forfeiture'));
         $this->assertSame([], $this->keys());
     }
@@ -564,7 +564,7 @@ class LoanDatesAndStatesTest extends TestCase
         $this->assertSame('closed', $f->status);
         $this->assertEquals(0, $f->totalOutstanding());
         $this->assertSame([], $this->keys());
-        $this->refused(fn () => $this->t(fn () => $this->svc()->renewLoan($this->fresh($l))), 'renewing a closed loan');
+        $this->refused(fn () => $this->t(fn () => $this->svc()->renewLoan($this->fresh($this->dueForRenewal($l)))), 'renewing a closed loan');
         $this->refused(fn () => $this->t(fn () => $this->svc()->recordPayment($this->fresh($l), 100)), 'paying a closed loan');
     }
 
@@ -580,7 +580,7 @@ class LoanDatesAndStatesTest extends TestCase
         $this->assertSame('active', $this->fresh($l)->status, 'one item is still pledged');
         $this->assertEquals(25000.0, (float) $this->fresh($l)->outstanding_principal);
 
-        $new = $this->t(fn () => $this->svc()->renewLoan($this->fresh($l)));
+        $new = $this->t(fn () => $this->svc()->renewLoan($this->fresh($this->dueForRenewal($l))));
         $this->assertSame('renewed', $this->fresh($l)->status);
         $this->assertEquals(25000.0, (float) $new->principal_amount);
         $this->assertSame(1, DB::table('dhiran_loan_items')->where('dhiran_loan_id', $new->id)->where('status', 'pledged')->count());

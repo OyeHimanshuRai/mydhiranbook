@@ -26,6 +26,12 @@ abstract class TestCase extends BaseTestCase
         $roles=app(\App\Services\TenantRoleService::class)->ensureDefaultsForShop($shop->id);
         return \App\Models\User::create($attributes+['shop_id'=>$shop->id,'role_id'=>$roles[$role]->id]);
     }
+    /** Brings a running loan into its renewal window (maturity today) without moving the clock or the accrued figures. */
+    protected static function dueForRenewal(\App\Models\Dhiran\DhiranLoan $loan): \App\Models\Dhiran\DhiranLoan
+    {
+        \Illuminate\Support\Facades\DB::table('dhiran_loans')->where('id', $loan->id)->where('maturity_date', '>', today()->toDateString())->update(['maturity_date' => today()->toDateString()]);
+        return $loan;
+    }
     /** One test session is reused across requests, so a bound password hash from the previous user would log the next one out (AuthenticateSession). */
     protected bool $reportsUnlocked = true;
     public function actingAs(\Illuminate\Contracts\Auth\Authenticatable $user, $guard = null)

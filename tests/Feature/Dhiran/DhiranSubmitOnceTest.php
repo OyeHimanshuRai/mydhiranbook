@@ -125,7 +125,7 @@ class DhiranSubmitOnceTest extends TestCase
 
     public function test_renewal_accepts_card(): void
     {
-        $loan = $this->loan();
+        $loan = $this->dueForRenewal($this->loan());
         $show = TenantContext::runFor($this->shop->id, fn () => $this->actingAs($this->owner)->get(self::HOST . "/dhiran/loans/{$loan->id}")->getContent());
         $this->assertSame(5, substr_count($show, '<option value="card">Card</option>'), 'every payment dropdown offers card');
 

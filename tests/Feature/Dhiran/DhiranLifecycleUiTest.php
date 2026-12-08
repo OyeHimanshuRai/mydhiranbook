@@ -494,7 +494,7 @@ class DhiranLifecycleUiTest extends TestCase
         $this->assertGreaterThan(0, $due, 'test premise: the minimum interest applies');
         $this->assertStringContainsString('collect ₹' . \App\Support\IndianNumber::format($due, 2), $this->renderShow($shop, $owner, $loan->id));
 
-        $new = TenantContext::runFor($shop->id, fn () => $this->service->renewLoan($this->fresh($loan->id), null, null, 'upi'));
+        $new = TenantContext::runFor($shop->id, fn () => $this->service->renewLoan($this->fresh($this->dueForRenewal($loan)->id), null, null, 'upi'));
         $payment = \App\Models\Dhiran\DhiranPayment::withoutGlobalScopes()->where('dhiran_loan_id', $loan->id)->where('type', 'renewal_interest')->firstOrFail();
         $this->assertSame('upi', $payment->payment_method);
         $this->assertEqualsWithDelta($due, (float) $payment->amount, 0.01);

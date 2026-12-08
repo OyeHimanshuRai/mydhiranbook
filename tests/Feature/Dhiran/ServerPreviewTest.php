@@ -148,6 +148,7 @@ class ServerPreviewTest extends TestCase
         $this->as(fn ($t) => $t->post(self::HOST . '/dhiran', $this->input()))->assertSessionHasNoErrors();
         $loan = DhiranLoan::withoutGlobalScopes()->firstOrFail();
         DhiranLoan::withoutGlobalScopes()->whereKey($loan->id)->update(['status' => 'active', 'advance_interest_months' => 3]);
+        $this->dueForRenewal($loan);
         $url = self::HOST . "/dhiran/loans/{$loan->id}/renew-preview";
         $long = $this->as(fn ($t) => $t->postJson($url, ['interest_rate_monthly' => 3, 'tenure_months' => 6]))->assertOk()->json('amount');
         $short = $this->as(fn ($t) => $t->postJson($url, ['interest_rate_monthly' => 3, 'tenure_months' => 1]))->assertOk()->json('amount');
@@ -165,6 +166,7 @@ class ServerPreviewTest extends TestCase
         $this->as(fn ($t) => $t->post(self::HOST . '/dhiran', $this->input()))->assertSessionHasNoErrors();
         $loan = DhiranLoan::withoutGlobalScopes()->firstOrFail();
         DhiranLoan::withoutGlobalScopes()->whereKey($loan->id)->update(['status' => 'active']);
+        $this->dueForRenewal($loan);
         $p = $this->as(fn ($t) => $t->postJson(self::HOST . "/dhiran/loans/{$loan->id}/renew-preview", ['interest_rate_monthly' => 3]))
             ->assertOk()->json();
         $this->assertEquals(2900, $p['amount']);

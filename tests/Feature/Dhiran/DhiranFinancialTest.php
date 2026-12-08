@@ -300,7 +300,7 @@ class DhiranFinancialTest extends TestCase
 
         $renewed = TenantContext::runFor($shop->id, function () use ($loan) {
             $this->service->accrueInterest($this->freshLoan($loan->id));
-            return $this->service->renewLoan($this->freshLoan($loan->id));
+            return $this->service->renewLoan($this->freshLoan($this->dueForRenewal($loan)->id));
         });
 
         $old = $this->freshLoan($loan->id);

@@ -585,7 +585,7 @@ class LoanEngineTest extends TestCase
         // 1 Mar dues = interest 3933.33 + penalty 2800.00 = 6733.33; principal carries over.
         $l = $this->loan(['tenure_months' => 1, 'grace_period_days' => 0, 'penalty_rate_monthly' => 3]);
         $this->at('2026-03-01');
-        $new = $this->t(fn () => $this->svc->renewLoan($this->fresh($l), 6, 2.5));
+        $new = $this->t(fn () => $this->svc->renewLoan($this->fresh($this->dueForRenewal($l)), 6, 2.5));
 
         $old = $this->fresh($l);
         $this->assertSame('renewed', $old->status);
@@ -611,7 +611,7 @@ class LoanEngineTest extends TestCase
     {
         // Rule: min 3 months = 6000.00 owed even on a same-day renewal.
         $l = $this->loan(['min_interest_months' => 3]);
-        $this->t(fn () => $this->svc->renewLoan($this->fresh($l)));
+        $this->t(fn () => $this->svc->renewLoan($this->fresh($this->dueForRenewal($l))));
         $this->assertSame(6000.00, $this->sum('dhiran_payments', $l->id, 'amount', ['type' => 'renewal_interest']));
     }
 
@@ -620,7 +620,7 @@ class LoanEngineTest extends TestCase
         // Rule: 40000 repaid on day 0 -> renewed loan principal is 60000.00.
         $l = $this->loan();
         $this->pay($l, 40000);
-        $new = $this->t(fn () => $this->svc->renewLoan($this->fresh($l)));
+        $new = $this->t(fn () => $this->svc->renewLoan($this->fresh($this->dueForRenewal($l))));
         $this->assertSame('60000.00', $new->principal_amount);
         $this->assertSame('60000.00', $new->outstanding_principal);
         $this->assertBooks($l);
@@ -638,7 +638,7 @@ class LoanEngineTest extends TestCase
         $this->at('2026-02-10');
         $this->accrue($l);
         $before = $this->counts($l);
-        $this->refused(fn () => $this->t(fn () => $this->svc->renewLoan($this->fresh($l))), 'below minimum');
+        $this->refused(fn () => $this->t(fn () => $this->svc->renewLoan($this->fresh($this->dueForRenewal($l)))), 'below minimum');
         $this->assertSame($before, $this->counts($l));
         $this->assertSame('active', $this->fresh($l)->status);
         $this->assertSame(1, DhiranLoan::withoutGlobalScopes()->where('shop_id', $this->shop->id)->count());
@@ -649,7 +649,7 @@ class LoanEngineTest extends TestCase
         // Rule: a negative rate would make the shop pay the borrower interest. The controller caps min:0 but the
         // service accepts it.
         $l = $this->loan();
-        $this->refused(fn () => $this->t(fn () => $this->svc->renewLoan($this->fresh($l), null, -2.0)), 'negative rate');
+        $this->refused(fn () => $this->t(fn () => $this->svc->renewLoan($this->fresh($this->dueForRenewal($l)), null, -2.0)), 'negative rate');
     }
 
     public function test_service_refuses_zero_tenure_and_negative_rate_on_a_new_loan(): void
@@ -703,7 +703,7 @@ class LoanEngineTest extends TestCase
                 break;
             case 'renewed':
                 $l = $this->loan();
-                $this->t(fn () => $this->svc->renewLoan($this->fresh($l)));
+                $this->t(fn () => $this->svc->renewLoan($this->fresh($this->dueForRenewal($l))));
                 break;
             case 'cancelled':
                 $l = $this->loan(['status' => 'pending_evidence']);
@@ -818,8 +818,8 @@ class LoanEngineTest extends TestCase
         $l = $this->loan();
         $a = $this->fresh($l);
         $b = $this->fresh($l);
-        $this->t(fn () => $this->svc->renewLoan($a));
-        $this->refused(fn () => $this->t(fn () => $this->svc->renewLoan($b)), 'second renewal');
+        $this->t(fn () => $this->svc->renewLoan($this->dueForRenewal($a)));
+        $this->refused(fn () => $this->t(fn () => $this->svc->renewLoan($this->dueForRenewal($b))), 'second renewal');
         $this->assertSame(1, DhiranLoan::withoutGlobalScopes()->where('renewed_from_id', $l->id)->count());
     }
 
@@ -1143,7 +1143,7 @@ class LoanEngineTest extends TestCase
 
     public static function badHttpAmounts(): array
     {
-        return ['zero' => ['0'], 'negative' => ['-100'], 'under a rupee' => ['0.99'], 'text' => ['abc'], 'infinity' => ['INF'], 'nan' => ['NAN'],
+        return ['zero' => ['0'], 'negative' => ['-100'], 'part of a paisa' => ['0.005'], 'text' => ['abc'], 'infinity' => ['INF'], 'nan' => ['NAN'],
             'huge' => ['1e30'], 'one paisa over' => ['102000.01'], 'empty' => ['']];
     }
 
@@ -1219,7 +1219,7 @@ class LoanEngineTest extends TestCase
 
     public function test_renewing_twice_with_different_keys_makes_one_new_loan(): void
     {
-        $l = $this->loan();
+        $l = $this->dueForRenewal($this->loan());
         $this->at('2026-01-31');
         $this->http("/dhiran/loans/{$l->id}/renew", [])->assertSessionHas('success');
         $this->http("/dhiran/loans/{$l->id}/renew", [])->assertSessionHas('error');
@@ -1229,7 +1229,7 @@ class LoanEngineTest extends TestCase
 
     public function test_renewing_twice_with_the_same_key_makes_one_new_loan(): void
     {
-        $l = $this->loan();
+        $l = $this->dueForRenewal($this->loan());
         $this->at('2026-01-31');
         $k = ['idempotency_key' => 'renew-key-0001'];
         $this->t(fn () => $this->actingAs($this->owner)->post(self::HOST . "/dhiran/loans/{$l->id}/renew", $k))->assertSessionHas('success');
@@ -1290,7 +1290,7 @@ class LoanEngineTest extends TestCase
 
     public function test_a_renewal_turned_away_by_the_ended_term_does_not_burn_its_key(): void
     {
-        $l = $this->loan();
+        $l = $this->dueForRenewal($this->loan());
         $this->at('2026-01-31');
         $k = ['idempotency_key' => 'lapsed-key-0001'];
         $this->lapse();

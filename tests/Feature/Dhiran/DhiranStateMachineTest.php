@@ -107,7 +107,7 @@ class DhiranStateMachineTest extends TestCase
             'pay interest' => fn ($svc, $l) => $svc->recordInterestPayment($l, 100, 'cash'),
             'release'     => fn ($svc, $l, $item) => $svc->releaseItem($l, $item, 200000, 'cash', ''),
             'pre-close'   => fn ($svc, $l) => $svc->preCloseLoan($l, 'cash'),
-            'renew'       => fn ($svc, $l) => $svc->renewLoan($l, null, null, 'cash'),
+            'renew'       => fn ($svc, $l) => $svc->renewLoan($this->dueForRenewal($l), null, null, 'cash'),
             'close'       => function ($svc, $l) { $l->outstanding_principal = 0; $l->outstanding_interest = 0; $l->outstanding_penalty = 0; $svc->closeLoan($l); },
             'notice'      => fn ($svc, $l) => $svc->sendForfeitureNotice($l->forceFill(['forfeiture_notice_sent_at' => null, 'forfeiture_deadline' => null])),
             'forfeit'     => fn ($svc, $l) => $svc->executeForfeit($l),
@@ -139,7 +139,7 @@ class DhiranStateMachineTest extends TestCase
     public function test_a_renewed_loan_owes_nothing_and_is_counted_once(): void
     {
         $old = $this->loan();
-        $new = $this->in(fn ($svc) => $svc->renewLoan($old->refresh(), null, null, 'cash'));
+        $new = $this->in(fn ($svc) => $svc->renewLoan($this->dueForRenewal($old)->refresh(), null, null, 'cash'));
 
         $this->assertSame('renewed', $old->refresh()->status);
         $this->assertSame(0.0, (float) $old->outstanding_principal, 'the balance moved to the new loan');
@@ -246,7 +246,7 @@ class DhiranStateMachineTest extends TestCase
         $this->assertSame('closed', $twoItems->refresh()->status, 'releasing the last item settles and closes the loan');
 
         $this->in(fn ($svc) => $svc->preCloseLoan($this->loan(), 'cash'));
-        $this->in(fn ($svc) => $svc->renewLoan($this->loan(), null, null, 'cash'));
+        $this->in(fn ($svc) => $svc->renewLoan($this->dueForRenewal($this->loan()), null, null, 'cash'));
         $this->in(fn ($svc) => $svc->cancelPendingLoan($this->loan(null, 12, ['status' => 'pending_evidence']), ''));
         $start = CarbonImmutable::today()->subMonths(3);
         $this->travelTo($start);

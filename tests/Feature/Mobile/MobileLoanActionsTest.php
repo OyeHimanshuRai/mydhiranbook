@@ -148,7 +148,7 @@ class MobileLoanActionsTest extends TestCase
     public function test_renew_preview_is_exactly_what_renew_collects_and_the_response_opens_the_new_loan(): void
     {
         DhiranSettings::getForShop($this->shop->id)->update(['advance_interest_enabled' => true]);
-        $loan = $this->loan(null, '9000000803', ['advance_interest_months' => 2]);
+        $loan = $this->dueForRenewal($this->loan(null, '9000000803', ['advance_interest_months' => 2]));
         $q = 'interest_rate_monthly=3&tenure_months=12';
         $prev = $this->act('GET', "/loans/{$loan->id}/renew-preview?$q")->assertOk();
         $this->assertTrue($prev->json('data.allowed'));
@@ -185,7 +185,7 @@ class MobileLoanActionsTest extends TestCase
 
     public function test_renew_without_options_uses_the_loans_own_terms_and_refusals_release_the_key(): void
     {
-        $loan = $this->loan(null, '9000000804');
+        $loan = $this->dueForRenewal($this->loan(null, '9000000804'));
         $prev = $this->act('GET', "/loans/{$loan->id}/renew-preview")->assertOk();
         $this->assertGreaterThanOrEqual(500.0, (float) $prev->json('data.renewal_due'), 'the interest due, topped up to the minimum interest');
         $this->assertSame('0.00', $prev->json('data.advance_amount'));
