@@ -992,7 +992,7 @@
                         };
 
                         this.selectCustomer(savedCustomer);
-                        this.borrowerNote = out.photo_error ? 'Borrower saved, but the photo was not: ' + out.photo_error + ' Add it from the borrower profile.' : '';
+                        this.borrowerNote = out.warning ? out.warning : out.photo_error ? 'Borrower saved, but the photo was not: ' + out.photo_error + ' Add it from the borrower profile.' : '';
                         this.nbState = 'closed';
                         this.nb = { first_name: '', last_name: '', mobile: '', pan: '', id_number: '', state_code: '', address: '' };
                         this.resetBorrowerPhoto();

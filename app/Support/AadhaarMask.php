@@ -14,6 +14,9 @@ namespace App\Support;
  */
 final class AadhaarMask
 {
+    /** What a form may send: the 12 digits, or the already-masked form. */
+    public const INPUT = '/^(\d{4}|[Xx]{4})[ -]?(\d{4}|[Xx]{4})[ -]?\d{4}$/D';
+
     /** Mask an Aadhaar input to "XXXX-XXXX-1234", or null when nothing usable. */
     public static function mask(?string $input): ?string
     {

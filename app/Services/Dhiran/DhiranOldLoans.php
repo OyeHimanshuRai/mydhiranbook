@@ -55,7 +55,7 @@ final class DhiranOldLoans
             'borrower.mobile'        => ['required_without:customer_id', 'nullable', 'string', new IndianMobileRule()],
             'borrower.address'       => ['nullable', 'string', 'max:500'],
             'borrower.pan'           => ['nullable', new PanFormatRule()],
-            'borrower.id_number'     => ['nullable', 'string', 'max:50'],
+            'borrower.id_number'     => CustomerWrites::rules()['id_number'],
             'paper_loan_number'      => ['required', 'string', 'max:30', Rule::unique('dhiran_loans', 'loan_number')->where('shop_id', $shopId)],
             'loan_date'              => 'required|date|before_or_equal:today',
             'principal_amount'       => 'required|numeric|min:1|max:999999999999.99', // decimal(14,2)
@@ -151,7 +151,7 @@ final class DhiranOldLoans
         }
         $b = $data['borrower'];
 
-        return Customer::resolveByMobile($b['mobile']) ?? Customer::create([
+        return app(CustomerWrites::class)->reuse($b) ?? Customer::create([
             'first_name' => $b['first_name'],
             'last_name'  => $b['last_name'] ?? null,
             'mobile'     => $b['mobile'],

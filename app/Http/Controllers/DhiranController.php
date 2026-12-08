@@ -154,7 +154,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $id = trim($customer->id_number ?? '');
         return response()->json($customer->only('pan', 'id_number') + [
             'has_id_proof' => $hasIdProof,
-            'loan_aadhaar' => preg_match('/^[0-9Xx\- ]{4,20}$/D', $id) ? $id : '',
+            'loan_aadhaar' => preg_match(\App\Support\AadhaarMask::INPUT, $id) ? $id : '',
         ])->header('Cache-Control', 'no-store, private');
     }
 
@@ -207,18 +207,20 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         // resolveByMobile, not an exact match: a borrower added before mobiles
         // were canonicalised is stored as typed, and an exact lookup would miss
         // them and hand this shop a second loan account for the same person.
-        $existing = app(CustomerWrites::class)->existing($data['mobile']);
+        $existing = app(CustomerWrites::class)->reuse($data);
+        $warning = $existing ? app(CustomerWrites::class)->otherName($existing, $data) : null;
         // The Add customer page (a plain form) lands on the customer's page; the New Loan dialog gets JSON.
         if ($existing && ! $request->expectsJson()) {
             \App\Services\Dhiran\FormDrafts::forget($request->user(), 'new-borrower');
             return redirect()->route('dhiran.borrowers.show', $existing)
-                ->with('success', 'A customer with this mobile already exists — here are their details.');
+                ->with($warning ? 'error' : 'success', $warning ?? 'A customer with this mobile already exists — here are their details.');
         }
         if ($existing) {
             return response()->json([
                 'ok'        => true,
                 'duplicate' => true,
-                'message'   => 'A borrower with this mobile already exists in your shop — selected it.',
+                'warning'   => $warning,
+                'message'   => $warning ?? 'A borrower with this mobile already exists in your shop — selected it.',
                 'customer'  => [
                     'id'         => $existing->id,
                     'name'       => trim($existing->first_name . ' ' . ($existing->last_name ?? '')),
@@ -307,7 +309,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             'pan_card'                 => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png,pdf'], // a photo of the PAN card
             // Aadhaar: accept a full 12-digit number OR an already-masked value, but
             // NEVER persist the full number (masked to last-4 before save below).
-            'aadhaar'                  => ['nullable', 'string', 'max:20', 'regex:/^[0-9Xx\- ]{4,20}$/'],
+            'aadhaar'                  => ['nullable', 'string', 'regex:' . \App\Support\AadhaarMask::INPUT],
             'pan'                      => ['nullable', new \App\Rules\PanFormatRule],
             'notes'                    => 'nullable|string|max:1000',
         ], [], ['aadhaar' => 'Aadhaar card', 'items.*.photos' => 'item photos', 'items.*.photos.*' => 'item photo']);
@@ -1176,7 +1178,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
 
         // Masked Aadhaar / PAN, if any loan captured KYC. Aadhaar is already stored
         // masked; never show a full number.
-        $kycAadhaar = $loans->pluck('kyc_aadhaar')->filter()->first();
+        $kycAadhaar = $loans->pluck('kyc_aadhaar')->filter()->first() ?? \App\Support\AadhaarMask::mask($customer->id_number);
         $kycPan     = $loans->pluck('kyc_pan')->filter()->first();
 
         return view('dhiran.borrowers.show', compact(

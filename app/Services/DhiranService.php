@@ -136,6 +136,28 @@ class DhiranService
      * Whoever may not change the shop's settings may not value gold or silver above the shop's rate plus its tolerance,
      * whether by the rate per gram or by typing an appraised value. No shop rate set = no check.
      */
+    /** A hallmark ID names one physical piece: it cannot be in the safe twice. Returns the items with it normalised. */
+    private function assertHuidsFree(int $shopId, array $items): array
+    {
+        $seen = [];
+        foreach ($items as $k => $item) {
+            $huid = strtoupper(trim((string) ($item['huid'] ?? '')));
+            if ($huid === '') {
+                continue;
+            }
+            $taken = isset($seen[$huid]) || DhiranLoanItem::where('shop_id', $shopId)->where('status', 'pledged')
+                ->whereRaw('upper(trim(huid)) = ?', [$huid])
+                ->whereHas('loan', fn ($q) => $q->whereIn('status', DhiranLoan::OPEN))->exists();
+            if ($taken) {
+                throw new LogicException("Hallmark ID {$huid} is already pledged. Check the number on the piece.");
+            }
+            $seen[$huid] = true;
+            $items[$k]['huid'] = $huid;
+        }
+
+        return $items;
+    }
+
     private function assertWithinShopRate(DhiranSettings $settings, array $items): void
     {
         $user = auth()->user();
@@ -235,6 +257,7 @@ class DhiranService
             if (! $broughtForward) {
                 $this->assertWithinShopRate($settings, $computedItems);
             }
+            $computedItems = $this->assertHuidsFree($shop->id, $computedItems);
 
             // ── Tiered LTV from settings ─────────────────────
             if ($principalAmount >= (float) $settings->high_value_threshold) {

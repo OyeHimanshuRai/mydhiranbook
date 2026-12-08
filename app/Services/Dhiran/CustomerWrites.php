@@ -23,7 +23,7 @@ class CustomerWrites
             'address'    => ['nullable', 'string', 'max:500'],
             'state_code' => ['nullable', 'string', 'max:5'], // customers.state_code is varchar(5): a 6-digit PIN code typed here used to be a 500
             'pan'        => ['nullable', new PanFormatRule],
-            'id_number'  => ['nullable', 'string', 'max:50'],
+            'id_number'  => ['nullable', 'string', 'regex:/^\d{4}[ -]?\d{4}[ -]?\d{4}$/D'],
             'notes'      => ['nullable', 'string', 'max:1000'],
         ];
     }
@@ -38,6 +38,47 @@ class CustomerWrites
     public function existing(string $mobile): ?Customer
     {
         return Customer::resolveByMobile($mobile);
+    }
+
+    /** A warning when the mobile's holder goes by another name than the one just typed; null when it is the same person. */
+    public function otherName(Customer $customer, array $data): ?string
+    {
+        $name = fn ($first, $last) => mb_strtolower(trim(preg_replace('/\s+/', ' ', "$first $last"))) . ' ';
+        $typed = $name($data['first_name'], $data['last_name'] ?? '');
+        $stored = $name($customer->first_name, $customer->last_name);
+
+        return str_starts_with($typed, $stored) || str_starts_with($stored, $typed) ? null
+            : "This mobile number belongs to {$customer->name}, so that customer was used. If this is another person, use their own number.";
+    }
+
+    /**
+     * The customer already holding the mobile. For the same person, blank details are filled in from this entry (nothing
+     * stored is overwritten); for another name nothing is copied across.
+     */
+    public function reuse(array $data): ?Customer
+    {
+        $customer = $this->existing($data['mobile']);
+        if (! $customer || $this->otherName($customer, $data)) {
+            return $customer;
+        }
+
+        $filled = [];
+        foreach (['last_name', 'address', 'pan', 'id_number', 'notes', 'state_code'] as $field) {
+            if (blank($customer->{$field}) && filled($data[$field] ?? null)) {
+                $filled[$field] = $field === 'pan' ? strtoupper(trim($data[$field])) : $data[$field];
+            }
+        }
+        if ($filled) {
+            DB::transaction(function () use ($customer, $filled) {
+                $customer->forceFill($filled)->save();
+                AuditLog::create([
+                    'shop_id' => $customer->shop_id, 'user_id' => auth()->id(), 'action' => 'customer_updated', 'model_type' => 'Customer', 'model_id' => $customer->id,
+                    'description' => 'Added missing details for ' . $customer->name . ': ' . str_replace('_', ' ', implode(', ', array_keys($filled))), 'ip' => request()->ip(),
+                ]);
+            });
+        }
+
+        return $customer;
     }
 
     /** shop_id and customer_code come from the model hooks; state_code is not mass-assignable. The caller has already checked $this->existing(). */

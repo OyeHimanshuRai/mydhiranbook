@@ -108,7 +108,7 @@ class NewLoanController
             'created_by' => $user->id,
             // The loan keeps the borrower's KYC as on the web, read here so neither number ever travels to the phone.
             'kyc_pan' => filled($customer->pan) ? strtoupper(trim($customer->pan)) : null,
-            'kyc_aadhaar' => AadhaarMask::mask(preg_match('/^[0-9Xx\- ]{4,20}$/D', trim((string) $customer->id_number)) ? $customer->id_number : null),
+            'kyc_aadhaar' => AadhaarMask::mask(preg_match(AadhaarMask::INPUT, trim((string) $customer->id_number)) ? $customer->id_number : null),
             'status' => 'pending_evidence', // evidence gate, as on the web
         ];
 

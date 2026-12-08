@@ -499,14 +499,14 @@ class InputsTest extends TestCase
     public function test_pan_and_id_number_are_stored_encrypted_and_round_trip(): void
     {
         // Rule: PAN is uppercased, stored encrypted (ciphertext in the column), decrypts back; the profile shows it.
-        $this->postCustomer($this->ownerA, ['pan' => '  abcde1234f ', 'id_number' => 'ID-<b>99</b>'])->assertCreated();
+        $this->postCustomer($this->ownerA, ['pan' => '  abcde1234f ', 'id_number' => '2345 6789 0123'])->assertCreated();
         $c = Customer::withoutGlobalScopes()->sole();
         $raw = DB::table('customers')->where('id', $c->id)->first();
         $this->assertNotSame('ABCDE1234F', $raw->pan);
         $this->assertStringNotContainsString('ABCDE1234F', (string) $raw->pan);
-        $this->assertStringNotContainsString('ID-', (string) $raw->id_number);
+        $this->assertStringNotContainsString('6789', (string) $raw->id_number);
         $this->assertSame('ABCDE1234F', $c->pan);
-        $this->assertSame('ID-<b>99</b>', $c->id_number);
+        $this->assertSame('2345 6789 0123', $c->id_number);
         $this->as($this->ownerA, fn () => $this->get(self::HOST . '/dhiran/borrowers/' . $c->id))->assertOk()->assertSee('ABCDE1234F');
     }
 

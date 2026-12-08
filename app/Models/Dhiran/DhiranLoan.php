@@ -274,6 +274,9 @@ class DhiranLoan extends Model
         if ($opens && today()->lt($opens)) {
             return "Renewal opens on {$opens->format('d M Y')}, " . self::RENEW_WINDOW_DAYS . ' days before maturity. This loan is running normally.';
         }
+        if ($this->brought_forward && ! app(\App\Services\DhiranService::class)->evidenceStatus($this)['ok']) {
+            return 'Upload a photo of the pledged items and an ID proof before renewing a loan brought forward from the paper book.';
+        }
 
         return null;
     }

@@ -74,8 +74,10 @@ class DhiranOldLoanController extends Controller implements \Illuminate\Routing\
             return back()->withErrors(['loan' => $e->getMessage()])->withInput();
         }
 
+        $warning = empty($data['customer_id']) ? app(\App\Services\Dhiran\CustomerWrites::class)->otherName($loan->customer()->firstOrFail(), $data['borrower']) : null;
+
         return redirect()->route('dhiran.old-loans.create')
-            ->with('success', "Old loan {$loan->loan_number} brought in. Add the next one, or open it from Old Loans.");
+            ->with('success', "Old loan {$loan->loan_number} brought in. Add the next one, or open it from Old Loans." . ($warning ? " {$warning}" : ''));
     }
 
     /* ── Spreadsheet: template, upload, preview, bring in ─────────────────── */
