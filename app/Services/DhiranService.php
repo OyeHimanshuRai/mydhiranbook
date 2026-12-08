@@ -1064,7 +1064,7 @@ class DhiranService
                 'entry_date'         => today()->toDateString(),
                 'type'               => 'in',
                 'amount'             => $amount,
-                'source_type'        => 'principal_collection',
+                'source_type'        => $this->collectionType($principalComponent, $interestComponent, $penaltyComponent),
                 'payment_method'     => $method,
                 'description'        => "Payment: {$loan->loan_number} (P:{$principalComponent} I:{$interestComponent} Pen:{$penaltyComponent})",
                 'created_by'         => $this->actor($loan),
@@ -1075,7 +1075,7 @@ class DhiranService
                 'shop_id'                 => $loan->shop_id,
                 'dhiran_loan_id'          => $loan->id,
                 'dhiran_payment_id'       => $payment->id,
-                'entry_type'              => 'principal_repayment',
+                'entry_type'              => $this->ledgerType($principalComponent, $interestComponent, $penaltyComponent),
                 'direction'               => 'credit',
                 'amount'                  => $amount,
                 'balance_after'           => (float) $loan->outstanding_principal,
@@ -1164,7 +1164,7 @@ class DhiranService
                 'entry_date'         => today()->toDateString(),
                 'type'               => 'in',
                 'amount'             => $amount,
-                'source_type'        => 'interest_collection',
+                'source_type'        => $this->collectionType(0, $interestComponent, $penaltyComponent),
                 'payment_method'     => $method,
                 'description'        => "Interest payment: {$loan->loan_number} (I:{$interestComponent} Pen:{$penaltyComponent})",
                 'created_by'         => $this->actor($loan),
@@ -1174,7 +1174,7 @@ class DhiranService
                 'shop_id'                 => $loan->shop_id,
                 'dhiran_loan_id'          => $loan->id,
                 'dhiran_payment_id'       => $payment->id,
-                'entry_type'              => 'interest_collection',
+                'entry_type'              => $this->collectionType(0, $interestComponent, $penaltyComponent),
                 'direction'               => 'credit',
                 'amount'                  => $amount,
                 'balance_after'           => (float) $loan->outstanding_principal,
@@ -1335,7 +1335,7 @@ class DhiranService
                 'entry_date'         => today()->toDateString(),
                 'type'               => 'in',
                 'amount'             => $paymentAmount,
-                'source_type'        => 'principal_collection',
+                'source_type'        => $this->collectionType($principalComponent, $interestComponent, $penaltyComponent),
                 'payment_method'     => $method,
                 'description'        => "Item release: {$item->description} — {$loan->loan_number}",
                 'created_by'         => $this->actor($loan),
@@ -1605,7 +1605,7 @@ class DhiranService
                     'entry_date'         => today()->toDateString(),
                     'type'               => 'in',
                     'amount'             => $interestAndPenalty,
-                    'source_type'        => 'interest_collection',
+                    'source_type'        => $this->collectionType(0, $interestComponent, $penaltyComponent),
                     'payment_method'     => $method,
                     'description'        => "Renewal interest cleared: {$loan->loan_number}",
                     'created_by'         => $this->actor($loan),
@@ -1615,7 +1615,7 @@ class DhiranService
                     'shop_id'                 => $loan->shop_id,
                     'dhiran_loan_id'          => $loan->id,
                     'dhiran_payment_id'       => $renewalPayment->id,
-                    'entry_type'              => 'interest_collection',
+                    'entry_type'              => $this->collectionType(0, $interestComponent, $penaltyComponent),
                     'direction'               => 'credit',
                     'amount'                  => $interestAndPenalty,
                     'balance_after'           => (float) $loan->outstanding_principal,
@@ -1824,6 +1824,22 @@ class DhiranService
             $this->assertMaySettle($loan); // closing is a settlement too (e.g. after a non-last release paid everything off)
             $this->closeLoanInternal($loan);
         });
+    }
+
+    /** Cash book name of money received, after what it actually paid. */
+    private function collectionType(float $principal, float $interest, float $penalty): string
+    {
+        $paid = array_keys(array_filter(['principal' => $principal, 'interest' => $interest, 'penalty' => $penalty], fn ($v) => round($v, 2) > 0));
+
+        return (count($paid) === 1 ? $paid[0] : 'mixed') . '_collection';
+    }
+
+    /** The ledger has always called a pure principal payment a repayment. */
+    private function ledgerType(float $principal, float $interest, float $penalty): string
+    {
+        $type = $this->collectionType($principal, $interest, $penalty);
+
+        return $type === 'principal_collection' ? 'principal_repayment' : $type;
     }
 
     /**

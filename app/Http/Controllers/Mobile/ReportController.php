@@ -106,7 +106,7 @@ class ReportController
     {
         $query = $this->loanQuery($key, $request, $f);
         [$col, $asc] = self::LOAN_ORDER[$key];
-        $out = $this->loans($request, $query, $f, $col, $asc);
+        $out = $this->loans($request, $query, $f, $col, $asc, $key === 'profitability');
         if ($key === 'forfeiture') {
             $out['totals']['items'] = DhiranLoanItem::whereIn('dhiran_loan_id', (clone $query)->reorder()->select('id'))->count();
         }
@@ -249,9 +249,12 @@ class ReportController
     }
 
     /** Loan-list reports: rows as the loans list shows them, cards over EVERY matching loan (not only the page). */
-    private function loans(Request $request, Builder $query, DhiranListFilters $f, string $orderBy, bool $asc = false): array
+    private function loans(Request $request, Builder $query, DhiranListFilters $f, string $orderBy, bool $asc = false, bool $profitability = false): array
     {
         $totals = $this->loanTotals($query);
+        if ($profitability) { // money paid out, not the face value: a renewal is not a second loan
+            $totals['principal'] = $totals['disbursed'];
+        }
         $page = (clone $query)->with('customer.profilePhoto')->orderBy($orderBy, $asc ? 'asc' : 'desc')->orderBy('id', $asc ? 'asc' : 'desc')->paginate($this->size($request), ['*'], 'page', $this->all ? 1 : null);
 
         return [
@@ -261,17 +264,16 @@ class ReportController
         ];
     }
 
-    /** Keep in sync with DhiranController::loanTotals (private there): count, principal, what is owed on open loans, interest / penalty collected, fees. */
+    /** Keep in sync with DhiranController::loanTotals (private there): count, principal, what is owed on open loans, plus LoanEarnings. */
     private function loanTotals(Builder $query): array
     {
         $row = (clone $query)->reorder()->toBase()->selectRaw(
             'count(*) as count, coalesce(sum(principal_amount), 0) as principal,'
-            . " coalesce(sum(case when status in ('pending_evidence', 'active') then coalesce(outstanding_principal, 0) + coalesce(outstanding_interest, 0) + coalesce(outstanding_penalty, 0) end), 0) as outstanding,"
-            . ' coalesce(sum(total_interest_collected), 0) as interest, coalesce(sum(total_penalty_collected), 0) as penalty,'
-            . ' coalesce(sum(processing_fee), 0) as fees'
+            . " coalesce(sum(case when status in ('pending_evidence', 'active') then coalesce(outstanding_principal, 0) + coalesce(outstanding_interest, 0) + coalesce(outstanding_penalty, 0) end), 0) as outstanding"
         )->first();
 
-        return ['count' => (int) $row->count] + array_map('floatval', array_diff_key((array) $row, ['count' => 0]));
+        return ['count' => (int) $row->count] + array_map('floatval', array_diff_key((array) $row, ['count' => 0]))
+            + \App\Services\Dhiran\LoanEarnings::totals($query);
     }
 
     private static function page($p): array

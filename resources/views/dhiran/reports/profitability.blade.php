@@ -1,7 +1,7 @@
 <x-dhiran-layout title="Profitability Report" list>
     @php
         // $totals covers every loan given in the period, on every page.
-        $totalDisbursed = $totals['principal'];
+        $totalDisbursed = $totals['disbursed'];
         $totalInterestEarned = $totals['interest'];
         $totalPenalties = $totals['penalty'];
         $totalProcessingFees = $totals['fees'];
@@ -44,7 +44,7 @@
                             <th scope="col">Loan #</th>
                             <th scope="col" data-low="2">Customer</th>
                             <th scope="col" data-low="1">Mobile</th>
-                            <th scope="col" class="text-right">Principal</th>
+                            <th scope="col" class="text-right">Paid Out</th>
                             <th scope="col" class="text-right">Interest Collected</th>
                             <th scope="col" class="text-right">Penalty Collected</th>
                             <th scope="col" class="text-right">Processing Fee</th>
@@ -55,9 +55,7 @@
                     <tbody>
                         @forelse($loans as $loan)
                             @php
-                                $loanProfit = (float) $loan->total_interest_collected
-                                    + (float) $loan->total_penalty_collected
-                                    + (float) $loan->processing_fee;
+                                $loanProfit = (float) $loan->earned_interest + (float) $loan->earned_penalty + (float) $loan->earned_fees;
                             @endphp
                             <tr>
                                 <x-dhiran.sno :rows="$loans" :n="$loop->iteration" />
@@ -66,10 +64,10 @@
                                 </td>
                                 <td data-label="Customer" data-low="2" class="dh-clip font-medium text-slate-700" title="{{ $loan->customer?->name ?? '-' }}"><x-dhiran.person :customer="$loan->customer" empty="-" /></td>
                                 <x-dhiran.mobile-cell :number="$loan->customer?->mobile" low="1" />
-                                <td data-label="Principal" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->principal_amount, 2) }}</span></td>
-                                <td data-label="Interest Collected" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->total_interest_collected, 2) }}</span></td>
-                                <td data-label="Penalty Collected" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->total_penalty_collected, 2) }}</span></td>
-                                <td data-label="Processing Fee" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->processing_fee, 2) }}</span></td>
+                                <td data-label="Paid Out" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->disbursed, 2) }}</span></td>
+                                <td data-label="Interest Collected" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->earned_interest, 2) }}</span></td>
+                                <td data-label="Penalty Collected" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->earned_penalty, 2) }}</span></td>
+                                <td data-label="Processing Fee" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->earned_fees, 2) }}</span></td>
                                 <td data-label="Status" data-cell="status" data-low="2" class="text-center">
                                     <x-dhiran.status :value="$loan->status" />
                                 </td>

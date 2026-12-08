@@ -26,7 +26,7 @@ final class DhiranExports
     /** Loans with everything about them; used by the Loans list and the loan-based reports. */
     public function loans(Builder $query, string $name): StreamedResponse
     {
-        $query->with([
+        LoanEarnings::select($query)->with([
             'customer:id,first_name,last_name,mobile,customer_code',
             'items:id,dhiran_loan_id,metal_type,gross_weight,net_metal_weight',
             'creator:id,name',
@@ -57,8 +57,8 @@ final class DhiranExports
                     $m($loan->interest_rate_monthly), $loan->interest_type ? ucfirst($loan->interest_type) : null, $m($loan->penalty_rate_monthly),
                     $m($loan->outstanding_principal ?? 0), $m($loan->outstanding_interest ?? 0), $m($loan->outstanding_penalty ?? 0), $m($outstanding),
                     $d($loan->interest_accrued_through),
-                    $m($loan->total_interest_collected ?? 0), $m($loan->total_penalty_collected ?? 0), $m($loan->total_principal_collected ?? 0),
-                    $m((float) $loan->total_interest_collected + (float) $loan->total_penalty_collected + (float) $loan->processing_fee),
+                    $m($loan->earned_interest), $m($loan->earned_penalty), $m($loan->total_principal_collected ?? 0),
+                    $m((float) $loan->earned_interest + (float) $loan->earned_penalty + (float) $loan->earned_fees),
                     $loan->status === 'forfeited' ? $m($outstanding) : null,
                     $loan->payments_count, $d($loan->payments_max_payment_date),
                     $loan->renewed_count, $loan->renewed_from_number,

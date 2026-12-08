@@ -1084,6 +1084,8 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         'closure'      => ['Pre-closure', ['pre_closure']],
         'fee'          => ['Processing fee', ['processing_fee']],
         'cancellation' => ['Cancellation', ['cancellation', 'fee_refund', 'advance_refund']],
+        'reversal'     => ['Reversal', ['reversal']],
+        'sale'         => ['Forfeited item sale', ['forfeiture_sale', 'surplus_refund']],
     ];
 
     public function borrowerProfile(Customer $customer)
@@ -1145,8 +1147,9 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $typeCounts = $paymentsOf()->toBase()->selectRaw('type, count(*) as n')->groupBy('type')->pluck('n', 'type');
         $paymentTypeCounts = array_map(fn ($def) => (int) collect($def[1])->sum(fn ($t) => $typeCounts[$t] ?? 0), $paymentTypes);
         $paymentSummary = (array) $filteredPayments()->toBase()->selectRaw(
-            "coalesce(sum(case when type = 'disbursement' then 0 else amount end), 0) as received,"
-            . ' coalesce(sum(interest_component), 0) as interest, coalesce(sum(penalty_component), 0) as penalty'
+            "coalesce(sum(case when type = 'disbursement' then 0 when direction = 'out' then -amount else amount end), 0) as received,"
+            . " coalesce(sum(case when direction = 'out' then -interest_component else interest_component end), 0) as interest,"
+            . " coalesce(sum(case when direction = 'out' then -penalty_component else penalty_component end), 0) as penalty"
         )->first();
         $hasPayments = array_sum($paymentTypeCounts) > 0;
         $payments = $filteredPayments()
@@ -1269,12 +1272,11 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $row = (clone $query)->reorder()->toBase()->selectRaw(
             'count(*) as count, coalesce(sum(principal_amount), 0) as principal,'
             // Only open loans owe anything (DhiranLoan::OPEN; a pre-fix renewed loan still carries moved principal).
-            . " coalesce(sum(case when status in ('pending_evidence', 'active') then coalesce(outstanding_principal, 0) + coalesce(outstanding_interest, 0) + coalesce(outstanding_penalty, 0) end), 0) as outstanding,"
-            . ' coalesce(sum(total_interest_collected), 0) as interest, coalesce(sum(total_penalty_collected), 0) as penalty,'
-            . ' coalesce(sum(processing_fee), 0) as fees'
+            . " coalesce(sum(case when status in ('pending_evidence', 'active') then coalesce(outstanding_principal, 0) + coalesce(outstanding_interest, 0) + coalesce(outstanding_penalty, 0) end), 0) as outstanding"
         )->first();
 
-        return ['count' => (int) $row->count] + array_map('floatval', array_diff_key((array) $row, ['count' => 0]));
+        return ['count' => (int) $row->count] + array_map('floatval', array_diff_key((array) $row, ['count' => 0]))
+            + \App\Services\Dhiran\LoanEarnings::totals($query);
     }
 
     public function reportActive(Request $request)
@@ -1415,7 +1417,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             return app(\App\Services\Dhiran\DhiranExports::class)->loans($query->latest('loan_date')->orderByDesc('id'), "profitability-{$from}-to-{$to}");
         }
         $totals = $this->loanTotals($query);
-        $loans = $query->with('customer.profilePhoto')->latest('loan_date')->orderByDesc('id')->paginate($filters::perPage($request))->withQueryString();
+        $loans = \App\Services\Dhiran\LoanEarnings::select($query)->with('customer.profilePhoto')->latest('loan_date')->orderByDesc('id')->paginate($filters::perPage($request))->withQueryString();
 
         return view('dhiran.reports.profitability', compact('loans', 'from', 'to', 'totals', 'filters'));
     }
