@@ -70,6 +70,18 @@ class LoanDatesAndStatesTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_partial_interest_failure_keeps_processing_and_fails_the_command(): void
+    {
+        $bad = $this->mk();
+        $good = $this->mk();
+        $service = \Mockery::mock(DhiranService::class)->makePartial();
+        $service->shouldReceive('accrueInterest')->once()->withArgs(fn ($loan) => $loan->id === $bad->id)
+            ->andThrow(new \RuntimeException('Synthetic failure'));
+        $service->shouldReceive('accrueInterest')->once()->withArgs(fn ($loan) => $loan->id === $good->id)->andReturnNull();
+        $this->app->instance(DhiranService::class, $service);
+        $this->artisan('dhiran:accrue-interest')->expectsOutputToContain('Total loans processed: 1')->assertExitCode(1);
+    }
+
     // ── helpers (none is named get/post/put/patch/delete/call/json) ─────────────────────
 
     private function at(string $date, string $time = '10:00'): void

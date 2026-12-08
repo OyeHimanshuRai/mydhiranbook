@@ -24,6 +24,6 @@ class RestoredParityTest extends TestCase
         $this->assertSame(50000.0,(float)$loan->principal_amount);
         $this->assertSame('pending_evidence',$loan->status);
         $this->assertSame(1.5,(float)$loan->interest_rate_monthly);
-        $this->get('/dhiran/loans/'.$loan->id.'/receipt')->assertOk()->assertSee('Pledge Receipt / Girvi Parchi')->assertSee('Synthetic Parity')->assertSee('110,000.00')->assertSee('50,000.00')->assertSee('22K')->assertSee('75.0%');
+        $this->get('/dhiran/loans/'.$loan->id.'/receipt')->assertOk()->assertSee('Pledge Receipt / Girvi Parchi')->assertSee('Synthetic Parity')->assertSee('1,10,000.00')->assertSee('50,000.00')->assertSee('22K')->assertSee('75.0%');
     }
 }

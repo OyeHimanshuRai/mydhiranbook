@@ -3,8 +3,13 @@
 namespace App\Services\Dhiran;
 
 use App\Models\Dhiran\DhiranAttachment;
+use App\Models\Dhiran\DhiranLoan;
+use App\Models\Dhiran\DhiranLoanItem;
+use App\Models\Dhiran\LoanEvent;
 use App\Services\CustomerProfilePhotoEncoder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use LogicException;
@@ -129,7 +134,7 @@ class DhiranAttachmentService
             $type = ucfirst(str_replace('_', ' ', $documentType));
             \App\Services\Dhiran\LoanLog::record($shopId, (int) $logLoan, 'document.uploaded', 'document',
                 "Uploaded {$type}: " . mb_substr((string) $file->getClientOriginalName(), 0, 80) . ($ownerType === DhiranAttachment::OWNER_CUSTOMER ? " (kept on the borrower's profile)" : ''),
-                ['attachment_id' => $attachment->id, 'document_type' => $documentType, 'file' => $attachment->original_name, 'size_kb' => (int) round($file->getSize() / 1024),
+                ['attachment_id' => $attachment->id, 'document_type' => $documentType, 'file' => $attachment->original_name, 'size_kb' => (int) round($attachment->size_bytes / 1024),
                  'kept_on' => $ownerType === DhiranAttachment::OWNER_ITEM ? 'item' : ($ownerType === DhiranAttachment::OWNER_CUSTOMER ? 'borrower' : 'loan')]);
         }
         \Illuminate\Support\Facades\DB::commit();
@@ -140,6 +145,72 @@ class DhiranAttachmentService
         }
 
         return $attachment;
+    }
+
+    /** Is this one of the files listed on the loan: its own, one of its items', or its borrower's. */
+    public function onLoan(DhiranLoan $loan, DhiranAttachment $a, ?Collection $itemIds = null): bool
+    {
+        return (int) $a->shop_id === (int) $loan->shop_id && match ($a->owner_type) {
+            DhiranAttachment::OWNER_LOAN => (int) $a->owner_id === (int) $loan->id,
+            DhiranAttachment::OWNER_ITEM => ($itemIds ?? DhiranLoanItem::where('dhiran_loan_id', $loan->id)->pluck('id'))->contains((int) $a->owner_id),
+            DhiranAttachment::OWNER_CUSTOMER => $loan->customer_id && (int) $a->owner_id === (int) $loan->customer_id,
+            default => false,
+        };
+    }
+
+    /**
+     * Which of these files may still be removed from this loan (a wrong photo, a mis-tap): only while it awaits evidence.
+     * A borrower's document only if it was uploaded for this loan and no loan of theirs has been approved since.
+     *
+     * @param  Collection<int, DhiranAttachment>  $attachments
+     * @return array<int, int> ids
+     */
+    public function removableIds(DhiranLoan $loan, Collection $attachments): array
+    {
+        if ($loan->status !== 'pending_evidence') {
+            return [];
+        }
+        $itemIds = DhiranLoanItem::where('dhiran_loan_id', $loan->id)->pluck('id'); // once, not per file
+        $attachments = $attachments->filter(fn (DhiranAttachment $a) => $this->onLoan($loan, $a, $itemIds));
+        $uploadedHere = [];
+        $approvals = collect();
+        if ($attachments->contains('owner_type', DhiranAttachment::OWNER_CUSTOMER)) {
+            $uploadedHere = LoanEvent::where('dhiran_loan_id', $loan->id)->where('event', 'document.uploaded')->get()
+                ->map(fn (LoanEvent $e) => (int) ($e->details['attachment_id'] ?? 0))->all();
+            $approvals = LoanEvent::whereIn('dhiran_loan_id', DhiranLoan::where('customer_id', $loan->customer_id)->select('id'))->where('event', 'loan.status')->get()
+                ->filter(fn (LoanEvent $e) => ($e->details['from'] ?? null) === 'pending_evidence' && ($e->details['to'] ?? null) === 'active');
+        }
+
+        return $attachments->filter(fn (DhiranAttachment $a) => $a->owner_type !== DhiranAttachment::OWNER_CUSTOMER
+            || (in_array((int) $a->id, $uploadedHere, true) && ! $approvals->contains(fn (LoanEvent $e) => $e->occurred_at->gte($a->created_at))))
+            ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+    }
+
+    /** Removes a file from a loan that is not approved yet: row, log line, then the file and its thumbnail. */
+    public function remove(DhiranLoan $loan, DhiranAttachment $attachment): void
+    {
+        DB::transaction(function () use ($loan, $attachment): void {
+            // The row lock approval takes, on this loan and the borrower's others: none can be approved while its proof goes.
+            $locked = DhiranLoan::where(function ($q) use ($loan) {
+                $q->whereKey($loan->id);
+                if ($loan->customer_id) {
+                    $q->orWhere('customer_id', $loan->customer_id);
+                }
+            })->orderBy('id')->lockForUpdate()->get()->firstWhere('id', $loan->id);
+            $row = DhiranAttachment::lockForUpdate()->findOrFail($attachment->id);
+            if ($locked->status !== 'pending_evidence') {
+                throw new LogicException('Files can be removed only before the loan is approved.');
+            }
+            if (! in_array((int) $row->id, $this->removableIds($locked, collect([$row])), true)) {
+                throw new LogicException('This document was on the borrower before this loan, or has already been used to approve one, so it stays.');
+            }
+            $row->delete();
+            $type = ucfirst(str_replace('_', ' ', $row->document_type));
+            LoanLog::record((int) $locked->shop_id, (int) $locked->id, 'document.removed', 'document',
+                "Removed {$type}: " . mb_substr((string) $row->original_name, 0, 80),
+                ['attachment_id' => $row->id, 'document_type' => $row->document_type, 'file' => $row->original_name]);
+            DB::afterCommit(fn () => Storage::disk($row->file_disk)->delete([$row->file_path, $row->file_path . '.thumb.jpg']));
+        });
     }
 
     public const MAX_PIXELS = 20_000_000; // same bound as the profile-photo encoder

@@ -31,13 +31,14 @@ class DhiranOldLoanController extends Controller implements \Illuminate\Routing\
 
     public function index(Request $request)
     {
-        $evidence = (string) $request->query('evidence', '');
+        $input = $request->validate(['evidence' => 'nullable|string|in:missing,done']);
+        $evidence = $input['evidence'] ?? '';
         $query = DhiranLoan::where('shop_id', auth()->user()->shop_id)->whereRaw('brought_forward is true') // PostgreSQL: no 1 for a boolean
             ->select('dhiran_loans.*')->selectRaw(self::evidenceSql() . ' as evidence_ok');
         if (in_array($evidence, ['missing', 'done'], true)) {
             $query->whereRaw(($evidence === 'missing' ? 'not ' : '') . self::evidenceSql());
         }
-        $loans = $query->with('customer')->latest()->orderByDesc('id')
+        $loans = $query->with('customer.profilePhoto')->latest()->orderByDesc('id')
             ->paginate(DhiranListFilters::perPage($request))->withQueryString();
 
         $filters = ['evidence' => ['legend' => 'Photo and ID proof', 'any' => 'All', 'options' => [
@@ -51,15 +52,18 @@ class DhiranOldLoanController extends Controller implements \Illuminate\Routing\
     {
         $shopId = auth()->user()->shop_id;
         $settings = DhiranSettings::getForShop($shopId);
-        $customers = Customer::where('shop_id', $shopId)->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'mobile']);
+        // The picker searches the server; only the one picked before a refused save is rendered back.
+        $old = old('customer_id');
+        $c = is_numeric($old) ? Customer::where('shop_id', $shopId)->active()->with('profilePhoto')->find((int) $old) : null;
+        $picked = $c ? ['id' => $c->id, 'name' => $c->name, 'mobile' => (string) $c->mobile, 'photo_url' => $c->profilePhoto?->url()] : null;
 
-        return view('dhiran.old-loans.create', compact('settings', 'customers'));
+        return view('dhiran.old-loans.create', compact('settings', 'picked'));
     }
 
     public function store(Request $request)
     {
         $shopId = (int) auth()->user()->shop_id;
-        $data = $request->validate(DhiranOldLoans::rules((array) $request->input('items', []), $shopId));
+        $data = $request->validate(DhiranOldLoans::rules((array) $request->input('items', []), $shopId), [], ['borrower.id_number' => 'Aadhaar card']);
         if ($itemErrors = DhiranCollateral::errors($data['items'])) {
             throw ValidationException::withMessages($itemErrors);
         }
@@ -122,20 +126,7 @@ class DhiranOldLoanController extends Controller implements \Illuminate\Routing\
             return redirect()->route('dhiran.old-loans.upload')->with('error', $e->getMessage());
         }
 
-        $in = 0;
-        $skipped = [];
-        foreach ($loans as $loan) {
-            if ($loan['problems']) {
-                $skipped[] = $loan['ticket'];
-                continue;
-            }
-            try {
-                $this->oldLoans->bringIn($loan['data'], $shopId);
-                $in++;
-            } catch (\LogicException|ValidationException) { // e.g. archived borrower: skip this loan, keep the rest
-                $skipped[] = $loan['ticket'];
-            }
-        }
+        [$in, $skipped] = $this->oldLoans->bringInAll($loans, $shopId);
         Storage::disk('local')->delete(substr($path, strlen(Storage::disk('local')->path(''))));
 
         $message = "{$in} old " . Str::plural('loan', $in) . ' brought in' .($skipped ? '; ' . count($skipped) . ' skipped (' . implode(', ', array_slice($skipped, 0, 10)) . (count($skipped) > 10 ? ', …' : '') . '). Fix those rows and upload them again.' : '.');

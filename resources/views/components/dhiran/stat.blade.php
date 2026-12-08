@@ -7,6 +7,6 @@
 @endphp
 <div {{ $attributes->class(['dh-stat', $tone ? "dh-stat--{$tone}" : null]) }}>
     <p class="dh-stat-label">{{ $label }}</p>
-    <p class="dh-stat-value">{{ $neg ? '-' : '' }}@if($money)<span class="dh-stat-cur">₹</span>@endif<span{!! $total ? ' data-report-total="' . e($total) . '"' : '' !!}>{{ $figure }}</span></p>
+    <p class="dh-stat-value{{ $money ? ' dh-money' : '' }}">{{ $neg ? '-' : '' }}@if($money)<span class="dh-stat-cur">₹</span>@endif<span{!! $total ? ' data-report-total="' . e($total) . '"' : '' !!}>{{ $figure }}</span></p>
     @if($sub)<p class="dh-stat-sub">{{ $sub }}</p>@endif
 </div>

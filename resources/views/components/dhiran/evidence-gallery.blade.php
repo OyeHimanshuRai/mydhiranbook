@@ -1,5 +1,5 @@
 {{-- Every uploaded file as a small titled tile; photos open large in one viewer (owner 2026-11-08). --}}
-@props(['attachments', 'empty' => 'No documents uploaded yet.'])
+@props(['attachments', 'empty' => 'No documents uploaded yet.', 'loan' => null, 'removable' => []])
 @php
     $titles = [
         'item_photo' => 'Pledged item photo', 'id_proof_front' => 'ID proof (front)', 'id_proof_back' => 'ID proof (back)',
@@ -33,6 +33,13 @@
                     @endif
                     <span class="dh-evidence-title">{{ $title }}</span>
                     @if($owner)<span class="dh-evidence-owner">{{ $owner }}</span>@endif
+                    @if($loan && in_array($att->id, $removable, true))
+                        <form method="POST" action="{{ route('dhiran.attachments.destroy', [$loan, $att]) }}" data-turbo-frame="_top" class="dh-evidence-remove" onsubmit="return confirm('Remove this file? It cannot be undone.')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" aria-label="Remove {{ $title }}" title="Remove"><x-icon name="trash-2" size="16" /></button>
+                        </form>
+                    @endif
                 </li>
             @endforeach
         </ul>

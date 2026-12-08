@@ -5,8 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Dhiran\DhiranLoan;
 use App\Models\Dhiran\DhiranSettings;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
-use Illuminate\Validation\Rule;
 
 class DhiranReceiptSettingsController extends Controller
 {
@@ -18,6 +16,8 @@ class DhiranReceiptSettingsController extends Controller
         'pledge.interest_rate' => 'Percent per month, flat or compound', 'pledge.tenure' => 'How many months the loan runs',
         'pledge.maturity_date' => 'The day the loan falls due',
         'pledge.customer_name' => "The borrower's name", 'pledge.customer_mobile' => "The borrower's phone number",
+        'pledge.customer_photo' => 'The saved profile photo at the top right. Left out when no photo is saved.',
+        'pledge.item_photos' => 'All saved photos of this loan’s pledged items at the bottom. ID documents are never included.',
         'pledge.kyc_aadhaar' => 'Printed only if the loan has one', 'pledge.kyc_pan' => 'Printed only if the loan has one',
         'pledge.item_description' => 'What the item is, one line per item', 'pledge.item_huid' => 'The hallmark ID, small, under the description',
         'pledge.item_metal' => 'Gold or silver', 'pledge.item_gross' => 'Weight with stones and other parts',
@@ -59,29 +59,19 @@ class DhiranReceiptSettingsController extends Controller
     public function edit()
     {
         $settings = DhiranSettings::getForShop(auth()->user()->shop_id);
-        $keys = DhiranSettings::receiptKeys();
-
         return view('dhiran.receipt-settings', [
             'settings' => $settings,
             'hints' => self::HINTS,
             // A refused save (text too long) comes back with what was posted: show those switches, not the stored ones.
-            'printed' => session()->hasOldInput() ? (array) old('show', []) : array_values(array_diff($keys, $settings->hidden_receipt_fields ?? [])),
+            'printed' => session()->hasOldInput() ? (array) old('show', []) : $settings->printedReceiptFields(),
         ]);
     }
 
     /** The form posts the fields that stay printed (checked switches); everything else listed is stored as hidden. */
     public function update(Request $request)
     {
-        $keys = DhiranSettings::receiptKeys();
-        $data = $request->validate([
-            'show'   => 'nullable|array',
-            'show.*' => ['string', Rule::in($keys)],
-            'receipt_terms_text' => 'nullable|string|max:5000',
-            'closure_certificate_text' => 'nullable|string|max:5000',
-        ]);
-
-        DhiranSettings::getForShop(auth()->user()->shop_id)
-            ->update(['hidden_receipt_fields' => array_values(array_diff($keys, $data['show'] ?? []))] + Arr::except($data, 'show')); // text fields are saved only when posted
+        $data = $request->validate(\App\Services\Dhiran\SettingsSaver::receiptRules());
+        \App\Services\Dhiran\SettingsSaver::saveReceipt(auth()->user()->shop_id, $data);
 
         return redirect()->route('dhiran.settings.receipt.edit')->with('success', 'Receipt settings saved.');
     }
@@ -123,8 +113,12 @@ class DhiranReceiptSettingsController extends Controller
 
         if ($doc === 'pledge') {
             $show = \App\Models\Dhiran\DhiranSettings::receiptVisibility((int) $shop->id, 'pledge');
+            // Built-in illustrations only: the unsaved sample never borrows a real customer's photos.
+            $illustration = fn (string $icon) => 'data:image/svg+xml;base64,'.base64_encode(\App\View\Icons::svg($icon, ['xmlns' => 'http://www.w3.org/2000/svg', 'stroke' => '#555'], '120'));
+            $customerPhotoUrl = $show('customer_photo') ? $illustration('user') : null;
+            $itemPhotos = $show('item_photos') ? $loan->items->map(fn ($item) => ['url' => $illustration('image'), 'label' => 'Sample photo: '.$item->description]) : collect();
 
-            return view('dhiran.receipt', compact('loan', 'shop', 'show', 'sample'));
+            return view('dhiran.receipt', compact('loan', 'shop', 'show', 'sample', 'customerPhotoUrl', 'itemPhotos'));
         }
         if ($doc === 'payment') {
             $payment = (new \App\Models\Dhiran\DhiranPayment())->forceFill([

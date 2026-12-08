@@ -1,0 +1,232 @@
+/* Public marketing and account pages share the approved home palette. App and admin shells stay independent. */
+:is(.site-public, .site-public-auth) {
+    --public-gutter: clamp(20px, 4.4vw, 64px);
+    --public-nav-height: 88px;
+    background: var(--kh-paper);
+    color: var(--kh-text);
+    font-family: var(--kh-font);
+    overflow-x: clip;
+}
+:is(.site-public, .site-public-auth) ::selection { background: var(--kh-cloth); color: var(--kh-on-cloth); }
+:is(.site-public, .site-public-auth) :is(a, button, input, summary):focus-visible { outline: 2px solid var(--kh-focus); outline-offset: 4px; }
+:is(.site-public, .site-public-auth) :is(h1, h2, h3) { font-family: var(--kh-font); text-wrap: balance; }
+:is(.site-public, .site-public-auth) p { text-wrap: pretty; }
+:is(.site-public, .site-public-auth) .site-head {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    padding: 12px var(--public-gutter);
+    border: 0;
+    background: var(--kh-paper);
+    color: var(--kh-text);
+}
+:is(.site-public, .site-public-auth) .site-head-in {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 24px;
+    max-width: 1200px;
+    min-height: 64px;
+    margin: auto;
+    padding: 8px 12px 8px 24px;
+    background: var(--kh-panel);
+    border: 1px solid var(--kh-rule);
+    border-radius: var(--kh-radius-card);
+}
+:is(.site-public, .site-public-auth) .site-head .brand {
+    flex: none;
+    color: var(--kh-text);
+    font: 500 clamp(22px, 2vw, 27px)/1.2 var(--kh-font-serif);
+    letter-spacing: -.04em;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    text-decoration-line: none;
+}
+:is(.site-public, .site-public-auth) .brand span { color: var(--kh-cloth); }
+:is(.site-public, .site-public-auth) .site-nav {
+    display: flex;
+    justify-content: space-between;
+    flex: 1;
+    gap: 12px;
+    flex-wrap: nowrap;
+    margin-left: 20px;
+}
+.site-nav-pages, .site-nav-account { display: flex; align-items: center; gap: 4px; }
+:is(.site-public, .site-public-auth) .site-head .site-nav a:not(.ui-btn) {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--kh-radius-btn);
+    font: 500 14px/1.3 var(--kh-font);
+    color: var(--kh-text-2);
+    box-shadow: none;
+    text-decoration-line: none;
+    white-space: nowrap;
+}
+:is(.site-public, .site-public-auth) .site-head .site-nav a:not(.ui-btn):hover { color: var(--kh-cloth); background: var(--kh-paper); }
+:is(.site-public, .site-public-auth) .site-head .site-nav a[aria-current=page]:not(.ui-btn) { color: var(--kh-cloth); background: var(--kh-paper); }
+:is(.site-public, .site-public-auth) .site-head .site-nav a[aria-current=page]:not(.ui-btn)::after { content: ''; position: absolute; bottom: 5px; left: 12px; right: 12px; height: 2px; background: var(--kh-cloth); }
+:is(.site-public, .site-public-auth) .site-head .ui-btn {
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--kh-cloth);
+    border-radius: var(--kh-radius-btn);
+    background: var(--kh-cloth);
+    color: var(--kh-on-cloth);
+    box-shadow: none;
+    font: 500 14px/1.3 var(--kh-font);
+    white-space: nowrap;
+}
+:is(.site-public, .site-public-auth) .site-head .ui-btn:hover { background: var(--kh-cloth-deep); border-color: var(--kh-cloth-deep); color: var(--kh-on-cloth); }
+:is(.site-public, .site-public-auth) .site-head .ui-btn[aria-current] { box-shadow: inset 0 -3px var(--kh-on-cloth-soft); }
+:is(.site-public, .site-public-auth) .site-head :is(a, button):focus-visible { outline-color: var(--kh-focus); }
+:is(.site-public, .site-public-auth) .site-burger { display: none; align-items: center; justify-content: center; gap: 12px; color: var(--kh-text); background: var(--kh-panel); border: 1px solid var(--kh-btn-edge); min-height: 44px; padding: 0 12px; border-radius: var(--kh-radius-btn); font: 500 14px/1 var(--kh-font); }
+.site-burger svg path { transform-origin: center; transition: transform var(--dur-2) var(--ease-out); }
+.site-burger[aria-expanded=true] svg { transform: rotate(90deg); }
+.site-home { --hl-header: var(--public-nav-height); }
+.site-main, .public-auth-layout { scroll-margin-top: var(--public-nav-height); }
+.public-in { max-width: 1200px; padding-inline: var(--public-gutter); margin-inline: auto; }
+.public-page-hero { padding: clamp(48px, 7vw, 96px) 0; }
+.site-public .public-page-hero h1 { font-size: clamp(44px, 5.5vw, 72px); font-weight: 500; line-height: 1.06; letter-spacing: -.04em; margin: 0 0 28px; }
+.site-public .public-page-hero h1 span { color: var(--kh-cloth); }
+.public-intro-copy .lp-lead { font-size: 18px; line-height: 1.65; max-width: 42ch; color: var(--kh-text-2); }
+.site-public .lp-btn { min-height: 48px; padding-inline: 22px; font-size: 16px; font-weight: 500; box-shadow: none; }
+.public-pricing-intro { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(32px, 6vw, 80px); }
+.public-access { background: var(--kh-cloth); color: var(--kh-on-cloth); border-radius: var(--kh-radius-card); padding: clamp(28px, 3.3vw, 44px); }
+.site-public .public-access h2 { font-size: clamp(40px, 4.4vw, 58px); font-weight: 500; letter-spacing: -.04em; line-height: 1.1; margin: 0 0 20px; color: var(--kh-on-cloth); }
+.public-access h2 span { display: block; font-size: 22px; letter-spacing: -.02em; margin-top: 8px; }
+.public-access .lp-access-note { color: var(--kh-on-cloth-soft); font-size: 16px; line-height: 1.6; }
+.public-access-steps { margin: 28px 0; padding-left: 22px; font-size: 15px; line-height: 1.5; }
+.public-access-steps li { padding: 12px 0 12px 8px; border-top: 1px solid var(--kh-cloth-line); }
+.site-public .public-access a { color: var(--kh-on-cloth); text-decoration-line: underline; }
+.site-public .public-access a:focus-visible { outline-color: var(--kh-on-cloth); }
+.site-public .public-access-foot { margin: 0; padding-top: 20px; border-top: 1px solid var(--kh-cloth-line); font-size: 14px; color: var(--kh-on-cloth-soft); }
+.public-pricing-details { background: var(--kh-panel); padding: clamp(56px, 7vw, 96px) 0; }
+.public-pricing-details > .public-in { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 80px); }
+.site-public .public-section-heading h2, .site-public .public-contact-help h2 { font-size: clamp(32px, 3.8vw, 48px); font-weight: 500; line-height: 1.1; letter-spacing: -.035em; margin-bottom: 32px; }
+.public-section-heading figure { margin: 0; max-width: 430px; }
+.public-section-heading img { display: block; width: 100%; height: auto; border-radius: var(--kh-radius-card); }
+.public-details-list .lp-spec { margin: 0; padding: 24px 0; border-top: 1px solid var(--kh-rule); }
+.public-details-list .lp-spec:first-child { padding-top: 0; border-top: 0; }
+.site-public .public-details-list h3 { font-size: 19px; font-weight: 500; margin-bottom: 10px; }
+.site-public .public-details-list p { font-size: 16px; line-height: 1.65; max-width: 54ch; }
+.public-contact-intro { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; min-height: 330px; }
+.public-contact-address { padding: 36px; background: var(--kh-cloth); border-radius: var(--kh-radius-card); color: var(--kh-on-cloth); }
+.public-contact-address > svg { margin-bottom: 28px; }
+.public-contact-address dl { margin: 0; }
+.public-contact-address dt { font-size: 15px; color: var(--kh-on-cloth-soft); margin-bottom: 12px; }
+.public-contact-address dd { margin: 0; font-size: clamp(22px, 2.1vw, 28px); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.site-public .public-contact-address a { color: var(--kh-on-cloth); display: inline-flex; align-items: center; min-height: 44px; text-decoration-line: underline; }
+.site-public .public-contact-address a:focus-visible { outline-color: var(--kh-on-cloth); }
+.site-public .public-contact-address p { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--kh-cloth-line); color: var(--kh-on-cloth-soft); font-size: 15px; line-height: 1.6; }
+.public-contact-help { padding: 64px 0 88px; background: var(--kh-panel); }
+.public-help-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.site-public .public-help-links a { display: flex; justify-content: space-between; align-items: start; gap: 20px; padding: 24px 0; border-top: 1px solid var(--kh-rule); text-decoration-line: none; color: var(--kh-text); }
+.public-help-links a > span > span { display: block; font-size: 16px; line-height: 1.65; margin-top: 12px; color: var(--kh-text-2); }
+.public-help-links strong { font-size: 19px; line-height: 1.4; font-weight: 500; }
+.public-help-links svg { flex: none; margin-top: 4px; }
+.site-public .public-help-links a:hover strong { text-decoration-line: underline; }
+/* Legal content is unchanged; its reading measure and navigation share the public shell. */
+.site-public .lp-legal-head { padding: clamp(48px, 6vw, 80px) 0 40px; background: var(--kh-paper); border-bottom: 0; }
+.site-public .lp-legal-head .lp-in { max-width: 920px; padding-inline: var(--public-gutter); }
+.site-public .lp-legal-head h1 { font-size: clamp(40px, 5vw, 64px); font-weight: 500; line-height: 1.1; letter-spacing: -.04em; margin-bottom: 24px; }
+.site-public .lp-legal-head .lp-lead { font-size: 18px; line-height: 1.65; }
+.site-public .lp-legal-meta { margin-top: 24px; gap: 24px; }
+.site-public .lp-legal-meta a { border: 0; background: transparent; padding: 0; border-radius: 0; font-size: 15px; text-decoration-line: underline; }
+.site-public .lp-legal-body { width: 100%; max-width: 920px; padding: 16px var(--public-gutter) 88px; }
+.site-public .lp-legal-body h2 { font-size: 20px; font-weight: 500; padding-top: 28px; margin-top: 32px; margin-bottom: 14px; border-color: var(--kh-rule); }
+.site-public .lp-legal-body :is(p, li) { font-size: 16px; line-height: 1.8; }
+/* Existing authentication forms and their state/error wiring remain the task surface. */
+.site.auth.site-public-auth { display: flex; flex-direction: column; }
+.public-auth-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; margin: 28px auto 72px; width: calc(100% - var(--public-gutter) * 2); max-width: 1200px; background: var(--kh-panel); border-radius: var(--kh-radius-card); overflow: hidden; }
+.site-public-auth .auth-brand { position: relative; top: auto; align-self: stretch; min-height: 0; padding: clamp(32px, 4.4vw, 60px); background: var(--kh-cloth); display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 48px; }
+.site-public-auth .auth-brand::before { display: none; }
+.site-public-auth .auth-brand h2 { display: block; font: 500 clamp(32px, 3.8vw, 52px)/1.08 var(--kh-font); letter-spacing: -.035em; margin: 0 0 24px; max-width: none; }
+.site-public-auth .auth-brand h2 + p { display: block; font-size: 17px; line-height: 1.6; color: var(--kh-on-cloth-soft); max-width: 28ch; }
+.site-public-auth .auth-product { margin: 0; }
+.auth-product img { display: block; width: 100%; height: auto; border-radius: var(--kh-radius); }
+.auth-product figcaption { padding-top: 16px; color: var(--kh-on-cloth-soft); font-size: 14px; }
+.site-public-auth .auth-main { display: flex; padding: clamp(28px, 4vw, 56px); }
+.site-public-auth .auth-card { max-width: 440px; padding: 0; margin: auto; background: transparent; border: 0; box-shadow: none; }
+.site-public-auth .auth-card h1 { font: 500 clamp(30px, 3.2vw, 42px)/1.1 var(--kh-font); letter-spacing: -.035em; margin: 0 0 20px; }
+.site-public-auth .auth-card .lede { font-size: 16px; line-height: 1.6; color: var(--kh-text-2); }
+.site-public-auth .ui-field { margin-top: 22px; }
+.site-public-auth .ui-field label, .site-public-auth .ui-field-top a { font-size: 14px; }
+.site-public-auth .ui-input input { min-height: 48px; font-size: 16px; }
+.site-public-auth .ui-hint { font-size: 13px; }
+.site-public-auth .ui-group { margin-top: 28px; }
+.site-public-auth .ui-group legend { font: 500 18px/1.4 var(--kh-font); }
+.site-public-auth .ui-check { font-size: 14px; line-height: 1.6; }
+.site-public-auth .ui-submit { min-height: 48px; background: var(--kh-cloth); color: var(--kh-on-cloth); border-color: var(--kh-cloth); box-shadow: none; }
+.site-public-auth .ui-submit:hover { background: var(--kh-cloth-deep); border-color: var(--kh-cloth-deep); }
+.site-public-auth .auth-alt { margin-top: 28px; padding-top: 20px; }
+.site-public-auth .auth-alt .ui-btn { min-height: 44px; background: transparent; border-color: var(--kh-btn-edge); color: var(--kh-text); box-shadow: none; }
+.site-public-auth .auth-alt .ui-btn:hover { background: var(--kh-paper); }
+/* Complete footer on marketing/auth routes; the app's compact footer is unchanged. */
+:is(.site-public, .site-public-auth) .site-footer { background: var(--kh-cloth); color: var(--kh-on-cloth-soft); border-top: 1px solid var(--kh-cloth-line); padding: 56px 0 24px; font-size: 14px; }
+:is(.site-public, .site-public-auth) .public-footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; align-items: start; gap: 32px; max-width: 1200px; padding-inline: var(--public-gutter); text-align: left; }
+:is(.site-public, .site-public-auth) .site-footer .brand { display: inline-flex; align-items: center; min-height: 44px; font: 500 clamp(26px, 2.8vw, 36px)/1.1 var(--kh-font-serif); letter-spacing: -.04em; color: var(--kh-on-cloth); text-decoration-line: none; }
+:is(.site-public, .site-public-auth) .site-footer .brand span { color: var(--kh-on-cloth-soft); }
+:is(.site-public, .site-public-auth) .public-footer-brand p { font-size: 15px; line-height: 1.7; color: var(--kh-on-cloth-soft); margin: 16px 0 0; }
+:is(.site-public, .site-public-auth) .site-footer nav { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin: 0; }
+:is(.site-public, .site-public-auth) .site-footer nav h2 { font-size: 14px; font-weight: 600; letter-spacing: 0; line-height: 1.5; margin: 10px 0 12px; color: var(--kh-on-cloth); }
+:is(.site-public, .site-public-auth) .site-footer nav a { justify-content: flex-start; padding: 0; min-height: 44px; font-size: 14px; color: var(--kh-on-cloth-soft); text-decoration-line: none; text-align: left; }
+:is(.site-public, .site-public-auth) .site-footer nav a:hover { color: var(--kh-on-cloth); text-decoration-line: underline; }
+:is(.site-public, .site-public-auth) .site-footer a:focus-visible { outline-color: var(--kh-on-cloth); }
+.public-footer-bottom { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-top: 1px solid var(--kh-cloth-line); padding-top: 20px; margin-top: 16px; }
+:is(.site-public, .site-public-auth) .public-footer-bottom p { padding: 0; margin: 0; color: var(--kh-on-cloth-soft); font-size: 13px; }
+:is(.site-public, .site-public-auth) .public-footer-bottom > a { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-size: 13px; color: var(--kh-on-cloth-soft); text-decoration-line: none; }
+@media (max-width: 1100px) {
+    :is(.site-public, .site-public-auth) .site-head-in { gap: 12px; padding-left: 16px; }
+    :is(.site-public, .site-public-auth) .site-nav { margin-left: 0; gap: 8px; }
+    :is(.site-public, .site-public-auth) .site-head .site-nav a:not(.ui-btn) { padding-inline: 8px; font-size: 13px; }
+    :is(.site-public, .site-public-auth) .site-head .ui-btn { padding-inline: 12px; font-size: 13px; }
+}
+@media (max-width: 940px) {
+    :is(.site-public, .site-public-auth) { --public-nav-height: 84px; }
+    :is(.site-public, .site-public-auth) .site-head { padding: 10px 16px; }
+    :is(.site-public, .site-public-auth) .site-head-in { flex-wrap: wrap; gap: 0 12px; padding: 8px 10px 8px 16px; min-height: 64px; }
+    .js :is(.site-public, .site-public-auth) .site-burger { display: inline-flex; }
+    :is(.site-public, .site-public-auth) .site-nav { display: flex; flex-basis: 100%; flex-direction: column; padding: 16px 4px 8px; gap: 20px; }
+    .js :is(.site-public, .site-public-auth) .site-nav { display: none; }
+    .js :is(.site-public, .site-public-auth) .site-nav.is-open { display: flex; }
+    .site-nav-pages { flex-direction: column; align-items: stretch; gap: 0; }
+    .site-nav-account { border-top: 1px solid var(--kh-rule); padding-top: 16px; gap: 12px; }
+    :is(.site-public, .site-public-auth) .site-head .site-nav-pages a:not(.ui-btn) { min-height: 52px; padding: 0 12px; font-size: 22px; font-weight: 400; }
+    :is(.site-public, .site-public-auth) .site-head .site-nav-account a { flex: 1; justify-content: center; font-size: 15px; }
+    :is(.site-public, .site-public-auth) .site-head .site-nav-account a:not(.ui-btn) { border: 1px solid var(--kh-btn-edge); border-radius: var(--kh-radius-btn); }
+    :is(.site-public, .site-public-auth) .site-nav .ui-btn { margin-top: 0; }
+    .site-public-auth .auth-brand > div:nth-child(2) { display: block; }
+    :is(.site-public, .site-public-auth) .public-footer-grid { grid-template-columns: repeat(3, 1fr); }
+    .public-footer-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+    .public-pricing-intro, .public-pricing-details > .public-in, .public-contact-intro, .public-help-links { grid-template-columns: 1fr; gap: 40px; }
+    .public-page-hero { padding-block: 40px 56px; }
+    .public-intro-copy .lp-lead { font-size: 16px; }
+    .public-access { padding: 28px; }
+    .public-section-heading figure { display: none; }
+    .public-details-list .lp-spec:first-child { padding-top: 24px; border-top: 1px solid var(--kh-rule); }
+    .public-contact-address { padding: 28px; }
+    .public-contact-help { padding-block: 48px; }
+    .public-help-links { gap: 0; }
+    .public-auth-layout { grid-template-columns: 1fr; margin-top: 24px; margin-bottom: 48px; }
+    .site-public-auth .auth-brand { padding: 28px; gap: 0; }
+    .site-public-auth .auth-brand h2 { font-size: 32px; margin-bottom: 16px; }
+    .site-public-auth .auth-brand h2 + p { font-size: 15px; max-width: 32ch; margin: 0; }
+    .site-public-auth .auth-product { display: none; }
+    .site-public-auth .auth-main { padding: 32px 24px; }
+    .site-public-auth .auth-card { max-width: 480px; }
+    .site-public-auth .auth-card h1 { font-size: 32px; }
+}
+@media (max-width: 440px) {
+    :is(.site-public, .site-public-auth) .public-footer-grid { grid-template-columns: 1fr 1fr; gap: 28px 16px; }
+    .public-footer-bottom { flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 0; }
+    :is(.site-public, .site-public-auth) .site-footer { padding-top: 40px; }
+    .site-public .public-page-hero h1 { font-size: 44px; }
+    .site-public-auth .auth-brand { padding: 24px; }
+}

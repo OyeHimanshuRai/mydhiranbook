@@ -100,7 +100,8 @@ class AdvanceInterestFormTest extends TestCase
         $this->assertStringContainsString('First month now', $html);
         $this->assertStringContainsString('<input type="hidden" name="advance_interest_months" value="0"', $html, 'switched off posts a plain 0');
         $this->assertStringContainsString('Next installment due', $html);
-        $this->assertStringContainsString("serverToday: '2026-11-24'", $html);
+        $this->assertStringContainsString('/dhiran/preview', $html);
+        $this->assertStringNotContainsString('monthsFromToday(', $html);
         $this->assertStringContainsString('Cash to hand over', $html);
         $this->assertStringContainsString('advance_months_choice: 2,', $html, 'the shop default months are preselected');
         $this->assertStringContainsString('advance_on: true,', $html, 'the switch starts on when the shop allows it');
@@ -233,7 +234,7 @@ class AdvanceInterestFormTest extends TestCase
         $this->assertMatchesRegularExpression('#action="[^"]*/loans/' . $l->id . '/pay-installment"[^>]*>.*?name="idempotency_key" value="[0-9a-f-]{36}"#s', $show);
 
         $list = fn () => $this->as(fn ($t) => $t->get(self::HOST . '/dhiran/loans'))->getContent();
-        $this->assertStringNotContainsString('Interest due', $list(), '30 days away: nothing to flag yet');
+        $this->assertDoesNotMatchRegularExpression('/Interest due \d{1,2} /', $list(), '30 days away: nothing to flag yet'); // the row's date flag, not the notices card
 
         \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-20 10:00', 'Asia/Kolkata'));
         $this->assertStringContainsString('Interest due 24 Dec', $list());

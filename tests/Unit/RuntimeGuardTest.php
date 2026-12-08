@@ -20,7 +20,7 @@ class RuntimeGuardTest extends TestCase
     private function prod(array $override = []): array
     {
         $c = [
-            'app' => ['env' => 'production', 'debug' => false, 'url' => 'https://dhiran.example.com', 'key' => 'base64:abc'],
+            'app' => ['env' => 'production', 'debug' => false, 'url' => 'https://dhiran.example.com', 'key' => 'base64:abc', 'trusted_proxies' => '127.0.0.1', 'direct_exposure' => false],
             'database' => ['default' => 'pgsql', 'connections' => ['pgsql' => ['driver' => 'pgsql']]],
             'queue' => ['default' => 'database'],
             'session' => ['secure' => true],
@@ -42,6 +42,26 @@ class RuntimeGuardTest extends TestCase
     public function test_production_accepts_valid_config(): void
     {
         RuntimeGuard::verifyConfig($this->prod(), dirname(__DIR__, 2));
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_production_refuses_empty_trusted_proxies_unless_direct_exposure_and_wildcards_always(): void
+    {
+        $refused = function (array $override): void {
+            try {
+                RuntimeGuard::verifyConfig($this->prod($override), dirname(__DIR__, 2));
+                $this->fail('accepted: '.json_encode($override));
+            } catch (\RuntimeException $e) {
+                $this->assertStringContainsString('TRUSTED_PROXIES', $e->getMessage());
+            }
+        };
+        $refused(['app.trusted_proxies' => '']);
+        RuntimeGuard::verifyConfig($this->prod(['app.trusted_proxies' => '', 'app.direct_exposure' => true]), dirname(__DIR__, 2));
+        foreach (['*', ' * ', '**', '127.0.0.1,*', '0.0.0.0/0', '127.0.0.1, ::/0'] as $list) { // DIRECT_EXPOSURE never excuses a wildcard
+            $refused(['app.trusted_proxies' => $list]);
+            $refused(['app.trusted_proxies' => $list, 'app.direct_exposure' => true]);
+        }
+        RuntimeGuard::verifyConfig($this->prod(['app.trusted_proxies' => '10.0.0.0/8,127.0.0.1']), dirname(__DIR__, 2));
         $this->addToAssertionCount(1);
     }
 

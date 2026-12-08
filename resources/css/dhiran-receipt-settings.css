@@ -112,7 +112,7 @@
 .rs-seg [role="tab"]:focus-visible { outline: var(--focus); outline-offset: 2px; }
 .rs-sample {
     display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); padding: 0 var(--sp-1);
-    color: var(--dh-link); font-size: var(--fl-fs-body); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+    color: var(--dh-link); font-size: var(--fl-fs-body); font-weight: 600; text-decoration-line: underline;
 }
 .rs-sample:hover { color: var(--dh-link-hover); }
 

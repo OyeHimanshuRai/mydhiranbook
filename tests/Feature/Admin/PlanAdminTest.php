@@ -19,7 +19,7 @@ class PlanAdminTest extends AdminTestCase
         $this->assertDatabaseHas('platform_audit_logs',['actor_admin_id'=>$admin->id,'action'=>'plan.updated','target_id'=>$plan->id]);
         // the public pricing page shows one 1-year term, no plan list and no price, whatever the plan rows say
         \Illuminate\Support\Facades\Auth::shouldUse('web'); // one app instance serves both sessions in a test
-        $this->get(route('site.pricing'))->assertOk()->assertSee('1 year of access')->assertDontSee('MyDhiranBook Monthly')->assertDontSee('MyDhiranBook Yearly')->assertDontSee('₹');
+        $this->get(route('site.pricing'))->assertOk()->assertSeeText('1 year of access')->assertDontSee('MyDhiranBook Monthly')->assertDontSee('MyDhiranBook Yearly')->assertDontSee('₹');
     }
     public function test_invalid_limits_are_refused_and_prices_cannot_be_changed(): void
     {

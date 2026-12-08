@@ -104,7 +104,7 @@ class AccessMatrixTest extends AdminTestCase
         return compact('a', 'b', 'ownerA', 'staffA', 'viewerA', 'ownerB', 'readerA', 'delegateA', 'roles', 'loan', 'cust', 'loanB', 'custB') + ['ids' => [
             'loan' => $loan->id, 'payment' => $pay->id, 'customer' => $cust->id, 'item' => $itemRow->id, 'attachment' => $att->id, 'token' => $token, 'doc' => 'pledge',
             'staff' => $staffA->id, 'role' => $roles['staff']->id, 'shop' => $a->id, 'plan' => Plan::orderBy('id')->value('id'),
-            'admin' => $targetAdmin->id,
+            'admin' => $targetAdmin->id, 'form' => 'new-loan',
         ], 'oldLoan' => $oldLoan, 'att' => $att];
     }
 
@@ -137,7 +137,7 @@ class AccessMatrixTest extends AdminTestCase
         $out = [];
         foreach (Route::getRoutes()->getRoutes() as $r) {
             $uri = $r->uri();
-            if ($uri === 'up' || str_starts_with($uri, 'storage')) { continue; }
+            if ($uri === 'up' || str_starts_with($uri, 'storage') || str_starts_with($uri, 'api/mobile/')) { continue; } // the phone API uses tokens, not this web session: tests/Feature/Mobile covers its 401/403/404
             $out[] = ['methods' => array_values(array_diff($r->methods(), ['HEAD'])), 'uri' => $uri, 'name' => $r->getName(),
                 'mw' => array_values(array_filter($r->gatherMiddleware(), 'is_string')), 'params' => $r->parameterNames()];
         }
@@ -307,6 +307,7 @@ class AccessMatrixTest extends AdminTestCase
         foreach ($this->routes() as $r) {
             if (! $this->isShopApp($r) || ! $r['params'] || $this->isAdminProtected($r)) { continue; }
             if ($r['params'] === ['doc']) { continue; } // the made-up sample documents: no object id, always the caller's own shop (SampleDocumentsTest)
+            if ($r['params'] === ['form']) { continue; } // form name is not an object id; ServerDraftTest covers caller-scoped drafts
             $url = $this->url($r, $w['ids']);
             foreach ($r['methods'] as $m) {
                 $res = $this->send($m, $url, $this->payload($w));
@@ -467,7 +468,7 @@ class AccessMatrixTest extends AdminTestCase
 
     // ───────────────────────── 4. admin sweep ─────────────────────────
 
-    /** "METHOD uri" => permission flag (null = any signed-in admin). New admin routes must be classified here. */
+    /** "METHOD uri" => permission flag (null = any admin; super_admin cannot be delegated). New routes must be classified here. */
     private const ADMIN_FLAGS = [
         'GET admin' => null,
         'GET admin/audit' => 'can_view_audit_logs',
@@ -477,6 +478,7 @@ class AccessMatrixTest extends AdminTestCase
         'GET admin/shops' => 'can_manage_shops',
         'GET admin/shops/{shop}' => 'can_manage_shops',
         'PATCH admin/shops/{shop}' => 'can_suspend_shop',
+        'POST admin/shops/{shop}/owner-password' => 'super_admin',
         'POST admin/shops/{shop}/subscription' => 'can_manage_subscriptions',
         'POST admin/shops/{shop}/extend' => 'can_manage_subscriptions',
         'POST admin/shops/{shop}/subscription/terminate' => 'can_manage_subscriptions',
@@ -501,6 +503,7 @@ class AccessMatrixTest extends AdminTestCase
             'POST admin/requests/{shop}/approve' => [], // no fields: always exactly one year
             'POST admin/requests/{shop}/reject' => ['reason' => 'ruthless audit'],
             'PATCH admin/shops/{shop}' => ['status' => 'suspended', 'reason' => 'ruthless audit'],
+            'POST admin/shops/{shop}/owner-password' => ['current_password' => 'Admin-pass-12345', 'password' => 'Replacement-pass-12345', 'password_confirmation' => 'Replacement-pass-12345', 'reason' => 'Owner requested a reset'],
             'POST admin/shops/{shop}/subscription' => ['plan' => 'dhiran_monthly', 'billing_cycle' => 'monthly', 'ends_at' => today()->addYears(5)->toDateString(), 'reason' => 'ruthless audit'], // after approve + extend the shop's term already ends ~2 years out; a grant may not shorten it
             'POST admin/shops/{shop}/subscription/terminate' => ['reason' => 'ruthless audit'],
             'PATCH admin/plans/{plan}' => ['grace_days' => 7, 'staff_limit' => 3, 'max_items' => 1000, 'reason' => 'ruthless audit'],
@@ -546,7 +549,7 @@ class AccessMatrixTest extends AdminTestCase
 
     public static function adminFlags(): array
     {
-        $flags = array_values(array_unique(array_filter(array_values(self::ADMIN_FLAGS), fn ($f) => $f && $f !== 'challenge')));
+        $flags = array_values(array_unique(array_filter(array_values(self::ADMIN_FLAGS), fn ($f) => $f && !in_array($f, ['challenge', 'super_admin']))));
         return array_combine($flags, array_map(fn ($f) => [$f], $flags));
     }
 

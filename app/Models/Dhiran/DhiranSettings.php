@@ -40,6 +40,8 @@ class DhiranSettings extends Model
         'sms_reminders_enabled',
         'reminder_days_before_due',
         'hidden_receipt_fields',
+        'receipt_customer_photo',
+        'receipt_item_photos',
         'notices_popup',
         'notices_off',
         'notices_forfeit_days',
@@ -72,13 +74,15 @@ class DhiranSettings extends Model
         'forfeiture_notice_days'        => 'integer',
         'reminder_days_before_due'      => 'integer',
         'hidden_receipt_fields'         => 'array',
+        'receipt_customer_photo'        => 'boolean',
+        'receipt_item_photos'           => 'boolean',
     ];
 
     /**
      * Receipt fields the owner may switch off, per receipt, grouped for the settings page. This is the single source
      * for the settings form, the save validation and the receipt views. The Loan Number is deliberately absent: it is
      * always printed (it is how a loan is found in the directory). Stored as hidden "receipt.key" strings, so a field
-     * added here later shows by default.
+     * added here later shows by default, except photos which require an explicit opt-in.
      */
     public const RECEIPT_FIELDS = [
         'pledge' => [
@@ -93,7 +97,11 @@ class DhiranSettings extends Model
                     'tenure' => 'Tenure', 'maturity_date' => 'Maturity date',
                 ],
                 'Borrower' => [
-                    'customer_name' => 'Name', 'customer_mobile' => 'Contact number', 'kyc_aadhaar' => 'Aadhaar', 'kyc_pan' => 'PAN',
+                    'customer_name' => 'Name', 'customer_mobile' => 'Contact number', 'kyc_aadhaar' => 'Aadhaar card', 'kyc_pan' => 'PAN',
+                ],
+                'Photos' => [
+                    'customer_photo' => 'Customer profile photo (top right)',
+                    'item_photos' => 'Pledged item photos (bottom)',
                 ],
                 'Items table' => [
                     'item_description' => 'Description', 'item_huid' => 'HUID (under description)', 'item_metal' => 'Metal',
@@ -168,6 +176,12 @@ class DhiranSettings extends Model
         ],
     ];
 
+    /** Photos stay off for existing shops until the owner chooses to print them. */
+    public const RECEIPT_PHOTO_OPTIONS = [
+        'pledge.customer_photo' => 'receipt_customer_photo',
+        'pledge.item_photos' => 'receipt_item_photos',
+    ];
+
     /** Every switchable "receipt.key" string. */
     public static function receiptKeys(): array
     {
@@ -186,9 +200,19 @@ class DhiranSettings extends Model
     /** `$show('key')`: is this field printed on the given receipt for this shop? */
     public static function receiptVisibility(int $shopId, string $receipt): \Closure
     {
-        $hidden = static::getForShop($shopId)->hidden_receipt_fields ?? [];
+        $printed = array_fill_keys(static::getForShop($shopId)->printedReceiptFields(), true);
 
-        return fn (string $key): bool => ! in_array("$receipt.$key", $hidden, true);
+        return fn (string $key): bool => isset($printed["$receipt.$key"]);
+    }
+
+    public function printedReceiptFields(): array
+    {
+        return array_values(array_filter(static::receiptKeys(), function (string $key): bool {
+            $photoOption = static::RECEIPT_PHOTO_OPTIONS[$key] ?? null;
+
+            return ! in_array($key, $this->hidden_receipt_fields ?? [], true)
+                && ($photoOption === null || (bool) $this->{$photoOption});
+        }));
     }
 
     /* ── Relationships ─────────────────────────────────── */

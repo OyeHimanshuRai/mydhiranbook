@@ -1,5 +1,7 @@
 # Deployment guide
 
+> **Production proxy configuration:** Production refuses to boot when `TRUSTED_PROXIES` is empty or `*`, unless `DIRECT_EXPOSURE=true` declares direct exposure. With nginx on the same host, set `TRUSTED_PROXIES=127.0.0.1` before rebuilding configuration caches. Never trust all proxy addresses: that permits forged client IP and scheme headers.
+
 Dhiran is a Laravel 12 app (PHP 8.4, PostgreSQL 16). Everything below was checked against the code in this repository. Items the code does not provide are marked `GAP:`.
 
 ## 1. Local scripts versus production
@@ -48,9 +50,40 @@ server {
 }
 ```
 
-Set nginx `client_max_body_size`, PHP `post_max_size` and `upload_max_filesize` to at least 32M, because a New Loan form can carry several photos and documents (each file is limited to 8 MB by the app).
+### Compression and caching (nginx)
 
-Only `public/` is web-reachable. Trusted proxies come from `TRUSTED_PROXIES` in `.env` (comma list of IPs/CIDRs, or `*`; empty = trust none). With this nginx terminating TLS directly leave it empty and keep `fastcgi_param HTTPS on`; behind a load balancer set it to the balancer's address so `X-Forwarded-Proto` is honoured.
+Measured read-only on the live site (2026-11-26): HTML is gzipped (4,780 B to 2,023 B) but `/build/assets/*.js` (378,542 B) and `*.css` (87,082 B for `dhiran-*.css`) are sent uncompressed, with no `Cache-Control`/`Expires`, so every visit revalidates or re-downloads them. nginx's default `gzip_types` is only `text/html`. The app does not serve `/build/*` (nginx serves the files straight from `public/`), so this is nginx config. Put the `gzip` lines in the `http {}` block (or the server block) and the `location` blocks in the server block, before `location ~ \.php$`:
+
+```nginx
+# http {} or server {}
+gzip on;
+gzip_vary on;
+gzip_comp_level 5;
+gzip_min_length 1024;
+gzip_proxied any;
+gzip_types text/css application/javascript text/javascript application/json image/svg+xml text/plain;
+
+# server {}
+# Vite output is content-hashed: a changed file gets a new name, so cache forever.
+location /build/assets/ {
+    access_log off;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    try_files $uri =404;
+}
+# manifest is read by PHP, not browsers; never cache it.
+location = /build/manifest.json { add_header Cache-Control "no-cache"; }
+```
+
+Notes:
+- `add_header` in a `location` replaces headers inherited from the server block; the app's security headers (X-Frame-Options, HSTS, ...) are added by PHP and are not affected, but headers you set with `add_header` at server level are lost inside these two locations. Repeat them there if you have any.
+- Brotli is optional (needs `libnginx-mod-http-brotli-filter` or a build with ngx_brotli; `brotli on; brotli_comp_level 5; brotli_types <same list as gzip_types>;`). Measured sizes of `app-*.js` (349,631 B raw): gzip -9 108,050 B, brotli 94,759 B (about 12 percent smaller than gzip). On this shared host gzip alone is the safe default.
+- Verify after `nginx -t && systemctl reload nginx`:
+  `curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' https://mydhiranbook.shop/build/assets/<file>.js` must show `content-encoding: gzip` and `cache-control: public, max-age=31536000, immutable`, and `curl -w '%{size_download}'` must be well below the raw size.
+- `public/build` files are replaced, never edited, on deploy; old hashed files may stay on disk, so a long cache is safe.
+
+Set nginx `client_max_body_size`, PHP `post_max_size` and `upload_max_filesize` to at least 32M, because a New Loan form can carry several photos and documents (each file is limited to 8 MB by the app). Set PHP `max_file_uploads` to 100 as well: a New Loan takes up to 3 photos per item, and the default of 20 caps the whole form (the form refuses to submit past the server's own limit).
+
+Only `public/` is web-reachable. Trusted proxies come from `TRUSTED_PROXIES` in `.env` (comma list of IPs/CIDRs; `*` trusts every sender and is refused in production). Production refuses to boot unless `TRUSTED_PROXIES` names at least one proxy (use `127.0.0.1` for nginx on the same host, or the load balancer's address so `X-Forwarded-Proto` is honoured) or `DIRECT_EXPOSURE=true` says the app is reachable from the internet with nothing in front of it. With the nginx in this guide (TLS ends in nginx, `fastcgi_param HTTPS on`), `TRUSTED_PROXIES=127.0.0.1` is the right value.
 
 `GET /up` is the Laravel health route (`withRouting(health: '/up')`).
 
@@ -70,6 +103,7 @@ Session / cache / queue
 - `CACHE_STORE=file`
 - `QUEUE_CONNECTION=database` (code default), `QUEUE_NAME` (queue name on the `jobs` table; code default `dhiran-local`, `.env.example` uses `dhiran-production`)
 - Sessions and cache are file based under `storage/framework/`; with several app servers they would need shared storage. Not configured.
+- Optional, for several app servers or heavy use: only the `file` cache store and the `file` session driver are configured in this repo (`config/cache.php` has just that store; `config/database.php` has no redis connection). To move to Redis or the database you must first add that store/connection to the config (`redis`: PHP extension or predis plus `REDIS_*` keys; `database`: the `session:table` / `cache:table` migrations, at the price of a PostgreSQL query per request), then set `SESSION_DRIVER` / `CACHE_STORE`. Local/testing environments are pinned to `file` by `RuntimeGuard`, so this is a production-only choice. The default `file` is fine for one server.
 
 Mail (config/mail.php; only the `smtp` mailer is defined besides `log`)
 - `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT` (587), `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`
@@ -90,6 +124,7 @@ Other keys read by config but not in `.env.example`: `BCRYPT_ROUNDS` (default 12
 - `queue.default` is not `sync`, `null` or empty
 - `session.secure` is `true` (`SESSION_SECURE_COOKIE=true`)
 - `mail.default` is not `log`, `array` or empty
+- `TRUSTED_PROXIES` is neither empty nor `*`, or `DIRECT_EXPOSURE=true` is set
 
 Nothing else is enforced (it does not check that SMTP works, or that a worker is running). Because the guard runs on app boot, `.env` must be complete before any `php artisan` call, including the `package:discover` that Composer runs after install.
 
@@ -107,30 +142,34 @@ composer install --no-dev --optimize-autoloader
 php artisan key:generate            # only if APP_KEY is empty
 php artisan migrate --force
 php artisan db:seed --class=PlanSeeder --force
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
+php artisan optimize                # = config:cache + event:cache + route:cache + view:cache
 chown -R www-data:www-data storage bootstrap/cache
 chmod -R u+rwX,g+rwX storage bootstrap/cache
 ```
 
+- Speed settings on the server: enable OPcache (`opcache.enable=1`, `opcache.memory_consumption=128`, `opcache.validate_timestamps=0` and reload PHP-FPM on each deploy), keep `composer install --no-dev --optimize-autoloader`, and run `php artisan optimize` after every deploy (and `php artisan optimize:clear` first if a cache looks stale). `config:cache` means `.env` is read only when caches are rebuilt, so rebuild after editing `.env`.
+- The list and search indexes (`dhiran_loans` by shop/created_at and shop/loan_date, `customers` by shop/first_name, `dhiran_payments` by shop/payment_date) come with `php artisan migrate --force`. Name and address search uses `ILIKE '%text%'`, which a normal index cannot serve; on a book of tens of thousands of customers the next step would be the `pg_trgm` extension with GIN indexes (needs a database superuser to create the extension, so it is not in the migrations).
+
 - Seeder class is `Database\Seeders\PlanSeeder` (also what `DatabaseSeeder` calls). It defines `dhiran_monthly` and `dhiran_yearly`. Do not run `DemoSeeder` in production: it creates demo owners and a synthetic admin (`admin@dhiran.test`).
 - `storage:link` is not needed: `config/filesystems.php` has only the private `local` disk (`storage/app/private`) and `links` is empty. Uploads are served through controllers.
-- `route:cache` was not run here; `routes/web.php` uses controller routes only (no closures found by a text search), but run it once and check `php artisan route:list` on the server.
+- Route caching and the full `php artisan optimize` sequence were verified on both live releases. After route changes, rebuild caches in the inactive release and verify its routes before switching traffic.
 - Logs: daily files `storage/logs/dhiran-YYYY-MM-DD.log`, 14 days kept (config/logging.php, level debug); no logrotate needed.
 
 ### Cron
 
 ```
-* * * * * cd /var/www/dhiran && php artisan schedule:run >> /dev/null 2>&1
+* * * * * www-data /usr/bin/flock -n /var/www/mydhiranbook/storage/framework/scheduler.lock /usr/bin/php8.4 /var/www/mydhiranbook-current/artisan schedule:run >> /var/www/mydhiranbook/storage/logs/scheduler.log 2>&1
 ```
 
-Scheduled in `routes/console.php`, all `withoutOverlapping()`:
+Install this entry in the system cron file (it includes the service account). Output is retained privately and rotated daily.
+
+Scheduled in `routes/console.php`, daily tasks use `withoutOverlapping()`; a separate scheduler heartbeat runs every minute:
 - `dhiran:accrue-interest` daily
 - `dhiran:forfeiture-check` daily
 - `subscription:check-expiry` daily (active -> grace -> expired bookkeeping)
 - `dhiran:purge-old-loan-uploads` daily
 - `dhiran:prune-idempotency-keys` daily
+- `dhiran:push-notices` daily 08:30 (phone-app push; sends nothing until a device registers a push token)
 
 ### Queue worker
 
@@ -160,30 +199,52 @@ WantedBy=multi-user.target
 
 Create the first super admin on the server: `php artisan dhiran:create-admin you@example.com --name="Your Name"`. It prints a random temporary password once. Sign in at `/admin/login` within 24 hours: the app then shows a TOTP secret, enrols TOTP on the first valid code and issues recovery codes. First enrolment is refused after 24 hours from creation or the last password reset; use "Forgot password" on `/admin/login`: the emailed reset reopens the window and discards any authenticator secret that was shown but never confirmed. Admin sign-in is password plus TOTP.
 
+## 7b. Sign-in limits, Content-Security-Policy and uploaded files
+
+- Sign-in: besides the per-IP route throttle (5 a minute) and the per-account-and-IP limit (5 a minute), each account (shop user by email or mobile, platform admin by email) may fail at most 30 sign-ins an hour from any address; a successful sign-in does not reset that count. The counters live in the cache (`file` store here), so emptying `storage/framework/cache/data` also lifts a lock-out.
+- Content-Security-Policy (`app/Http/Middleware/SecurityHeaders.php`):
+  - Enforced on every page: `object-src 'none'; base-uri 'self'; frame-ancestors 'none'`.
+  - Report-only, full policy: `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`. The browser console shows what it would block; there is no report endpoint.
+  - What the pages need: the Vite assets in `/build/assets` (same origin, no CDN, no web fonts, no Razorpay); `data:` and `blob:` images for photo and camera previews (the camera itself, `getUserMedia`, is governed by Permissions-Policy `camera=(self)`, not CSP); same-origin `fetch` for search and Turbo.
+  - Why `script-src` is not enforced yet: the app uses Alpine's standard build, which compiles `x-data`/`@click` expressions with `new Function` and therefore needs `'unsafe-eval'`; the pages also have 13 inline `<script>` blocks, 33 inline `on...=` handlers and inline `style=` attributes, which need `'unsafe-inline'`. A script policy that allows both protects almost nothing. To enforce one: move the inline scripts and handlers into the bundle (or give them a per-request nonce), switch to the `@alpinejs/csp` build and rewrite the inline Alpine expressions as registered components, then drop `'unsafe-eval'`/`'unsafe-inline'` from `script-src` and move the whole policy to `Content-Security-Policy`. Until then keep watching the report-only console output after UI changes.
+- Uploaded files: images are sent with `Content-Security-Policy: sandbox` and `X-Content-Type-Options: nosniff`. PDFs open inline in the browser's own viewer (owner decision) with `nosniff` and `Cross-Origin-Resource-Policy: same-origin` but without `sandbox`, because Chromium's PDF viewer refuses to show a sandboxed document (the code comment in `DhiranController::showAttachment` records this). Uploads are limited to JPEG, PNG and PDF, stored outside `public/` and only served through a shop-scoped controller.
+
 ## 8. Backups
 
+Two things must be backed up, and they must be backed up TOGETHER and kept SEPARATELY: the database dump and `APP_KEY`. Borrower PAN and ID numbers (`customers.pan`, `customers.id_number`, `dhiran_loans.kyc_pan`) and admin TOTP secrets are encrypted with `APP_KEY`; a dump without the key cannot be read for those columns, and a key without a dump is useless. Never put both, unencrypted, in the same place, and never commit either.
+
 ```bash
-# database (nightly, keep copies off the server)
-pg_dump -Fc -h <host> -U <user> <database> > dhiran-$(date +%F).dump
-# files: private uploads (customer photos, attachments) and .env
-tar czf dhiran-files-$(date +%F).tgz -C /var/www/dhiran storage/app/private .env
+# nightly on the server, as the app user; the key file is created once (see below)
+umask 077
+STAMP=$(date +%F)
+pg_dump -Fc -h <host> -U <user> <database> \
+  | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+        --passphrase-file /root/.dhiran-backup-pass -o /var/backups/dhiran/db-$STAMP.dump.gpg
+tar czf - -C /var/www/dhiran storage/app/private \
+  | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+        --passphrase-file /root/.dhiran-backup-pass -o /var/backups/dhiran/files-$STAMP.tgz.gpg
+# APP_KEY (and the whole .env) separately, once, and again whenever .env changes:
+gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+    --passphrase-file /root/.dhiran-backup-pass -o /var/backups/dhiran/env-$STAMP.gpg /var/www/dhiran/.env
+find /var/backups/dhiran -type f -mtime +30 -delete
 ```
 
-Restore: `pg_restore -d <new_db> dhiran-YYYY-MM-DD.dump`, unpack `storage/app/private`, then run the verification steps below. Store `.env` backups encrypted; it holds `APP_KEY` (without the same `APP_KEY`, encrypted columns cannot be read: admin `two_factor_secret` and borrower PII in `customers.pan`, `customers.id_number`, `dhiran_loans.kyc_pan` — losing the key loses that data; never rotate it without re-encrypting). Test a restore before launch.
+- Passphrase: generate it once (`openssl rand -base64 32 > /root/.dhiran-backup-pass; chmod 600 ...`), and ALSO store it in the owner's password manager. Without the passphrase the backups cannot be opened. Do not keep the only copy on the same server.
+- Off-site: copy `/var/backups/dhiran/*.gpg` to a place the server cannot overwrite or delete (another machine or a bucket with versioning, `rclone copy` or `rsync` from a cron on the other side); the files are already encrypted, so the storage need not be trusted. Keep `APP_KEY` copies (`env-*.gpg`) separate from where the database dumps go if you can: then losing one place leaks nothing readable.
+- Retention: 30 days of nightly copies on the server (the `find` line), longer off-site (for example monthly for a year). You can lose at most one day of loans, so also dump before every upgrade (section 9).
+- Restore (test this before launch and after any change to the setup): `gpg --decrypt db-YYYY-MM-DD.dump.gpg | pg_restore -d <new_db> --clean --if-exists`, unpack `files-*.tgz.gpg` the same way into `storage/app/private`, put the matching `.env` (same `APP_KEY`) in place, then check one loan with a PAN opens. Without the same `APP_KEY`, the encrypted columns cannot be read; never rotate the key without re-encrypting them.
 
 ## 9. Upgrade and rollback
 
-Upgrade:
+The live MyDhiranBook host now uses two separate PHP-FPM web environments and complete immutable releases. The current procedure is documented in [the operations runbook](operations-runbook.md). The older single-directory maintenance deployment must not be used on this host.
 
 ```bash
-php artisan down
-git pull        # or deploy the new release
-composer install --no-dev --optimize-autoloader
-pg_dump -Fc ... > pre-upgrade.dump
-php artisan migrate --force
-php artisan config:cache && php artisan route:cache && php artisan view:cache
-sudo systemctl restart dhiran-queue
-php artisan up
+bash /opt/mydhiranbook-operations/release.sh deploy RELEASE_ID
+bash /opt/mydhiranbook-operations/release.sh rollback
 ```
 
-Rollback: put the app down, restore the previous code and `composer install`, then if the release included migrations restore `pre-upgrade.dump` (migrations are not assumed to have working `down()` methods; this was not checked) and rebuild the caches. Never delete shop data: the product has no automatic data deletion.
+Stage a checked release with dependencies and assets before deployment. The script verifies an encrypted backup by restoring into an isolated database, checks the inactive environment, switches nginx and the worker release, then checks the public website. Any failure restores the previous traffic/worker release and verifies recovery. Two running releases remain available. Pending migrations require an explicit checksum allowlist and compatibility with both versions.
+
+Automatic code rollback never restores an old production database or discards writes accepted after deployment. A destructive schema change requires a separate expand/contract plan. Real disaster recovery must reconcile writes since the backup recovery point before deliberately changing database targets.
+
+The independent host monitor runs every minute and alerts the configured owner on failures/recoveries. Daily encrypted backups include a real isolated restore rehearsal. External uptime monitoring and off-site copies still require the owner's service accounts/destination; local timers are not proof those external protections exist.

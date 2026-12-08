@@ -99,7 +99,10 @@ class DhiranReportTotalsTest extends TestCase
         // Page 2's first row continues from the 20 rows before it.
         $page2 = $this->render('reportCashbook', ['from' => $from->toDateString(), 'to' => now()->toDateString(), 'per_page' => 20, 'page' => 2]);
         $afterRow21 = $opening - array_sum(range(10201, 10221));
-        $this->assertStringContainsString('data-running-balance>' . \App\Support\IndianNumber::rupee($afterRow21, 2) . '<', $page2);
+        $document = new \DOMDocument();
+        @$document->loadHTML('<?xml encoding="UTF-8">' . $page2);
+        $balances = (new \DOMXPath($document))->query('//*[@data-running-balance]');
+        $this->assertSame(\App\Support\IndianNumber::rupee($afterRow21, 2), trim($balances->item(0)->textContent));
     }
 
     public function test_profitability_has_a_period_picker_pages_and_totals_every_loan(): void

@@ -6,12 +6,12 @@
 @import "./ui-fluid.css";
 
 .adm { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--dh-bg); color: var(--dh-ink);
-    font: var(--fs-md)/var(--lh-body) var(--font-body); -webkit-text-size-adjust: 100%; }
+    font: var(--fs-base)/var(--lh-body) var(--font-body); -webkit-text-size-adjust: 100%; }
 .adm *, .adm *::before, .adm *::after { box-sizing: border-box; }
-.adm a { color: var(--dh-link); text-underline-offset: 2px; }
+.adm a { color: var(--dh-link); }
 .adm a:hover { color: var(--dh-link-hover); }
 .adm h1, .adm h2, .adm h3 { line-height: var(--lh-tight); margin: 0; overflow-wrap: anywhere; }
-.adm h1 { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.01em; }
+.adm h1 { font-size: var(--fs-h1); font-weight: 600; letter-spacing: -.01em; }
 .adm h2 { font-size: var(--fs-lg); font-weight: 600; }
 .adm p { margin: 0 0 var(--sp-3); }
 .adm :is(a, button, input, select, textarea, summary):focus-visible { outline: var(--focus); outline-offset: 2px; }
@@ -24,11 +24,11 @@
 
 /* ---- shell ---- */
 .adm-side { background: var(--dh-sidebar); color: var(--dh-sidebar-ink); display: flex; flex-direction: column; padding: var(--sp-4); }
-.adm-brand { display: inline-flex; align-items: center; min-height: var(--tap); font: 400 30px/1 var(--font-display); letter-spacing: -.02em; color: var(--dh-sidebar-ink-strong) !important; text-decoration: none; }
+.adm-brand { display: inline-flex; align-items: center; min-height: var(--tap); font: 400 30px/1 var(--font-display); letter-spacing: -.02em; color: var(--dh-sidebar-ink-strong) !important; text-decoration-line: none; }
 .adm-brand span { color: var(--kh-on-cloth-soft); }
 .adm-top .adm-brand span { color: var(--kh-cloth); }
 .adm-nav { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: var(--sp-4); }
-.adm-nav a { display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--sp-3); border-radius: var(--r-sm); color: var(--dh-sidebar-ink); text-decoration: none; font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
+.adm-nav a { display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--sp-3); border-radius: var(--r-sm); color: var(--dh-sidebar-ink); text-decoration-line: none; font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
 .adm-nav a:hover { background: var(--dh-sidebar-hover); color: #fff; }
 .adm-nav a[aria-current] { background: var(--dh-sidebar-active); color: var(--dh-sidebar-active-ink); }
 .adm-side :is(a, button):focus-visible { outline-color: var(--kh-focus-on-cloth); }
@@ -90,7 +90,7 @@
 /* The margin line on every money card. */
 .adm-stat::before { content: ""; position: absolute; top: 0; bottom: 0; left: 10px; width: 1px; background: var(--kh-margin); opacity: .35; }
 .adm-stat dt { font-size: var(--fs-sm); font-weight: 500; color: var(--kh-text-2); margin: 0 0 var(--sp-1); }
-.adm-stat dd { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.adm-stat dd { margin: 0; font-size: var(--fs-figure); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .adm-stat small { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); color: var(--dh-muted); }
 @media (min-width: 560px) { .adm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1100px) { .adm-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -112,8 +112,8 @@
 .adm-badge--bad::before { border-radius: 0; }
 
 /* ---- buttons ---- */
-.adm-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--fl-ctl-h); padding: 0 var(--fl-btn-px); border: 1px solid var(--kh-ink); border-radius: var(--kh-radius-btn);
-    background: var(--kh-ink); color: #fff; box-shadow: 0 1px 2px rgba(10, 18, 38, .35); font: 600 var(--fl-fs-body)/1.15 var(--font-body); cursor: pointer; text-decoration: none; transition: background .15s var(--ease-out); }
+.adm-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--fl-ctl-h); min-width: 0; max-width: 100%; padding: var(--sp-2) var(--fl-btn-px); border: 1px solid var(--kh-ink); border-radius: var(--kh-radius-btn);
+    background: var(--kh-ink); color: #fff; box-shadow: 0 1px 2px rgba(10, 18, 38, .35); font: 600 var(--fl-fs-body)/1.15 var(--font-body); cursor: pointer; text-decoration-line: none; transition: background .15s var(--ease-out); }
 .adm-btn:hover { background: var(--kh-ink-2); border-color: var(--kh-ink-2); }
 .adm-btn--ghost { background: var(--kh-panel); color: var(--kh-ink); border-color: var(--kh-btn-edge); box-shadow: none; }
 .adm-btn--ghost:hover { background: var(--kh-ink-soft); border-color: var(--kh-ink-edge); }
@@ -160,8 +160,8 @@
     --tb-pad: 14px;
 }
 .adm-tablewrap { overflow-x: auto; }
-.adm-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.adm-table th { text-align: left; height: var(--tb-head-h); background: var(--tb-head); box-shadow: inset 0 -1px 0 var(--kh-rule); color: var(--kh-text-2); font-size: var(--kh-fs-label); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; padding: 0 var(--tb-pad); vertical-align: middle; white-space: nowrap; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: var(--fl-fs-cell); }
+.adm-table th { text-align: left; height: var(--tb-head-h); background: var(--tb-head); box-shadow: inset 0 -1px 0 var(--kh-rule); color: var(--kh-text-2); font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; padding: 0 var(--tb-pad); vertical-align: middle; white-space: nowrap; }
 .adm-table td { padding: 12px var(--tb-pad); vertical-align: middle; overflow-wrap: anywhere; min-width: 0; }
 @media (min-width: 720px) {
     .adm-table :is(th, td):first-child { padding-inline-start: 20px; }
@@ -194,6 +194,18 @@ td.adm-empty strong { display: block; color: var(--dh-ink); font-size: var(--fs-
     .adm-table .r { text-align: left; }
 }
 
+/* Read-only phone records follow the shop's label/value arrangement.
+   Editable tables keep their existing form layout. */
+@media (max-width: 559px) {
+    .adm-table:not(:has(input, select, textarea)) td[data-label] {
+        display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+        gap: 0 var(--fl-record-gap); padding-block: var(--fl-record-py); text-align: right;
+    }
+    .adm-table:not(:has(input, select, textarea)) td[data-label]::before {
+        flex: 0 1 42%; padding: 0; text-align: left;
+    }
+}
+
 /* ---- pagination ---- */
 .adm-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--dh-line); font-size: var(--fs-sm); color: var(--dh-muted); }
 .adm-pager nav { display: flex; gap: var(--sp-2); }
@@ -211,7 +223,7 @@ td.adm-empty strong { display: block; color: var(--dh-ink); font-size: var(--fs-
 .adm-auth { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--sp-5) var(--sp-4); background: var(--kh-cloth); }
 .adm-auth-card { width: 100%; max-width: 440px; background: var(--dh-white); border-radius: var(--kh-radius-card); padding: var(--sp-6) var(--sp-5); box-shadow: 0 18px 48px color-mix(in srgb, #000 35%, transparent); }
 @media (min-width: 480px) { .adm-auth-card { padding: var(--sp-6); } }
-.adm-auth-brand { display: block; margin-bottom: var(--sp-5); text-align: center; font: 400 38px/1 var(--font-display); letter-spacing: -.02em; color: var(--dh-sidebar-ink-strong) !important; text-decoration: none; }
+.adm-auth-brand { display: block; margin-bottom: var(--sp-5); text-align: center; font: 400 38px/1 var(--font-display); letter-spacing: -.02em; color: var(--dh-sidebar-ink-strong) !important; text-decoration-line: none; }
 .adm-auth-brand span { color: var(--kh-cloth); }
 .adm-auth-card h1 { font-size: var(--fs-xl); margin-bottom: var(--sp-2); }
 .adm-auth-card .lead { color: var(--dh-muted); font-size: var(--fs-sm); }
@@ -219,7 +231,7 @@ td.adm-empty strong { display: block; color: var(--dh-ink); font-size: var(--fs-
 .adm-auth-card .adm-btn { margin-top: var(--sp-5); }
 .adm .adm-auth-links { margin: var(--sp-4) 0 0; display: flex; flex-wrap: wrap; gap: 0 var(--sp-5); font-size: var(--fs-sm); }
 .adm-auth-links a, .adm-auth-links button { display: inline-flex; align-items: center; min-height: var(--tap); }
-.adm-link-btn { border: 0; background: none; padding: 0; color: var(--dh-link); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.adm-link-btn { border: 0; background: none; padding: 0; color: var(--dh-link); font: inherit; font-weight: 600; text-decoration-line: underline; cursor: pointer; }
 .adm .adm-auth-foot { margin: var(--sp-5) 0 0; font-size: var(--fs-xs); color: var(--ui-on-navy-soft); text-align: center; }
 .adm-auth .adm-code { font-size: var(--fs-sm); letter-spacing: .06em; }
 

@@ -57,6 +57,7 @@ Route::prefix('admin')->group(function() {
         Route::get('/',[Platform::class,'dashboard']); Route::get('/audit',[Platform::class,'audit']);
         Route::get('/requests',[AdminShops::class,'requests']); Route::post('/requests/{shop}/approve',[AdminShops::class,'approve']); Route::post('/requests/{shop}/reject',[AdminShops::class,'reject']); Route::post('/shops/{shop}/extend',[AdminShops::class,'extend']);
         Route::get('/shops',[AdminShops::class,'index']); Route::get('/shops/{shop}',[AdminShops::class,'show']); Route::patch('/shops/{shop}',[AdminShops::class,'update']);
+        Route::post('/shops/{shop}/owner-password',[AdminShops::class,'resetOwnerPassword'])->middleware('throttle:5,1');
         Route::post('/shops/{shop}/subscription',[AdminBilling::class,'updateShopSubscription']); Route::post('/shops/{shop}/subscription/terminate',[AdminBilling::class,'terminateShopSubscription']);
         Route::get('/plans',[AdminPlans::class,'index']); Route::patch('/plans/{plan}',[AdminPlans::class,'update']);
         Route::get('/accounts',[Platform::class,'admins']); Route::post('/accounts',[Platform::class,'storeAdmin']); Route::patch('/accounts/{admin}',[Platform::class,'updateAdmin']);
@@ -85,4 +86,13 @@ Route::middleware('shop')->group(function () {
     Route::put('/staff/{staff}',[\App\Http\Controllers\StaffController::class,'update'])->middleware('can:staff.manage')->name('staff.update');
     Route::delete('/staff/{staff}',[\App\Http\Controllers\StaffController::class,'destroy'])->middleware('can:staff.manage')->name('staff.destroy');
     Route::patch('/staff/{staff}/reactivate',[\App\Http\Controllers\StaffController::class,'reactivate'])->middleware('can:staff.manage')->name('staff.reactivate');
+});
+
+Route::get('/sitemap.xml', \App\Http\Controllers\SitemapController::class);
+Route::get('/robots.txt', function () {
+    $rules = "User-agent: *\nAllow: /\n";
+    foreach (['/admin', '/dhiran', '/settings', '/staff', '/subscription', '/onboarding', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/pending', '/access-ended', '/account-blocked', '/up'] as $path) {
+        $rules .= "Disallow: {$path}\n";
+    }
+    return response($rules.'Sitemap: '.rtrim(config('app.url'), '/')."/sitemap.xml\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
 });

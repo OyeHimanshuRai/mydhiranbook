@@ -18,6 +18,71 @@ class SiteTest extends TestCase
         foreach (self::PAGES as $p) { $this->get($p)->assertOk(); }
     }
 
+    public function test_public_pages_and_account_forms_share_one_navigation_and_complete_footer(): void
+    {
+        foreach (array_merge(self::PAGES, ['/login', '/register', '/forgot-password', '/reset-password/demo?email=demo@example.test']) as $path) {
+            $html = $this->get($path)->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, 'data-public-nav>'), $path);
+            $this->assertSame(1, substr_count($html, '<footer class="site-footer"'), $path);
+            $this->assertStringContainsString('aria-controls="site-nav"', $html, $path);
+            foreach (['/', '/#workflow', '/pricing', '/contact', '/login', '/register', '/terms', '/privacy', '/forgot-password'] as $href) {
+                $this->assertStringContainsString('href="'.$href.'"', $html, $path);
+            }
+        }
+    }
+
+    public function test_navigation_identifies_the_current_page(): void
+    {
+        foreach (['/' => 'Home', '/pricing' => 'Pricing', '/contact' => 'Contact', '/login' => 'Sign in', '/register' => 'Get started'] as $path => $label) {
+            $html = $this->get($path)->assertOk()->getContent();
+            $dom = new \DOMDocument;
+            @$dom->loadHTML($html);
+            $active = (new \DOMXPath($dom))->query('//header//a[@aria-current="page"]');
+            $this->assertCount(1, $active, $path);
+            $this->assertStringContainsString($label, $active->item(0)->textContent, $path);
+        }
+    }
+
+    public function test_contact_uses_only_configured_details_and_help_links(): void
+    {
+        config(['business.email' => 'support@example.test']);
+        $this->get('/contact')->assertOk()->assertSee('mailto:support@example.test', false)->assertSee('href="/forgot-password"', false);
+        config(['business.email' => null]);
+        $html = $this->get('/contact')->assertOk()->getContent();
+        $this->assertStringNotContainsString('mailto:', $html);
+        $this->assertStringContainsString('[business email]', $html);
+    }
+
+    public function test_home_demonstrates_dhiran_with_a_public_synthetic_screen_and_keeps_registration_available(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('data-laptop-hero', $html);
+        $this->assertStringContainsString('data-laptop-model="/models/landing/tevy-laptop.glb"', $html);
+        $this->assertStringNotContainsString('class="hl-deck"', $html);
+        $this->assertStringContainsString('data-laptop-screen="/images/landing/dhiran-active-loan.jpg"', $html);
+        $this->assertStringContainsString('src="/images/landing/dhiran-active-laptop.jpg"', $html);
+        $this->assertFileExists(public_path('images/landing/dhiran-active-laptop.jpg'));
+        $this->assertStringContainsString('Synthetic demonstration data', $html);
+        $this->assertStringContainsString('href="/register"', $html);
+        $this->assertStringNotContainsString('/dhiran/borrowers/', $html);
+        $this->assertStringNotContainsString('/dhiran/attachments/', $html);
+        $this->assertSame([1280, 720], array_slice(getimagesize(public_path('images/landing/dhiran-active-loan.jpg')), 0, 2));
+    }
+
+    public function test_home_keeps_hero_actions_and_animation_without_the_extra_notes_or_scroll_button(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+        $hero = substr($html, strpos($html, '<section class="hl-hero"'));
+        $hero = substr($hero, 0, strpos($hero, '</section>'));
+        $this->assertStringContainsString('href="/register"', $hero);
+        $this->assertStringContainsString('href="/pricing"', $hero);
+        $this->assertStringContainsString('data-laptop-hero', $hero);
+        $this->assertStringContainsString('id="laptop-open"', $hero);
+        $this->assertStringNotContainsString('One year of access after shop approval', $hero);
+        $this->assertStringNotContainsString('Scroll to open your book', $hero);
+        $this->assertStringNotContainsString('<figcaption>', $hero);
+    }
+
     public function test_pricing_shows_the_one_year_term_without_prices_or_buy_button(): void
     {
         (new PlanSeeder)->run();

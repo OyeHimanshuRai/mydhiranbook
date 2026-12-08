@@ -19,6 +19,7 @@ class AdminSecurityTest extends AdminTestCase
     {
         (new PlanSeeder)->run(); $this->signIn($this->admin());
         $shop=self::createDhiranShop(['name'=>'Audit Shop']); $plan=Plan::where('code','dhiran_yearly')->first();
+        self::userWithRole($shop,['name'=>'Audit Owner','email'=>'audit-owner@example.test','password'=>'Owner-pass-12345']);
         $support=$this->admin(['email'=>'support@example.test','role'=>'support','permissions'=>[]]);
         $ends=today()->addYears(2)->toDateString();
         $p1=\App\Models\Shop::create(['name'=>'Waiting A','status'=>'pending']); $p2=\App\Models\Shop::create(['name'=>'Waiting B','status'=>'pending']);
@@ -26,6 +27,7 @@ class AdminSecurityTest extends AdminTestCase
             'POST admin/requests/{shop}/approve'=>['/admin/requests/'.$p1->id.'/approve',['plan'=>'dhiran_yearly','billing_cycle'=>'yearly','ends_at'=>$ends]],
             'POST admin/requests/{shop}/reject'=>['/admin/requests/'.$p2->id.'/reject',['reason'=>'Audit']],
             'POST admin/shops/{shop}/extend'=>['/admin/shops/'.$shop->id.'/extend',[]],
+            'POST admin/shops/{shop}/owner-password'=>['/admin/shops/'.$shop->id.'/owner-password',['current_password'=>'Admin-pass-12345','password'=>'Replacement-pass-12345','password_confirmation'=>'Replacement-pass-12345','reason'=>'Owner requested a reset']],
             'PATCH admin/shops/{shop}'=>['/admin/shops/'.$shop->id,['status'=>'suspended','reason'=>'Audit']],
             'POST admin/shops/{shop}/subscription'=>['/admin/shops/'.$shop->id.'/subscription',['plan'=>'dhiran_yearly','billing_cycle'=>'yearly','ends_at'=>$ends,'reason'=>'Audit']],
             'POST admin/shops/{shop}/subscription/terminate'=>['/admin/shops/'.$shop->id.'/subscription/terminate',['reason'=>'Audit']],

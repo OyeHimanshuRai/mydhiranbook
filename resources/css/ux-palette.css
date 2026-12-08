@@ -1,6 +1,6 @@
 /* ux-palette: command palette (Ctrl/Cmd K), its trigger button and the shortcuts help. Tokens only; no yellow, no fills for warnings. */
 
-/* ---- trigger: a quiet pill bottom-right on tablets and desktops, a round search button bottom-left on phones ---- */
+/* ---- trigger: a quiet pill bottom-right on tablets and desktops; on phones a header button (.dh-search-btn) ---- */
 .pal-fab {
     position: fixed; right: 16px; bottom: 16px; z-index: 35;
     display: inline-flex; align-items: center; gap: var(--sp-2); height: 36px; padding: 0 var(--sp-3);
@@ -10,12 +10,11 @@
 }
 .pal-fab:hover { border-color: var(--dh-accent-line); color: var(--dh-ink); }
 .pal-fab svg { flex: none; }
+/* Phones: no floating button (it covered form labels and the Save bar); the search button sits in the header beside the bell. */
+.dh-bell.dh-search-btn { display: none; }
 @media (max-width: 767.98px) {
-    .pal-fab {
-        right: auto; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-        width: 44px; height: 44px; padding: 0; justify-content: center;
-    }
-    .pal-fab-text, .pal-fab .pal-kbd { display: none; }
+    .pal-fab { display: none; }
+    .dh-bell.dh-search-btn { display: grid; }
 }
 @media print { .pal-fab { display: none; } }
 
@@ -52,8 +51,11 @@
 .pal-gh { padding: var(--sp-3) var(--sp-2) var(--sp-1); color: var(--dh-muted); font: 600 11px/1.2 var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
 .pal-o {
     display: flex; flex-direction: column; gap: 2px; min-height: 44px; justify-content: center; padding: var(--sp-2) var(--sp-3);
-    border-radius: var(--kh-radius); color: var(--dh-ink); text-decoration: none; cursor: pointer;
+    border-radius: var(--kh-radius); color: var(--dh-ink); text-decoration-line: none; cursor: pointer;
 }
+/* A loan or customer row: the photo sits left of the two text lines. */
+.pal-o:has(.pal-o-face) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; }
+.pal-o-face { grid-row: span 2; }
 .pal-o-label { font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .pal-o-sub { color: var(--dh-muted); font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
 .pal-o.is-active { background: var(--dh-accent-soft); box-shadow: inset 3px 0 0 var(--dh-accent); }
@@ -78,5 +80,4 @@
 }
 
 /* A page with the sticky totals bar (New Loan, Add old loan): the search button sits above the bar, never over its buttons. */
-@media (max-width: 639.98px) { html:has(.fm-bar) .pal-fab { bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px)); } }
 @media (min-width: 640px) and (max-width: 1099.98px) { html:has(.fm-bar) .pal-fab { bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); } }

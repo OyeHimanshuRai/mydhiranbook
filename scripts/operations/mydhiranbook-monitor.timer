@@ -1,0 +1,11 @@
+[Unit]
+Description=Check MyDhiranBook production health every minute
+
+[Timer]
+OnBootSec=90
+OnUnitActiveSec=60
+AccuracySec=5
+Unit=mydhiranbook-monitor.service
+
+[Install]
+WantedBy=timers.target

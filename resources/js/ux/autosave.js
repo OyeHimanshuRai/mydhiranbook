@@ -1,32 +1,21 @@
 // Form drafts. Opt in per form with data-autosave="<draft-key>" (optional data-autosave-label, data-autosave-add-row on the "add row" button).
-// A draft lives in localStorage under mdb-draft:<scope>:<key>, where <scope> comes from <meta name="ux-scope"> (per user + shop,
-// rendered only inside the signed-in app shell). No scope (public pages, guests) = this module touches no storage at all.
+// Drafts live on the server, scoped by the authenticated shop and user. No business values are read from browser storage.
 //
 // Never stored: password / file / hidden inputs, and any field whose name or id looks like identity data (PAN, Aadhaar, ID number,
 // KYC, OTP, tokens, cards, signatures, photos). Unnamed controls are stored only when they carry data-autosave-include.
-// Hidden inputs are skipped because on these forms they are Alpine-computed (customer_id, loan_value, purity...): restoring them
+// Hidden inputs are skipped because on these forms they are Alpine-computed (customer_id, purity...): restoring them
 // would put the DOM and the Alpine state out of step. So a restored New Loan does not re-pick the borrower.
 
-const DRAFT_PREFIX = 'mdb-draft:';
-const SENT_PREFIX = 'mdb-draft-sent:';
-const MAX_AGE = 24 * 3600 * 1000;
-const MAX_BYTES = 100 * 1024;
+import { createDraftClient } from './draft-client.js';
+
 const DEBOUNCE = 600;
-const SENT_TTL = 120 * 1000; // submit -> next page load takes seconds; an older flag is stale
-const QUIET = 20 * 1000;     // at most one "Draft saved" announcement per 20 s
+const QUIET = 20 * 1000;
 const SENSITIVE = /aadhaar|aadhar|pan|kyc|id_proof|id_number|otp|token|password|card|signature|photo|image|cvv/i;
 const SKIP_TYPES = new Set(['password', 'file', 'hidden', 'submit', 'button', 'reset', 'image']);
 const LABELS = { 'new-loan': 'loan', 'new-borrower': 'customer' };
 const ERROR_MARKERS = '[aria-invalid="true"], .fm-error, .st-error, .ui-err, .fm-alert[role="alert"]';
 
 const inBrowser = typeof document !== 'undefined' && typeof window !== 'undefined';
-
-/** Every storage touch goes through here: private mode / blocked storage / quota just means "no drafts". */
-function safe(fn, fallback = null) {
-    try { return fn(); } catch { return fallback; }
-}
-const local = () => safe(() => window.localStorage);
-const session = () => safe(() => window.sessionStorage);
 
 function scopeId() {
     const v = document.querySelector('meta[name="ux-scope"]')?.getAttribute('content') || '';
@@ -59,46 +48,14 @@ function validFields(list) {
     return Array.isArray(list) && list.every((f) => f && typeof f.n === 'string' && typeof f.v === 'string' && (!('c' in f) || typeof f.c === 'boolean'));
 }
 
-function readDraft(storeKey) {
-    const raw = safe(() => local().getItem(storeKey));
-    if (!raw) return null;
-    const d = safe(() => JSON.parse(raw));
-    if (d && typeof d.savedAt === 'number' && validFields(d.fields) && Date.now() - d.savedAt < MAX_AGE && d.savedAt <= Date.now() + 60000) return d;
-    safe(() => local().removeItem(storeKey));
-    return null;
+async function readDraft(entry) {
+    try {
+        const draft = await entry.client.read();
+        return draft && validFields(draft.fields) ? draft : null;
+    } catch { return null; }
 }
-
-const removeDraft = (storeKey) => safe(() => local().removeItem(storeKey));
-
-/** Old, unreadable or oversized drafts for this scope go; other users' drafts are never touched. */
-function expire(scope) {
-    const ls = local();
-    if (!ls) return;
-    const prefix = DRAFT_PREFIX + scope + ':';
-    safe(() => {
-        for (let i = ls.length - 1; i >= 0; i--) {
-            const k = ls.key(i);
-            if (k && k.startsWith(prefix)) readDraft(k);
-        }
-    });
-}
-
+const removeDraft = (entry) => entry.client.remove();
 const hasPageErrors = () => [...document.querySelectorAll(ERROR_MARKERS)].some((n) => n.getClientRects().length > 0);
-
-/** A submit that went through leaves a flag; the next page that loads removes the draft unless it shows errors. */
-function consumeSent(scope) {
-    const ss = session();
-    if (!ss) return;
-    const prefix = SENT_PREFIX + scope + ':';
-    const flags = [];
-    safe(() => { for (let i = 0; i < ss.length; i++) { const k = ss.key(i); if (k && k.startsWith(prefix)) flags.push(k); } });
-    const errors = hasPageErrors();
-    for (const k of flags) {
-        const at = Number(safe(() => ss.getItem(k)));
-        safe(() => ss.removeItem(k));
-        if (!errors && Date.now() - at < SENT_TTL) removeDraft(DRAFT_PREFIX + scope + ':' + k.slice(prefix.length));
-    }
-}
 
 const pause = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 const fire = (el) => {
@@ -127,7 +84,7 @@ async function ensureRows(form, fields) {
     const btn = form.querySelector('[data-autosave-add-row]');
     if (!btn) return;
     const need = rowIndexes(fields.map((f) => f.n));
-    for (let guard = 0; guard < 25; guard++) {
+    for (let guard = 0; guard < 100; guard++) {
         const have = rowIndexes(eligibleEls(form).map(keyOf));
         const missing = [...need].some(([group, max]) => (have.get(group) ?? -1) < max);
         if (!missing) return;
@@ -164,7 +121,7 @@ function apply(form, fields) {
 }
 
 /** Two passes: changing a metal or a mode makes the form recalculate other fields, so the second pass re-applies what got overwritten. */
-async function restore(form, fields) {
+export async function restore(form, fields) {
     await ensureRows(form, fields);
     apply(form, fields);
     await pause();
@@ -201,14 +158,20 @@ function note(entry, text, force) {
     }, 2500);
 }
 
-function save(entry) {
+async function save(entry) {
     clearTimeout(entry.timer);
+    entry.timer = 0;
     if (entry.sent || entry.pending || !entry.form.isConnected) return;
     const fields = collect(entry.form);
-    if (JSON.stringify(fields) === entry.baseline) { removeDraft(entry.storeKey); return; } // untouched form: nothing worth keeping
-    const payload = JSON.stringify({ savedAt: Date.now(), fields });
-    if (payload.length > MAX_BYTES) return;
-    if (safe(() => { local().setItem(entry.storeKey, payload); return true; }, false)) note(entry, 'Draft saved');
+    const unchanged = JSON.stringify(fields) === entry.baseline;
+    // Serialize writes from this page, so a slow earlier save cannot replace later input.
+    entry.writes = entry.writes.catch(() => {}).then(async () => {
+        if (entry.sent) return;
+        if (unchanged) await removeDraft(entry);
+        else { await entry.client.save(fields); note(entry, 'Draft saved'); }
+    });
+    try { await entry.writes; }
+    catch (error) { note(entry, error.status === 409 ? 'This draft was cleared in another page. Reload before editing further.' : 'Draft could not be saved. Keep this page open.', true); }
 }
 
 function schedule(entry) {
@@ -265,8 +228,8 @@ function showBanner(entry, draft) {
             done('Draft restored. Check the details before you save.');
             schedule(entry);
         }),
-        button('Discard', 'btn-secondary', () => {
-            removeDraft(entry.storeKey);
+        button('Discard', 'btn-secondary', async () => {
+            try { await removeDraft(entry); } catch { text.textContent = 'The draft could not be discarded. Try again.'; return; }
             entry.pending = false;
             done('Draft discarded.');
         }),
@@ -283,10 +246,12 @@ async function attach(form, scope) {
     const key = (form.getAttribute('data-autosave') || '').trim();
     if (!/^[\w-]{1,40}$/.test(key)) return;
     const entry = {
-        form, key, storeKey: DRAFT_PREFIX + scope + ':' + key, sentKey: SENT_PREFIX + scope + ':' + key,
+        form, key, storeKey: key, writes: Promise.resolve(),
         timer: 0, fade: 0, baseline: null, pending: false, restoring: false, sent: false, lastNote: 0, banner: null, status: null,
         ac: new AbortController(),
     };
+    const base = document.querySelector('meta[name="ux-drafts-url"]')?.content;
+    entry.client = createDraftClient(base ? base + '/' + encodeURIComponent(key) : null, document.querySelector('meta[name="csrf-token"]')?.content || '');
     byForm.set(form, entry);
     live.add(entry);
     entry.status = makeStatus(form);
@@ -298,9 +263,10 @@ async function attach(form, scope) {
     await alpineReady(form);
     if (!form.isConnected || entry.ac.signal.aborted) return;
     entry.baseline = JSON.stringify(collect(form));
-    const draft = readDraft(entry.storeKey);
+    const draft = await readDraft(entry);
+    if (!form.isConnected || entry.ac.signal.aborted) return;
     if (!draft) return;
-    if (JSON.stringify(draft.fields) === entry.baseline) { removeDraft(entry.storeKey); return; }
+    if (JSON.stringify(draft.fields) === entry.baseline) return;
     if (hasPageErrors()) return; // a refused save shows the user's own input: keep the draft, offer nothing
     showBanner(entry, draft);
 }
@@ -323,19 +289,17 @@ function teardown() {
 
 async function boot() {
     const scope = scopeId();
-    if (!scope || !local()) return;
-    expire(scope);
+    if (!scope) return;
     const forms = [...document.querySelectorAll('form[data-autosave]')];
-    // the sent flag is judged after Alpine settled, so x-show'd error stubs are not mistaken for rendered errors
+    // Wait for Alpine before checking which server-rendered error stubs are visible.
     if (forms.length) await alpineReady(forms[0]); else await pause(60);
-    consumeSent(scope);
     forms.forEach((f) => attach(f, scope));
 }
 
 function markSent(entry) {
     entry.sent = true;
     clearTimeout(entry.timer);
-    safe(() => session().setItem(entry.sentKey, String(Date.now())));
+
 }
 
 if (inBrowser) {
@@ -345,13 +309,12 @@ if (inBrowser) {
         const entry = byForm.get(e.target);
         if (entry && !e.defaultPrevented) markSent(entry);
     });
-    // A request that failed (network, 5xx) did not take effect: keep the draft. A redirect-back-with-errors "succeeds" for Turbo, which
-    // is why the draft is only deleted by the next page load, and only when no errors are rendered.
+    // Failed submissions retain their server draft. Successful saves clear it in the business controller.
     document.addEventListener('turbo:submit-end', (e) => {
         const entry = byForm.get(e.target);
         if (entry && e.detail && e.detail.success === false) {
             entry.sent = false;
-            safe(() => session().removeItem(entry.sentKey));
+            schedule(entry);
         }
     });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });

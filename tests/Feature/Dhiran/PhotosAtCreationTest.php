@@ -57,6 +57,41 @@ class PhotosAtCreationTest extends TestCase
         return array_filter(['description' => $desc, 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 20, 'rate_per_gram_at_pledge' => 6000, 'photo' => $photo], fn ($v) => $v !== null);
     }
 
+    public function test_photo_dialog_has_one_clear_way_to_dismiss_without_saving(): void
+    {
+        foreach (['profile' => '/dhiran/borrowers/' . $this->customer->id, 'borrower-create' => '/dhiran/borrowers/create', 'loan-create' => '/dhiran/create'] as $name => $path) {
+            $html = $this->as(fn ($t) => $t->get(self::HOST . $path))->assertOk()->getContent();
+            $this->exportControlEvidence($name, $html);
+            $document = new \DOMDocument();
+            @$document->loadHTML('<?xml encoding="UTF-8">' . $html);
+            $xpath = new \DOMXPath($document);
+            $dialogs = $xpath->query('//dialog[@data-photo-dialog]');
+            $this->assertGreaterThan(0, $dialogs->length);
+            foreach ($dialogs as $dialog) {
+                $dismiss = $xpath->query('.//button[@data-photo-action="cancel"]', $dialog);
+                $this->assertSame(1, $dismiss->length, 'Close and Cancel must not duplicate the same dismissal action');
+                $this->assertSame('Close', trim($dismiss->item(0)->textContent));
+                $this->assertSame(1, $xpath->query('.//footer/button[@data-photo-action="confirm" and @hidden]', $dialog)->length, 'Saving becomes available only after choosing a photo');
+            }
+        }
+        if (getenv('DHIRAN_CONTROL_EVIDENCE_DIR')) {
+            foreach (['loan-settings' => '/dhiran/settings', 'receipt-settings' => '/dhiran/settings/receipt',
+                'notifications' => '/dhiran/settings/notifications', 'staff' => '/settings?tab=staff', 'staff-create' => '/staff/create',
+                'old-loan-create' => '/dhiran/old-loans/create'] as $name => $path) {
+                $html = $this->as(fn ($t) => $t->get(self::HOST . $path))->assertOk()->getContent();
+                $this->exportControlEvidence($name, $html);
+            }
+        }
+    }
+
+    private function exportControlEvidence(string $name, string $html): void
+    {
+        if ($directory = getenv('DHIRAN_CONTROL_EVIDENCE_DIR')) {
+            if (! is_dir($directory)) { mkdir($directory, 0755, true); }
+            file_put_contents($directory . '/' . $name . '.html', $html);
+        }
+    }
+
     public function test_a_new_borrower_can_be_saved_with_a_photo_in_one_step(): void
     {
         $r = $this->as(fn ($t) => $t->post(self::HOST . '/dhiran/customers', [
@@ -97,14 +132,15 @@ class PhotosAtCreationTest extends TestCase
     {
         $html = $this->as(fn ($t) => $t->get(self::HOST . '/dhiran/create'))->getContent();
         $this->assertStringContainsString('enctype="multipart/form-data"', $html);
-        $this->assertStringContainsString('Photo of this item', $html);
-        $this->assertStringContainsString("'items['+index+'][photo]'", $html);
+        $this->assertStringContainsString('Photos of this item', $html);
+        $this->assertStringContainsString("'items['+index+'][photos][]'", $html);
+        $this->assertStringContainsString('maxFiles: ' . (int) ini_get('max_file_uploads'), $html, 'the page knows how many files PHP takes');
         $this->assertStringContainsString('data-photo-form-file', $html, 'the borrower dialog carries the photo control');
         $this->assertStringContainsString('x-ref="camDialog"', $html, 'the live-camera dialog for item photos');
         $this->assertStringContainsString("openCamera({ kind: 'item', index })", $html, 'each item card has a camera button');
         $this->assertStringContainsString("openCamera({ kind: 'doc', key: d.key })", $html, 'and so do the ID proof and PAN card');
         $this->assertStringContainsString('Upload a photo of item', $html, 'an upload icon button');
-        $this->assertStringContainsString('viewPhoto(item.photoUrl', $html, 'the photo opens full size');
+        $this->assertStringContainsString('viewPhoto(shot.url', $html, 'the photo opens full size');
         $this->assertStringContainsString('x-ref="photoView"', $html);
         $this->assertStringContainsString('PAN card', $html);
     }
@@ -121,6 +157,60 @@ class PhotosAtCreationTest extends TestCase
         $items = \App\Models\Dhiran\DhiranLoanItem::withoutGlobalScopes()->where("dhiran_loan_id", $loan->id)->orderBy("id")->get()->values();
         $photos = DhiranAttachment::withoutGlobalScopes()->where('document_type', 'item_photo')->where('owner_type', DhiranAttachment::OWNER_ITEM)->pluck('owner_id')->all();
         $this->assertEqualsCanonicalizing([$items[0]->id, $items[2]->id], $photos, 'Chain and Bangle have photos, Ring does not');
+    }
+
+    public function test_up_to_three_photos_per_item_are_saved_shrunk_and_the_database_holds_only_their_path_and_size(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $item = $this->item('Chain') + ['photos' => [UploadedFile::fake()->image('big.jpg', 4000, 3000), UploadedFile::fake()->image('b.jpg', 120, 120), UploadedFile::fake()->image('c.png', 90, 90)]];
+        $this->as(fn ($t) => $t->post(self::HOST . '/dhiran', $this->loanForm([$item])))->assertSessionHasNoErrors()->assertSessionMissing('warning');
+
+        $photos = DhiranAttachment::withoutGlobalScopes()->where('document_type', 'item_photo')->orderBy('id')->get();
+        $this->assertCount(3, $photos);
+        $stored = \Illuminate\Support\Facades\Storage::disk('local')->get($photos[0]->file_path);
+        [$width, $height] = getimagesizefromstring($stored);
+        $this->assertSame([2400, 1800], [$width, $height], 'the server shrinks before it saves');
+        $this->assertSame('image/jpeg', $photos[0]->mime_type);
+        $this->assertSame(strlen($stored), (int) $photos[0]->size_bytes);
+        $event = \App\Models\Dhiran\LoanEvent::withoutGlobalScopes()->where('event', 'document.uploaded')->orderBy('id')->first();
+        $this->assertSame((int) round(strlen($stored) / 1024), $event->details['size_kb'], 'the log records the stored size, not the upload');
+    }
+
+    public function test_a_fourth_photo_on_one_item_is_refused_before_anything_is_created(): void
+    {
+        $item = $this->item('Chain') + ['photos' => array_map(fn ($n) => UploadedFile::fake()->image("{$n}.jpg", 20, 20), range(1, 4))];
+        $this->as(fn ($t) => $t->post(self::HOST . '/dhiran', $this->loanForm([$item])))->assertSessionHasErrors('items.0.photos');
+        $this->assertSame(0, DhiranLoan::withoutGlobalScopes()->where('shop_id', $this->shop->id)->count());
+    }
+
+    public function test_the_borrower_photo_shows_wherever_the_borrower_is_listed(): void
+    {
+        $this->as(fn ($t) => $t->post(self::HOST . '/dhiran/customers', [
+            'first_name' => 'Lila', 'mobile' => '9815600011', 'customer_photo' => UploadedFile::fake()->image('face.jpg', 300, 300),
+        ], ['Accept' => 'application/json']))->assertCreated();
+        $this->customer = Customer::withoutGlobalScopes()->where('mobile', '9815600011')->firstOrFail();
+        $this->as(fn ($t) => $t->post(self::HOST . '/dhiran', $this->loanForm([$this->item('Chain')])))->assertSessionHasNoErrors();
+        $photo = '/dhiran/borrowers/' . $this->customer->id . '/photo';
+
+        $this->assertStringContainsString('x-if="c.photo_url"', $this->as(fn ($t) => $t->get(self::HOST . '/dhiran/create'))->getContent(), 'the picker list draws it');
+        $this->assertStringContainsString($photo, $this->as(fn ($t) => $t->get(self::HOST . '/dhiran/loans'))->assertOk()->getContent(), 'loan list');
+        $rows = $this->as(fn ($t) => $t->getJson(self::HOST . '/dhiran/palette?q=Lila'))->assertOk()->json();
+        $this->assertNotEmpty($rows);
+        foreach ($rows as $row) {
+            $this->assertStringStartsWith($photo, (string) $row['photo'], "palette {$row['type']} row");
+        }
+    }
+
+    public function test_the_old_loan_form_searches_for_the_customer_and_keeps_the_pick_after_a_refusal(): void
+    {
+        $html = $this->as(fn ($t) => $t->get(self::HOST . '/dhiran/old-loans/create'))->assertOk()->getContent();
+        $this->assertStringContainsString('id="customer_id"', $html);
+        $this->assertStringContainsString('x-if="c.photo_url"', $html, 'results carry the photo');
+        $this->assertStringContainsString('name="customer_id"', $html);
+        $this->assertStringNotContainsString($this->customer->mobile, $html, 'the page no longer carries the customer book');
+
+        $html = $this->as(fn ($t) => $t->withSession(['_old_input' => ['customer_id' => (string) $this->customer->id]])->get(self::HOST . '/dhiran/old-loans/create'))->getContent();
+        $this->assertStringContainsString($this->customer->mobile, $html, 'the picked customer comes back');
     }
 
     public function test_one_item_photo_leaves_only_the_borrower_id_to_activate(): void

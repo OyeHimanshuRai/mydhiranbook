@@ -9,3 +9,8 @@
 !/storage/.gitignore
 /.phpunit.cache/
 /public/hot
+
+__pycache__/
+
+# How-to videos: local only, never push or deploy (owner, 2026-12-08)
+/videos/

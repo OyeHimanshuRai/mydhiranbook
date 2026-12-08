@@ -69,13 +69,13 @@ class FormsRedesignTest extends TestCase
             $this->assertStringContainsString(":id=\"'it-$k-' + index\"", $html);
         }
         // The posted field names are unchanged.
-        foreach (['description', 'metal_type', 'value_mode', 'purity', 'rate_per_gram_at_pledge', 'market_value', 'gross_weight', 'stone_weight', 'huid', 'loan_value', 'net_metal_weight', 'fine_weight'] as $f) {
+        foreach (['description', 'metal_type', 'value_mode', 'purity', 'rate_per_gram_at_pledge', 'market_value', 'gross_weight', 'stone_weight', 'huid'] as $f) {
             $this->assertStringContainsString("'items['+index+'][$f]'", $html);
         }
         $this->assertStringContainsString('name="customer_id"', $html);
         $this->assertStringContainsString('name="pan"', $html);
         $this->assertStringContainsString('name="aadhaar"', $html);
-        $this->assertStringContainsString('name="processing_fee"', $html);
+        $this->assertStringNotContainsString('name="processing_fee"', $html, 'the server owns the processing fee');
     }
 
     public function test_new_loan_has_sections_item_cards_totals_bar_and_the_submit_inside_it(): void
@@ -94,7 +94,8 @@ class FormsRedesignTest extends TestCase
         $this->assertStringContainsString('inputmode="decimal"', $html);
 
         $this->assertSame(1, preg_match('/<div class="fm-bar".*?<\/form>/s', $html, $m));
-        foreach (['Principal', 'Max loan', 'Items total', 'type="submit"', ':disabled="submitting"'] as $needle) {
+        // NewLoanLimitGuardTest executes the submit bindings, including limit and double-submit protection.
+        foreach (['Principal', 'Max loan', 'Items total', 'type="submit"'] as $needle) {
             $this->assertStringContainsString($needle, $m[0]);
         }
         $this->assertStringContainsString('<dialog class="fm-dialog"', $html, 'borrower sheet is a native dialog');

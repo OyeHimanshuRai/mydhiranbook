@@ -7,8 +7,10 @@ use App\Models\Dhiran\DhiranLoan;
 use App\Models\Dhiran\DhiranLoanItem;
 use App\Models\Dhiran\DhiranPayment;
 use App\Models\Dhiran\DhiranSettings;
+use App\Services\Dhiran\LoanRates;
 use App\Rules\IndianMobileRule;
 use Illuminate\Support\Facades\DB;
+use App\Services\Dhiran\CustomerWrites;
 use App\Services\DhiranService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -124,7 +126,8 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
     /** New Loan borrower picker: this shop's active borrowers matching name / mobile / address, 8 at most. */
     public function searchBorrowers(Request $request)
     {
-        $q = trim((string) $request->query('q', ''));
+        $input = $request->validate(['q' => 'nullable|string']);
+        $q = trim($input['q'] ?? '');
         $rows = [];
         if (mb_strlen($q) >= 2) {
             $like = '%' . addcslashes(mb_substr($q, 0, 60), '\\%_') . '%';
@@ -139,7 +142,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         return response()->json($rows)->header('Cache-Control', 'no-store, private');
     }
 
-    /** One borrower's PAN / ID number for the New Loan form, fetched when that borrower is picked (never the whole list). */
+    /** One borrower's PAN / Aadhaar card for the New Loan form, fetched when that borrower is picked (never the whole list). */
     public function kyc(Customer $customer)
     {
         abort_unless((int) $customer->shop_id === (int) auth()->user()->shop_id, 404);
@@ -148,7 +151,38 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $hasIdProof = \App\Models\Dhiran\DhiranAttachment::where('owner_type', \App\Models\Dhiran\DhiranAttachment::OWNER_CUSTOMER)
             ->where('owner_id', $customer->id)->whereIn('document_type', ['id_proof_front', 'id_proof_back'])->exists();
 
-        return response()->json($customer->only('pan', 'id_number') + ['has_id_proof' => $hasIdProof])->header('Cache-Control', 'no-store, private');
+        $id = trim($customer->id_number ?? '');
+        return response()->json($customer->only('pan', 'id_number') + [
+            'has_id_proof' => $hasIdProof,
+            'loan_aadhaar' => preg_match('/^[0-9Xx\- ]{4,20}$/D', $id) ? $id : '',
+        ])->header('Cache-Control', 'no-store, private');
+    }
+
+    /** The edit page: the add-customer form filled in (the stored ID number is never printed back). */
+    public function editCustomer(Customer $customer)
+    {
+        abort_unless((int) $customer->shop_id === (int) auth()->user()->shop_id, 404);
+        abort_unless(DhiranSettings::getForShop($customer->shop_id)->is_enabled, 403, 'Pledge Loans is not enabled.');
+
+        return view('dhiran.borrowers.create', ['customer' => $customer]);
+    }
+
+    /**
+     * Correct a customer's details. Another customer of this shop may not already hold the mobile number; a blank ID number keeps the
+     * stored one (it is never shown, so a blank is not a request to erase it); loans keep the KYC they were pledged with. One audit row
+     * names what changed: old and new name, mobile and address, and only "changed" for PAN, ID number and notes.
+     */
+    public function updateCustomer(Request $request, Customer $customer)
+    {
+        abort_unless((int) $customer->shop_id === (int) auth()->user()->shop_id, 404);
+        abort_unless(DhiranSettings::getForShop($customer->shop_id)->is_enabled, 403, 'Pledge Loans is not enabled.');
+        $data = $request->validate(CustomerWrites::rules(), [], CustomerWrites::attributes());
+        $changed = app(CustomerWrites::class)->update($customer, $data, auth()->id(), request()->ip());
+        if (! $changed) {
+            return redirect()->route('dhiran.borrowers.show', $customer)->with('success', 'Nothing was changed.');
+        }
+
+        return redirect()->route('dhiran.borrowers.show', $customer)->with('success', 'Customer updated.');
     }
 
     /**
@@ -165,25 +199,18 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $settings = DhiranSettings::getForShop($shopId);
         abort_unless($settings->is_enabled, 403, 'Pledge Loans is not enabled.');
 
-        $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name'  => ['nullable', 'string', 'max:255'],
-            'mobile'     => ['required', 'string', new IndianMobileRule()],
-            'address'    => ['nullable', 'string', 'max:500'],
-            'state_code' => ['nullable', 'string', 'max:10'],
-            'pan'        => ['nullable', new \App\Rules\PanFormatRule],
-            'id_number'  => ['nullable', 'string', 'max:50'],
-            'notes'      => ['nullable', 'string', 'max:1000'],
+        $data = $request->validate(CustomerWrites::rules() + [
             'customer_photo' => ['nullable', 'file', 'max:5120'], // optional photo, saved right after the borrower (same encoder as the profile)
-        ], ['customer_photo.max' => 'Choose an image no larger than 5 MB.']);
+        ], ['customer_photo.max' => 'Choose an image no larger than 5 MB.'], CustomerWrites::attributes());
 
         // Dedupe within THIS shop (BelongsToShop scope keeps the lookup tenant-local).
         // resolveByMobile, not an exact match: a borrower added before mobiles
         // were canonicalised is stored as typed, and an exact lookup would miss
         // them and hand this shop a second loan account for the same person.
-        $existing = Customer::resolveByMobile($data['mobile']);
+        $existing = app(CustomerWrites::class)->existing($data['mobile']);
         // The Add customer page (a plain form) lands on the customer's page; the New Loan dialog gets JSON.
         if ($existing && ! $request->expectsJson()) {
+            \App\Services\Dhiran\FormDrafts::forget($request->user(), 'new-borrower');
             return redirect()->route('dhiran.borrowers.show', $existing)
                 ->with('success', 'A customer with this mobile already exists — here are their details.');
         }
@@ -204,22 +231,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             ]);
         }
 
-        // shop_id and customer_code are set by the Customer model hooks (tenant
-        // context + per-shop counter); state_code is not mass-assignable, so set it
-        // via forceFill after create. We never read shop_id from the request.
-        $customer = Customer::create([
-            'first_name' => $data['first_name'],
-            'last_name'  => $data['last_name'] ?? null,
-            'mobile'     => $data['mobile'],
-            'address'    => $data['address'] ?? null,
-            'pan'        => isset($data['pan']) ? strtoupper(trim($data['pan'])) : null,
-            'id_number'  => $data['id_number'] ?? null,
-            'notes'      => $data['notes'] ?? null,
-        ]);
-
-        if (! empty($data['state_code'])) {
-            $customer->forceFill(['state_code' => $data['state_code']])->save();
-        }
+        $customer = app(CustomerWrites::class)->create($data);
 
         // The borrower is saved either way; a photo that cannot be stored is reported, never lost silently.
         $photoError = null;
@@ -232,6 +244,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         }
 
         if (! $request->expectsJson()) {
+            \App\Services\Dhiran\FormDrafts::forget($request->user(), 'new-borrower');
             $back = redirect()->route('dhiran.borrowers.show', $customer)->with('success', 'Customer saved.');
 
             return $photoError ? $back->with('warning', "Customer saved, but the photo was not: {$photoError} Add it from this page.") : $back;
@@ -272,7 +285,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             'principal_amount'         => 'required|numeric|min:1|max:999999999999.99', // decimal(14,2)
             'gold_rate_on_date'        => ($needsGold ? 'required' : 'nullable') . '|numeric|min:0',
             'silver_rate_on_date'      => ($needsSilver ? 'required' : 'nullable') . '|numeric|min:0',
-            'interest_rate_monthly'    => 'nullable|numeric|min:0|max:10',
+            'interest_rate_monthly'    => ['nullable', ...LoanRates::RULES],
             'interest_type'            => 'nullable|in:flat,daily,compound',
             // No future dates; back-dating (entering existing paper loans) stays allowed, but the service refuses any
             // date inside the shop's locked accounting period (owner 2026-11-12).
@@ -280,11 +293,15 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             'tenure_months'            => 'nullable|integer|min:1|max:60',
             'min_lock_months'          => 'nullable|integer|min:0|max:60',
             'grace_period_days'        => 'nullable|integer|min:0|max:90',
-            'penalty_rate_monthly'     => 'nullable|numeric|min:0|max:10',
+            'penalty_rate_monthly'     => ['nullable', ...LoanRates::RULES],
             'processing_fee'           => 'nullable|numeric|min:0|max:999999999999.99',
             'processing_fee_type'      => 'nullable|in:flat,percent',
             'advance_interest_months'  => 'nullable|integer|min:0|max:3', // the service also needs the shop's switch on
-            'items.*.photo'            => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png'], // a photo of each item, saved with the loan so activation needs no second trip
+            'apply_gold_rate'          => 'nullable|boolean',
+            'previous_gold_rate'       => 'nullable|numeric|min:0|max:999999.9999',
+            'items.*.photos'           => ['nullable', 'array', 'max:3'], // up to 3 photos of each item, saved with the loan so activation needs no second trip
+            'items.*.photos.*'         => ['file', 'max:8192', 'mimes:jpg,jpeg,png'],
+            'items.*.photo'            => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png'], // the one-photo name, still posted by a form opened before this deploy
             'id_proof_front'           => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png,pdf'], // the borrower's ID proof, saved to the borrower
             'id_proof_back'            => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png,pdf'],
             'pan_card'                 => ['nullable', 'file', 'max:8192', 'mimes:jpg,jpeg,png,pdf'], // a photo of the PAN card
@@ -293,16 +310,19 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             'aadhaar'                  => ['nullable', 'string', 'max:20', 'regex:/^[0-9Xx\- ]{4,20}$/'],
             'pan'                      => ['nullable', new \App\Rules\PanFormatRule],
             'notes'                    => 'nullable|string|max:1000',
-        ]);
+        ], [], ['aadhaar' => 'Aadhaar card', 'items.*.photos' => 'item photos', 'items.*.photos.*' => 'item photo']);
 
         // Photos travel beside the items, not inside the collateral rules: take them out, keep them by position.
         $itemPhotos = [];
         foreach ($data['items'] as $i => $row) {
-            $itemPhotos[$i] = $row['photo'] ?? null;
-            unset($data['items'][$i]['photo']);
+            $itemPhotos[$i] = array_slice(array_values(array_filter([...($row['photos'] ?? []), $row['photo'] ?? null])), 0, 3);
+            unset($data['items'][$i]['photos'], $data['items'][$i]['photo']);
         }
 
         // Authoritative collateral gate (shared with Old Loans); the backend is the source of truth, not the form.
+        if (! empty($data['apply_gold_rate'])) {
+            $data['items'] = \App\Services\Dhiran\DhiranCollateral::applyGoldRate($data['items'], (float) ($data['gold_rate_on_date'] ?? 0), (float) ($data['previous_gold_rate'] ?? 0));
+        }
         if ($itemErrors = \App\Services\Dhiran\DhiranCollateral::errors($data['items'])) {
             return back()->withErrors($itemErrors)->withInput();
         }
@@ -321,8 +341,6 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             'min_lock_months'       => $data['min_lock_months'] ?? null,
             'grace_period_days'     => $data['grace_period_days'] ?? null,
             'penalty_rate_monthly'  => $data['penalty_rate_monthly'] ?? null,
-            'processing_fee'        => $data['processing_fee'] ?? null,
-            'processing_fee_type'   => $data['processing_fee_type'] ?? null,
             'advance_interest_months' => $data['advance_interest_months'] ?? 0,
             // Privacy: store only a masked Aadhaar (last 4). The full number is
             // never persisted, logged, or shown. PAN is kept as-is for now.
@@ -345,16 +363,18 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $saved = 0;
         $failed = [];
         $created = $loan->items()->orderBy('id')->get()->values();
-        foreach (array_values($itemPhotos) as $n => $file) {
-            if (! $file || ! ($item = $created->get($n))) {
+        foreach (array_values($itemPhotos) as $n => $files) {
+            if (! ($item = $created->get($n))) {
                 continue;
             }
-            try {
-                app(\App\Services\Dhiran\DhiranAttachmentService::class)->store($file, (int) $loan->shop_id,
-                    \App\Models\Dhiran\DhiranAttachment::OWNER_ITEM, (int) $item->id, 'item_photo', auth()->id(), (int) $loan->id);
-                $saved++;
-            } catch (\LogicException $e) {
-                $failed[] = 'item ' . ($n + 1) . ': ' . $e->getMessage();
+            foreach ($files as $m => $file) {
+                try {
+                    app(\App\Services\Dhiran\DhiranAttachmentService::class)->store($file, (int) $loan->shop_id,
+                        \App\Models\Dhiran\DhiranAttachment::OWNER_ITEM, (int) $item->id, 'item_photo', auth()->id(), (int) $loan->id);
+                    $saved++;
+                } catch (\LogicException $e) {
+                    $failed[] = 'item ' . ($n + 1) . ', photo ' . ($m + 1) . ': ' . $e->getMessage();
+                }
             }
         }
 
@@ -383,6 +403,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
                 : 'Loan created. The photo and ID proof are in: activate the loan.';
         }
         $redirect = redirect()->route('dhiran.show', $loan)->with('success', $message);
+        \App\Services\Dhiran\FormDrafts::forget($request->user(), 'new-loan');
 
         return $failed ? $redirect->with('warning', 'A photo was not saved (' . implode('; ', $failed) . '). Add it under Evidence & Documents.') : $redirect;
     }
@@ -425,7 +446,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             return app(\App\Services\Dhiran\DhiranExports::class)->loans($query->latest()->orderByDesc('id'), 'loans-' . now()->toDateString());
         }
         // id breaks ties (loans saved in the same second), so rows never shift between pages or exports.
-        $loans = $query->with('customer')->latest()->orderByDesc('id')->paginate(\App\Services\Dhiran\DhiranListFilters::perPage($request))->withQueryString();
+        $loans = $query->with('customer.profilePhoto')->latest()->orderByDesc('id')->paginate(\App\Services\Dhiran\DhiranListFilters::perPage($request))->withQueryString();
 
         return view('dhiran.loans', compact('loans', 'filters'));
     }
@@ -433,7 +454,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
     public function show(DhiranLoan $loan)
     {
         $loan->load([
-            'customer',
+            'customer.profilePhoto',
             'items',
             'payments'  => fn ($q) => $q->latest('payment_date'),
             'renewedFrom',
@@ -470,7 +491,9 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             ? \App\Models\Dhiran\LoanEvent::where('dhiran_loan_id', $loan->id)->where('category', '!=', 'system')->orderByDesc('occurred_at')->orderByDesc('id')->limit(12)->get() // people's actions; the daily system lines live on the full log
             : null;
 
-        return view('dhiran.show', compact('loan', 'attachments', 'evidence', 'installment', 'activity'));
+        $removable = auth()->user()->can('dhiran.create') ? app(\App\Services\Dhiran\DhiranAttachmentService::class)->removableIds($loan, $attachments) : [];
+
+        return view('dhiran.show', compact('loan', 'attachments', 'removable', 'evidence', 'installment', 'activity'));
     }
 
     /* ================================================================
@@ -588,7 +611,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
 
         $data = $request->validate([
             'tenure_months'         => 'nullable|integer|min:1|max:60',
-            'interest_rate_monthly' => 'nullable|numeric|min:0|max:10',
+            'interest_rate_monthly' => ['nullable', ...LoanRates::RULES],
             'payment_method'        => 'nullable|in:cash,upi,card,bank_transfer',
         ]);
 
@@ -719,7 +742,23 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             [$path, $mime] = [$thumb, 'image/jpeg'];
         }
 
-        return $disk->response($path, $attachment->original_name, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff'] + ($mime === 'application/pdf' ? [] : ['Content-Security-Policy' => 'sandbox']) /* Chromium's PDF viewer refuses sandboxed documents */, 'inline');
+        return $disk->response($path, $attachment->original_name, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff'] + ($mime === 'application/pdf' ? ['Cross-Origin-Resource-Policy' => 'same-origin'] : ['Content-Security-Policy' => 'sandbox']) /* Chromium's PDF viewer refuses sandboxed documents */, 'inline');
+    }
+
+    /** Takes a wrongly added file off a loan that is not approved yet (the service decides what may go). */
+    public function destroyAttachment(DhiranLoan $loan, \App\Models\Dhiran\DhiranAttachment $attachment)
+    {
+        abort_unless((int) $loan->shop_id === (int) auth()->user()->shop_id, 404);
+        $files = app(\App\Services\Dhiran\DhiranAttachmentService::class);
+        abort_unless($files->onLoan($loan, $attachment), 404);
+
+        try {
+            $files->remove($loan, $attachment);
+        } catch (\LogicException $e) {
+            return redirect()->route('dhiran.show', $loan)->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('dhiran.show', $loan)->with('success', 'File removed.');
     }
 
     /** Resolve+verify an attachment owner is in the current shop, or 404. */
@@ -761,9 +800,33 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $shop = $loan->shop; // the lender named on the receipt (the view fell back to "Dhiran" without it)
 
         $show = DhiranSettings::receiptVisibility((int) $loan->shop_id, 'pledge');
+        $customerPhotoUrl = $customerPhotoPath = null; // the path is for the phone app's self-contained copy; the web page uses the URL
+        $itemPhotos = collect();
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        if ($show('customer_photo') && ($photo = $loan->customer?->profilePhoto) && $disk->exists($photo->file_path)) {
+            $customerPhotoUrl = $photo->url();
+            $customerPhotoPath = $photo->file_path;
+        }
+        if ($show('item_photos')) {
+            $items = $loan->items->keyBy('id');
+            $itemPhotos = \App\Models\Dhiran\DhiranAttachment::where('shop_id', $loan->shop_id)
+                ->where('file_disk', 'local')->where('document_type', 'item_photo')
+                ->whereIn('mime_type', ['image/jpeg', 'image/png', 'image/webp'])
+                ->where(function ($query) use ($loan, $items) {
+                    $query->where(fn ($q) => $q->where('owner_type', \App\Models\Dhiran\DhiranAttachment::OWNER_LOAN)->where('owner_id', $loan->id))
+                        ->orWhere(fn ($q) => $q->where('owner_type', \App\Models\Dhiran\DhiranAttachment::OWNER_ITEM)->whereIn('owner_id', $items->keys()));
+                })->orderBy('id')->get()
+                ->filter(fn ($attachment) => $disk->exists($attachment->file_path))
+                ->map(fn ($attachment) => [
+                    'url' => route('dhiran.attachments.show', $attachment),
+                    'path' => $attachment->file_path,
+                    'label' => $attachment->owner_type === \App\Models\Dhiran\DhiranAttachment::OWNER_ITEM
+                        ? $items[$attachment->owner_id]->description : 'Pledged items',
+                ])->values();
+        }
         \App\Services\Dhiran\LoanLog::forLoan($loan, 'document.printed', 'print', 'Pledge receipt opened for printing');
 
-        return view('dhiran.receipt', compact('loan', 'shop', 'show'));
+        return view('dhiran.receipt', compact('loan', 'shop', 'show', 'customerPhotoUrl', 'customerPhotoPath', 'itemPhotos'));
     }
 
     /** The loan's log, filtered the way the page asks (what / who / from / to), newest first. */
@@ -771,12 +834,13 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
     {
         $tz = config('app.timezone');
         $q = \App\Models\Dhiran\LoanEvent::where('dhiran_loan_id', $loan->id)->orderByDesc('occurred_at')->orderByDesc('id');
-        $f = array_filter([
-            'cat' => array_key_exists((string) $request->query('cat'), \App\Models\Dhiran\LoanEvent::CATEGORIES) ? $request->query('cat') : null,
-            'who' => $request->query('who') ? (string) $request->query('who') : null,
-            'from' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('from')) ? $request->query('from') : null,
-            'to' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('to')) ? $request->query('to') : null,
-        ]);
+        // Validate before casting or parsing: array-shaped filters and impossible dates must not become server errors.
+        $f = array_filter($request->validate([
+            'cat' => ['nullable', 'string', Rule::in(array_keys(\App\Models\Dhiran\LoanEvent::CATEGORIES))],
+            'who' => ['nullable', 'string', 'max:255'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]), fn ($value) => $value !== null && $value !== '');
         $q->when($f['cat'] ?? null, fn ($w, $v) => $w->where('category', $v))
           ->when($f['who'] ?? null, fn ($w, $v) => $w->where('actor_name', $v))
           ->when($f['from'] ?? null, fn ($w, $v) => $w->where('occurred_at', '>=', \Illuminate\Support\Carbon::parse($v, $tz)->startOfDay()))
@@ -959,12 +1023,14 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         }
         $borrowers = $query->orderBy('first_name')->orderBy('id')->paginate(\App\Services\Dhiran\DhiranListFilters::perPage($request))->withQueryString();
 
-        // Outstanding per borrower (active loans only), scoped to this shop.
-        $outstanding = [];
-        foreach ($borrowers as $b) {
-            $outstanding[$b->id] = (float) DhiranLoan::where('customer_id', $b->id)
-                ->whereIn('status', DhiranLoan::OPEN)
-                ->sum(DB::raw('outstanding_principal + outstanding_interest + outstanding_penalty'));
+        // Outstanding per borrower (open loans only), in one grouped query for the page's borrowers, scoped to this shop.
+        $outstanding = array_fill_keys($borrowers->pluck('id')->all(), 0.0);
+        if ($outstanding) {
+            DhiranLoan::where('shop_id', $shopId)->whereIn('customer_id', array_keys($outstanding))->whereIn('status', DhiranLoan::OPEN)
+                ->groupBy('customer_id')
+                ->selectRaw('customer_id, SUM(COALESCE(outstanding_principal, 0) + COALESCE(outstanding_interest, 0) + COALESCE(outstanding_penalty, 0)) as total')
+                ->pluck('total', 'customer_id')
+                ->each(function ($total, $id) use (&$outstanding) { $outstanding[$id] = (float) $total; });
         }
 
         return view('dhiran.borrowers.index', compact('borrowers', 'outstanding', 'tabCounts', 'show'));
@@ -1138,39 +1204,8 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
     {
         $shopId = auth()->user()->shop_id;
 
-        // Exactly the fields the settings page sends; each is a setting that new loans read.
-        $data = $request->validate([
-            'default_interest_rate_monthly' => 'required|numeric|min:0|max:10',
-            'default_interest_type'         => 'required|in:flat,daily,compound',
-            'default_penalty_rate_monthly'  => 'required|numeric|min:0|max:10',
-            'default_min_interest_months'   => 'required|integer|min:0|max:12',
-            'default_ltv_ratio'             => 'required|numeric|min:1|max:100',
-            'high_value_threshold'          => 'required|numeric|min:0|max:999999999999.99', // decimal(14,2)
-            'high_value_ltv_ratio'          => 'required|numeric|min:1|max:100',
-            'min_loan_amount'               => 'required|numeric|min:0|max:999999999999.99',
-            'max_loan_amount'               => 'required|numeric|gte:min_loan_amount|max:999999999999.99',
-            'processing_fee_type'           => 'required|in:flat,percent',
-            'processing_fee_value'          => ['required', 'numeric', 'min:0', 'max:' . ($request->input('processing_fee_type') === 'percent' ? 100 : 99999999.99)], // decimal(10,2); a percentage is at most 100
-            'default_tenure_months'         => 'required|integer|min:1|max:60',
-            'default_min_lock_months'       => 'required|integer|min:0|max:60',
-            'grace_period_days'             => 'required|integer|min:0|max:90',
-            'forfeiture_notice_days'        => 'required|integer|min:0|max:365',
-            'loan_number_prefix'            => ['nullable', 'string', 'max:10', 'regex:/^[A-Za-z0-9\-_]{1,10}$/'],
-            'sms_reminders_enabled'         => 'nullable|boolean',
-            'reminder_days_before_due'      => 'nullable|integer|min:1|max:30',
-            'advance_interest_enabled'      => 'nullable|boolean',
-            'advance_interest_default_months' => 'nullable|integer|min:1|max:3',
-            'loan_number_digits'            => 'nullable|integer|min:1|max:8',
-        ]);
-
-        if (! empty($data['loan_number_prefix'])) { $data['loan_number_prefix'] = strtoupper($data['loan_number_prefix']); } // DH-1 and dh-1 are one prefix
-        $data['sms_reminders_enabled'] = $request->boolean('sms_reminders_enabled');
-        $data['advance_interest_enabled'] = $request->boolean('advance_interest_enabled');
-        $data['advance_interest_default_months'] = $data['advance_interest_default_months'] ?? 1;
-        $data['loan_number_digits'] = $data['loan_number_digits'] ?? DhiranSettings::getForShop($shopId)->loan_number_digits ?? 6;
-
-        $settings = DhiranSettings::getForShop($shopId);
-        $settings->update($data);
+        $data = $request->validate(\App\Services\Dhiran\SettingsSaver::loanRules($request->input('processing_fee_type')));
+        \App\Services\Dhiran\SettingsSaver::saveLoan($shopId, $data, $request);
 
         return redirect()->route('dhiran.settings')
             ->with('success', 'Settings updated.');
@@ -1224,7 +1259,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             return app(\App\Services\Dhiran\DhiranExports::class)->loans($query->latest('loan_date')->orderByDesc('id'), 'active-loans-' . now()->toDateString());
         }
         $totals = $this->loanTotals($query);
-        $loans = $query->with('customer')->latest('loan_date')->orderByDesc('id')->paginate($filters::perPage($request))->withQueryString();
+        $loans = $query->with('customer.profilePhoto')->latest('loan_date')->orderByDesc('id')->paginate($filters::perPage($request))->withQueryString();
 
         return view('dhiran.reports.active', compact('loans', 'totals', 'filters'));
     }
@@ -1239,7 +1274,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             return app(\App\Services\Dhiran\DhiranExports::class)->loans($query->orderBy('maturity_date')->orderBy('id'), 'overdue-loans-' . now()->toDateString());
         }
         $totals = $this->loanTotals($query);
-        $loans = $query->with('customer')->orderBy('maturity_date')->orderBy('id')->paginate($filters::perPage($request))->withQueryString();
+        $loans = $query->with('customer.profilePhoto')->orderBy('maturity_date')->orderBy('id')->paginate($filters::perPage($request))->withQueryString();
 
         return view('dhiran.reports.overdue', compact('loans', 'totals', 'filters'));
     }
@@ -1262,7 +1297,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             return app(\App\Services\Dhiran\DhiranExports::class)->payments($rows()->latest('payment_date')->orderByDesc('id'), "interest-{$from}-to-{$to}");
         }
         $payments = $rows()
-            ->with(['loan', 'loan.customer'])
+            ->with(['loan', 'loan.customer.profilePhoto'])
             ->latest('payment_date')->orderByDesc('id')
             ->paginate($filters::perPage($request))
             ->withQueryString();
@@ -1293,7 +1328,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $totals = $this->loanTotals($query) + [
             'items' => DhiranLoanItem::whereIn('dhiran_loan_id', (clone $query)->reorder()->select('id'))->count(),
         ];
-        $loans = $query->with('customer')->withCount('items')
+        $loans = $query->with('customer.profilePhoto')->withCount('items')
             ->latest('forfeited_at')->orderByDesc('id')
             ->paginate($filters::perPage($request))
             ->withQueryString();
@@ -1352,7 +1387,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             return app(\App\Services\Dhiran\DhiranExports::class)->loans($query->latest('loan_date')->orderByDesc('id'), "profitability-{$from}-to-{$to}");
         }
         $totals = $this->loanTotals($query);
-        $loans = $query->with('customer')->latest('loan_date')->orderByDesc('id')->paginate($filters::perPage($request))->withQueryString();
+        $loans = $query->with('customer.profilePhoto')->latest('loan_date')->orderByDesc('id')->paginate($filters::perPage($request))->withQueryString();
 
         return view('dhiran.reports.profitability', compact('loans', 'from', 'to', 'totals', 'filters'));
     }

@@ -1,11 +1,13 @@
 @extends('site.layout')
 @section('title', 'Pricing')
+@section('bodyclass', 'public-pricing')
+@section('description', 'One year of MyDhiranBook shop access after approval, with staff logins, pledge loans and printed receipts.')
 
 @section('content')
-<section class="lp-subhero">
-    <div class="lp-in lp-subhero-grid">
-        <div>
-            <h1>Pricing and shop access</h1>
+<section class="public-page-hero">
+    <div class="public-in public-pricing-intro">
+        <div class="public-intro-copy">
+            <h1>Pricing and<br><span>shop access.</span></h1>
             <p class="lp-lead">
                 Access is granted for 1 year after we approve your shop; we extend it when the year ends. There is nothing to pay on this site.
             </p>
@@ -15,31 +17,26 @@
             </div>
         </div>
 
-        <figure class="lp-media">
-            <img src="/images/landing/owner-receipt.jpg"
-                 alt="Printed A5 counter receipt beside an oxblood ledger folder and owner phone"
-                 width="1200" height="896">
-        </figure>
-    </div>
-</section>
-
-<section class="lp-band lp-band--surface" aria-labelledby="lp-access-heading">
-    <div class="lp-in lp-pricing-grid">
-        <article class="lp-access-card">
-            <h2 id="lp-access-heading">1 year of access</h2>
+        <article class="public-access" aria-labelledby="lp-access-heading">
+            <h2 id="lp-access-heading">1 year <span>of access</span></h2>
             <p class="lp-access-note">
                 One direct shop approval term covering counter and mobile access for your team.
             </p>
-            <ul class="lp-checks">
+            <ol class="public-access-steps">
                 <li>Register and verify your email</li>
                 <li>Send us your shop details</li>
                 <li>We approve your shop and your 1-year access starts</li>
                 <li>When the year ends, <a href="/contact">contact us</a> and we extend it</li>
-            </ul>
-            <a class="lp-btn lp-btn--primary" href="/register">Register your shop</a>
+            </ol>
+            <p class="public-access-foot">Staff logins and counter devices included.</p>
         </article>
+    </div>
+</section>
 
-        <div class="lp-spec-list">
+<section class="public-pricing-details" aria-labelledby="public-access-details">
+    <div class="public-in">
+        <div class="public-section-heading"><h2 id="public-access-details">Your shop.<br>Your whole workflow.</h2><figure><img src="/images/landing/owner-receipt.jpg" alt="Printed A5 counter receipt beside an oxblood ledger folder and owner phone" width="1200" height="896" loading="lazy"></figure></div>
+        <div class="public-details-list">
             <div class="lp-spec">
                 <h3>Email verification before setup</h3>
                 <p>Create your owner account and confirm your email address with a verification code so account alerts and security notices reach your inbox.</p>

@@ -12,6 +12,11 @@ class ConfirmReportPassword
     /** `report.password:export` = lock only CSV exports (list pages stay open) and require the reports permission for them. */
     public function handle(Request $request, Closure $next, ?string $only = null): Response
     {
+        // Phone app (token request, no web session): unlocked by POST /api/mobile/v1/reports/unlock, remembered per device session for an hour.
+        if (($mobile = $request->attributes->get('mobile_session')) instanceof \App\Models\MobileDeviceSession) {
+            return \Illuminate\Support\Facades\Cache::has("report_unlock:{$mobile->id}") ? $next($request)
+                : \App\Support\MobileApi::error('report_locked', 'Enter your password to open reports.', 423);
+        }
         if ($only === 'export') {
             if ($request->query('export') === null) { return $next($request); }
             abort_unless($request->user()?->can('dhiran.reports'), 403, 'Exports need the reports permission.');

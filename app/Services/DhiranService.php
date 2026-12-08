@@ -10,6 +10,7 @@ use App\Models\Dhiran\DhiranLoanItem;
 use App\Models\Dhiran\DhiranPayment;
 use App\Models\Dhiran\DhiranSettings;
 use App\Models\Shop;
+use App\Services\Dhiran\LoanRates;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -153,6 +154,11 @@ class DhiranService
 
             $settings = DhiranSettings::getForShop($shop->id);
 
+            LoanRates::validatePrecision([
+                'interest_rate_monthly' => $params['interest_rate_monthly'] ?? $settings->default_interest_rate_monthly,
+                'penalty_rate_monthly' => $params['penalty_rate_monthly'] ?? $settings->default_penalty_rate_monthly,
+            ]);
+
             // ── Resolve parameters with settings defaults ────
             $principalAmount      = (float) $params['principal_amount'];
             $interestRateMonthly  = (float) ($params['interest_rate_monthly'] ?? $settings->default_interest_rate_monthly);
@@ -186,51 +192,10 @@ class DhiranService
             $totalCollateral  = 0.0;
 
             foreach ($items as $item) {
-                $grossWeight     = (float) ($item['gross_weight'] ?? 0);
-                $stoneWeight     = (float) ($item['stone_weight'] ?? 0);
-                $ratePerGram     = (float) ($item['rate_per_gram_at_pledge'] ?? 0);
-                $pledgeMetal     = (string) ($item['metal_type'] ?? 'gold');
-
-                // Valuation mode:
-                //  - 'appraised' : operator enters the market value directly (any
-                //    item, and mandatory for 'other' collateral — diamonds,
-                //    platinum, watches — which has no purity/fine-weight).
-                //  - 'metal'     : gold/silver valued from fine weight × rate.
-                $isOther    = $pledgeMetal === 'other';
-                $valueMode  = $isOther ? 'appraised' : (string) ($item['value_mode'] ?? 'metal');
-
-                $netMetalWeight = max(0.0, $grossWeight - $stoneWeight);
-
-                if ($valueMode === 'appraised') {
-                    // The typed market value is authoritative, but gold/silver still get their fine weight (net x purity); 'other' has none.
-                    $purity      = $isOther ? 0.0 : (float) ($item['purity'] ?? 0);
-                    $fineWeight  = $isOther ? 0.0 : $netMetalWeight * (\App\Services\MetalRegistry::fineWeightMultiplier($pledgeMetal, $purity) ?? 0.0);
-                    $marketValue = round((float) ($item['market_value'] ?? 0), 2);
-                    if ($marketValue <= 0) {
-                        throw new \LogicException('An appraised market value is required for manually-valued collateral.');
-                    }
-                } else {
-                    // Metal-melt valuation for gold/silver via the single authority.
-                    $purity          = (float) $item['purity'];
-                    $fineMultiplier  = \App\Services\MetalRegistry::fineWeightMultiplier($pledgeMetal, $purity);
-                    if ($fineMultiplier === null) {
-                        throw new \LogicException("Cannot derive fine weight for '{$pledgeMetal}' at purity {$purity}: purity must be above 0 and at most 24 karat (gold) or 1000 fineness (silver).");
-                    }
-                    $fineWeight  = $netMetalWeight * $fineMultiplier;
-                    $marketValue = round($fineWeight * $ratePerGram, 2);
-                }
-
-                $totalFineWeight += $fineWeight;
-                $totalCollateral += $marketValue;
-
-                $computedItems[] = array_merge($item, [
-                    'metal_type'             => $pledgeMetal,
-                    'purity'                 => $purity,
-                    'net_metal_weight'       => round($netMetalWeight, 6),
-                    'fine_weight'            => round($fineWeight, 6),
-                    'market_value'           => $marketValue,
-                    // loan_value will be set after LTV is determined
-                ]);
+                $valuation = \App\Services\Dhiran\DhiranCollateral::value($item);
+                $totalFineWeight += $valuation['fine'];
+                $totalCollateral += $valuation['item']['market_value'];
+                $computedItems[] = $valuation['item'];
             }
 
             // ── Tiered LTV from settings ─────────────────────
@@ -671,7 +636,7 @@ class DhiranService
      * daily and compound: an installment clears every bit of unpaid interest, so for a compound loan nothing is unpaid at an anniversary
      * (DhiranLoan::booted() also drops interest_capitalised to the interest still owed, i.e. 0) and no interest is charged on interest.
      */
-    private function coverInterest(float $rateMonthly, Carbon $from, Carbon $to, float $principal): float
+    public function coverInterest(float $rateMonthly, Carbon $from, Carbon $to, float $principal): float
     {
         return $from->gte($to) ? 0.0 : $principal * ($rateMonthly / 100 / 30) * $from->diffInDays($to);
     }
@@ -1494,8 +1459,26 @@ class DhiranService
         return round((float) $loan->outstanding_interest + (float) $loan->outstanding_penalty + $shortfall, 2);
     }
 
+    /**
+     * A loan paid in advance stays paid in advance: the renewed loan takes the same number of first months now (the old loan's unspent
+     * advance stays with the shop), only while the shop still allows it. Never more months than the old loan took, the new tenure, or the
+     * 1..3 limit createLoan enforces; no advance at all when it would be nothing or the whole principal. The renew preview calls this
+     * too, so the screen and the saved loan cannot disagree.
+     * @return array{0:int,1:float} [months, amount]
+     */
+    public function renewalAdvance(DhiranLoan $loan, float $newRate, int $newTenure, float $principal, ?Carbon $loanDate = null): array
+    {
+        LoanRates::validatePrecision(['interest_rate_monthly' => $newRate]);
+        $loanDate ??= today();
+        $keepMonths = ((int) $loan->advance_interest_months > 0 && DhiranSettings::getForShop($loan->shop_id)->advance_interest_enabled)
+            ? min((int) $loan->advance_interest_months, $newTenure, 3) : 0;
+        $advance = $keepMonths ? round($this->coverInterest($newRate, $loanDate->copy(), $loanDate->copy()->addMonthsNoOverflow($keepMonths), $principal), 2) : 0.0;
+        return ($advance <= 0 || $advance >= $principal) ? [0, 0.0] : [$keepMonths, $advance];
+    }
+
     public function renewLoan(DhiranLoan $loan, ?int $newTenure = null, ?float $newRate = null, string $method = 'cash'): DhiranLoan
     {
+        LoanRates::validatePrecision(['interest_rate_monthly' => $newRate ?? $loan->interest_rate_monthly]);
         $this->assertActive($loan);
 
         // Accrue interest up to today
@@ -1688,15 +1671,7 @@ class DhiranService
             $newLoanDate    = today();
             $newMaturity    = $newLoanDate->copy()->addMonthsNoOverflow($newTenureVal);
 
-            // A loan paid in advance stays paid in advance: the new loan takes the same number of first months now
-            // (the old loan's unspent advance stays with the shop). Only while the shop still allows it.
-            // Never more months than the old loan took, the new tenure, or the 1..3 limit createLoan enforces.
-            $keepMonths = ((int) $loan->advance_interest_months > 0 && DhiranSettings::getForShop($loan->shop_id)->advance_interest_enabled)
-                ? min((int) $loan->advance_interest_months, $newTenureVal, 3) : 0;
-            $newAdvance = $keepMonths ? round($this->coverInterest($newRateVal, $newLoanDate->copy(), $newLoanDate->copy()->addMonthsNoOverflow($keepMonths), $oldPrincipal), 2) : 0.0;
-            if ($newAdvance <= 0 || $newAdvance >= $oldPrincipal) {
-                [$keepMonths, $newAdvance] = [0, 0.0];
-            }
+            [$keepMonths, $newAdvance] = $this->renewalAdvance($loan, $newRateVal, $newTenureVal, $oldPrincipal, $newLoanDate);
 
             $newLoan = DhiranLoan::create([
                 'shop_id'                  => $loan->shop_id,
@@ -2060,6 +2035,7 @@ class DhiranService
             ->get();
 
         $count = 0;
+        $failed = 0;
 
         foreach ($loans as $loan) {
             // One bad loan must not abort the rest of the shop's batch.
@@ -2067,8 +2043,13 @@ class DhiranService
                 $this->accrueInterest($loan);
                 $count++;
             } catch (\Throwable $e) {
-                \Log::error("dhiran accrueInterestBatch: loan #{$loan->id} failed", ['exception' => $e]);
+                $failed++;
+                \Illuminate\Support\Facades\Log::error("dhiran accrueInterestBatch: loan #{$loan->id} failed", ['exception' => $e]);
             }
+        }
+
+        if ($failed > 0) {
+            throw new \App\Support\IncompleteInterestAccrual($failed, $count);
         }
 
         return $count;

@@ -194,10 +194,12 @@ class DhiranStateMachineTest extends TestCase
     public function test_forfeiture_stages_are_decided_in_one_place(): void
     {
         DhiranSettings::getForShop($this->shop->id)->update(['grace_period_days' => 30, 'forfeiture_notice_days' => 10]);
-        $start = CarbonImmutable::today()->subMonths(1)->subDays(6);   // matures 6 days ago
+        $matures = CarbonImmutable::today()->subDays(6);                // matures 6 days ago
+        $start = $matures->subMonthNoOverflow();                        // (month lengths differ, so the maturity is set explicitly below)
         $this->travelTo($start);
         $loan = $this->loan($start->toDateString(), 1, ['grace_period_days' => 5]);
         $this->travelBack();
+        $loan->forceFill(['maturity_date' => $matures->toDateString()])->saveQuietly();
 
         $stage = fn () => $this->in(fn () => DhiranLoan::find($loan->id)->forfeitureStage());
         $this->assertSame('notice_due', $stage(), 'past maturity and the loan\'s own 5 grace days');

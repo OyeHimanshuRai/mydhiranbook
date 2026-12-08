@@ -43,7 +43,6 @@
         <dialog class="customer-photo-dialog" data-photo-dialog aria-labelledby="{{ $id }}-title">
             <header class="customer-photo-dialog__header">
                 <h2 id="{{ $id }}-title">Customer photo</h2>
-                <button type="button" class="btn btn-secondary btn-sm" data-photo-action="cancel" aria-label="Close photo preview">Close</button>
             </header>
             <div class="customer-photo-dialog__body">
                 <p data-photo-help>Take a photo or choose an image. Preview it before saving.</p>
@@ -65,7 +64,7 @@
                 <p class="customer-photo-dialog__limits">JPEG, PNG or WebP · up to 5 MB / 20 megapixels.<br>Saved privately as an optimized image, without location metadata.</p>
             </div>
             <footer class="customer-photo-dialog__footer">
-                <button type="button" class="btn btn-secondary" data-photo-action="cancel">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-photo-action="cancel">Close</button>
                 <button type="button" class="btn btn-primary" data-photo-action="confirm" hidden>{{ $mode === 'form' ? 'Use photo' : 'Save photo' }}</button>
             </footer>
         </dialog>

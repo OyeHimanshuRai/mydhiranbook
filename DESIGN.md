@@ -40,7 +40,7 @@ typography:
   headline:
     fontFamily: "system-ui, 'Noto Sans', 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif"
     fontSize: "clamp(1.25rem, 1.107rem + 0.714vw, 1.75rem)"
-    fontWeight: 700
+    fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.005em"
   title:
@@ -50,20 +50,28 @@ typography:
     lineHeight: 1.2
   figure:
     fontFamily: "system-ui, 'Noto Sans', 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif"
-    fontSize: "clamp(1.25rem, 1.036rem + 1.071vw, 2rem)"
-    fontWeight: 700
+    fontSize: "clamp(1.25rem, 1rem + 1vw, 1.75rem)"
+    fontWeight: 600
     lineHeight: 1.2
   body:
     fontFamily: "system-ui, 'Noto Sans', 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif"
-    fontSize: "clamp(0.875rem, 0.82rem + 0.28vw, 1rem)"
+    fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.45
+  tableCell:
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.45
+  metadata:
+    fontSize: "0.75rem"
+    fontWeight: 400
+    lineHeight: 1.35
   label:
     fontFamily: "system-ui, 'Noto Sans', 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif"
-    fontSize: "0.75rem"
+    fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: 1.3
-    letterSpacing: "0.06em"
+    letterSpacing: "0.03em"
 rounded:
   sm: "4px"
   md: "6px"
@@ -174,23 +182,24 @@ A committed two-material palette: oxblood cloth for the shell, cool paper and bl
 
 ### Hierarchy
 - **Display** (600, 22 to 26px, 1.0, -0.01em): the "dhiran." wordmark in the rail, 20px on phones.
-- **Headline** (700, 20 to 28px fluid, 1.2): page title (h1). Bold is reserved for h1 and key figures.
+- **Headline** (600, 20 to 28px fluid, 1.2): page title (h1). Semibold identifies headings and key figures.
 - **Title** (600, 16 to 20px, 1.2): section headings (h2); h3 is 14 to 16px/600.
-- **Figure** (700, 20 to 32px, 1.2, tabular): key money figures. Stat-card values are 600 at the h2 size in ink.
-- **Body** (400, 14 to 16px, 1.45): fields, buttons (600), table cells (13 to 15px). Hints and secondary text 13 to 14px; field-group and stat labels are sentence case, 500.
-- **Label** (600, 12px, +0.06em, uppercase): table headers only. Nothing is set smaller than 12px.
+- **Figure** (600, 20 to 28px, 1.2, tabular lining numerals): key money figures, including report totals.
+- **Body** (400, 16px, 1.45): fields and reading text; buttons 600. Desktop table cells are 14px/400, mobile card values 16px. Secondary text and labels are 14px, labels 500; metadata has a 12px floor.
+- **Label** (600, 14px, uppercase): table headers only. Nothing is set smaller than 12px.
 
 ### Named Rules
 **The Tabular Rule.** All figures, tables, outputs and stat values use tabular numerals; money is right-aligned and a touch heavier than words (500; 600 for key cells).
 **The Caps Are For Table Heads Rule.** All-caps appears only on table headers. Field labels, stat labels and legends are sentence case.
-**The Three Weights Rule.** 400, 500 and 600. 700 only for h1 and key figures.
+**The Three Weights Rule.** 400 for reading, 500 for labels and numeric cells, 600 for headings and important balances.
+**The Whole Amount Rule.** Currency is formatted on the server with Indian grouping and two decimals. Keep the sign, symbol, digits and paise in one `.dh-money` unit. Never abbreviate, split, clip or shrink an amount to fit. Let labels wrap, summary sections take fewer columns, and table regions scroll. Detail tables become labelled cards below 1280px of available content width; currency readouts take two field columns. The form footer wraps figures according to their actual width. Printed receipts keep their own paper-sized type scale.
 **The Sixteen On Phones Rule.** Fields are 16px under 768px so iOS does not zoom on focus.
 
 ## Layout
 
 A fixed-height app shell: the body never scrolls. The rail is oxblood (full labels on desktop, icon rail on tablet 768 to 1023px, slide-in drawer under 768px). The page scrolls inside `.dh-scroll`. On list pages (Loans, Customers) only the list region scrolls: the title row and filter toolbar stay put, the table header row is sticky, the pager is pinned to the bottom, and a wide table widens its card and scrolls sideways so nothing is clipped. The footer exists only on the four Settings pages.
 
-Spacing steps are 4, 8, 12, 16, 24, 32, 48px. Page gutter is fluid (12px at 320 up to 32px). Card padding 12 to 20px, gap 8 to 16px. Top bar is 56px on phones and 64px from 641px up. Controls are 44px high up to tablet and 40px from 1024px. Money tables carry a 14px reserved left gutter in which the margin line is drawn at 6px, so it can never touch content. On phones tables become stacked row cards, each with its own margin line at 10px.
+Spacing steps are 4, 8, 12, 16, 24, 32, 48px. Page gutter is fluid (12px at 320 up to 32px). Card padding 12 to 20px, gap 8 to 16px. Top bar is 56px on phones and 64px from 641px up. Controls are 44px high up to tablet and 40px from 1024px. Money tables carry a 14px reserved left gutter in which the margin line is drawn at 6px, so it can never touch content. On phones tables become stacked row cards, each with its own margin line at 10px. Read-only records use the loan list pattern: a label on the left and its value on the right, with 2px vertical cell padding and an 8px horizontal gap. Remove desktop row heights in this layout. Keep the full amount together and allow the label to take a preceding line when needed. Editable and printed tables retain their specialised layouts. Text buttons size to their labels and wrap or stack; only icon buttons have a fixed square width. Touch targets remain 44px.
 
 ## Elevation & Depth
 
@@ -250,7 +259,7 @@ Four things must never be mistaken for each other. Anything that breaks a row be
 - **Button:** solid ink fill, or white with an ink border; 8px radius, 600 weight, a hairline shadow. Does something.
 - **Dropdown:** a field (Field Edge border, 6px radius) with the Quiet Wash chevron zone. Chooses something.
 - **Card:** a white 12px panel with the Card shadow. Holds things; no hover change, no pointer cursor, unless the whole card is a link (then border and tint change on hover, never movement).
-- **Link:** ink text, underlined at rest (1px, 50% ink, 3px offset); hover darkens and thickens the line to 2px. Covers body links, text links in tables (loan numbers, names), phone numbers (`dh-tel`, `dd-tel`) and the borrower name on loan detail. Buttons, badges and rail items are never underlined. Row-action icon buttons are boxed buttons, not links.
+- **Link:** ink text, underlined at rest (1px, 32% ink, .22em offset, skipping letter descenders); hover and keyboard focus darken the line to 70% ink without changing its thickness or position. Covers body links, text links in tables (loan numbers, names), phone numbers (`dh-tel`, `dd-tel`) and explicit profile actions. The borrower profile card keeps its avatar/name clear and underlines only “View customer profile”. Buttons, badges and rail items are never underlined. Row-action icon buttons are boxed buttons, not links. Underline thickness, spacing and hover tone live in `resources/css/links.css`, loaded by the shared tokens for shop, admin, public and account screens.
 - **Badge / label:** 4px radius, a word, not clickable, no pointer cursor. (A status badge that links, such as "Photo / ID missing", is still a badge in shape; its link is the whole badge.)
 
 ### Navigation

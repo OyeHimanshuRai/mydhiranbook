@@ -14,7 +14,7 @@ use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Bulk actions on the Loans list: row checkboxes and action bar, CSV export of the ticked loans, one item tag per ticked loan. Nothing destructive. */
+/** The Loans list has no multi-select UI; existing CSV/tag endpoints retain shop isolation and validation. */
 class BulkActionsTest extends TestCase
 {
     use RefreshDatabase;
@@ -101,19 +101,27 @@ class BulkActionsTest extends TestCase
         return $out;
     }
 
-    public function test_the_loans_page_has_row_checkboxes_and_the_action_bar(): void
+    public function test_the_loans_page_has_no_selection_controls_and_keeps_the_normal_export(): void
     {
         $html = $this->fetch('/dhiran/loans')->assertOk()->getContent();
 
         foreach ($this->loans as $loan) {
-            $this->assertStringContainsString('aria-label="Select loan ' . $loan->loan_number . '"', $html);
-            $this->assertStringContainsString('data-bulk-id="' . $loan->id . '"', $html);
+            $this->assertStringContainsString($loan->loan_number, $html);
         }
-        $this->assertStringNotContainsString('data-bulk-id="' . $this->foreign->id . '"', $html, 'another shop\'s loan is never listed');
-        foreach (['aria-label="Select all on this page"', 'data-bulk-bar', 'aria-live="polite"', 'Export CSV', 'Print item tags', 'data-bulk-clear', '/dhiran/loans/tags', 'rel="noopener"'] as $needle) {
-            $this->assertStringContainsString($needle, $html, $needle);
+        $this->assertStringNotContainsString($this->foreign->loan_number, $html, 'another shop\'s loan is never listed');
+        foreach (['Select all on this page', 'Select loan ', 'data-bulk-', 'dh-pick', 'Print item tags', '/dhiran/loans/tags'] as $needle) {
+            $this->assertStringNotContainsString($needle, $html, $needle);
         }
-        $this->assertDoesNotMatchRegularExpression('/data-bulk[^>]*(close|forfeit|delete)/i', $html, 'nothing destructive in bulk');
+        $dom = new \DOMDocument;
+        @$dom->loadHTML($html);
+        $xpath = new \DOMXPath($dom);
+        $this->assertCount(1, $xpath->query('//a[@data-dhiran-export]'));
+        // Live test 2026-12-01: with `download` on the link, a locked session saved the password page as the file; the CSV response itself is an attachment.
+        $this->assertCount(0, $xpath->query('//a[@data-dhiran-export][@download]'), 'the export link must not force a download of whatever comes back');
+        $this->assertCount(0, $xpath->query('//table//input[@type="checkbox"]'));
+        $this->assertStringContainsString('export=csv', $html);
+        $this->assertStringContainsString('Export CSV', $html);
+        $this->assertStringContainsString('New Loan', $html);
     }
 
     public function test_csv_with_ids_holds_exactly_those_loans(): void

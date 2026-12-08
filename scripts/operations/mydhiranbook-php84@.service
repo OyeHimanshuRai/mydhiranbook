@@ -1,0 +1,30 @@
+[Unit]
+Description=MyDhiranBook PHP 8.4 FPM environment %i
+After=network.target
+
+[Service]
+Type=notify
+Environment=PHP_INI_SCAN_DIR=/etc/php/8.4/fpm/conf.d
+ExecStart=/usr/sbin/php-fpm8.4 --nodaemonize -c /etc/php/8.4/fpm/php.ini --fpm-config /etc/php/8.4/mydhiranbook-%i.conf
+ExecReload=/bin/kill -USR2 $MAINPID
+KillSignal=SIGQUIT
+TimeoutStopSec=90
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=mydhiranbook-php84-%i
+RuntimeDirectoryMode=0755
+LogsDirectory=mydhiranbook-fpm-%i
+LogsDirectoryMode=0750
+UMask=0027
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+InaccessiblePaths=/var/www/jewelflow /var/www/jewelflow-staging
+MemoryHigh=640M
+MemoryMax=768M
+TasksMax=48
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

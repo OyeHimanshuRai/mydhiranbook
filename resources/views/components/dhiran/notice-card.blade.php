@@ -10,14 +10,29 @@
         <button type="button" class="nc-x" aria-label="Close" data-notices-close><x-icon name="x" /></button>
     </div>
     <div class="nc-body">
-        @forelse($__v['items'] as $n)
-            <a class="nc-row nc-{{ $n['tone'] }}" href="{{ $n['url'] }}" data-notices-close>
-                <span class="nc-text"><strong>{{ $n['title'] }}</strong><span>{{ $n['hint'] }}</span></span>
-                <span class="nc-go" aria-hidden="true">View <x-icon name="chevron-right" /></span>
-            </a>
-        @empty
+        {{-- Grouped by urgency, one line each: the group says how soon, the number says how many. --}}
+        @foreach(['danger' => ['Act now', 'circle-alert'], 'warn' => ['Soon', 'clock'], 'info' => ['Coming up', 'info']] as $tone => [$heading, $icon])
+            @php($rows = array_filter($__v['items'], fn ($n) => $n['tone'] === $tone))
+            @if($rows)
+                <section class="nc-group nc-{{ $tone }}" aria-labelledby="nc-{{ $tone }}-h">
+                    <h4 id="nc-{{ $tone }}-h"><x-icon name="{{ $icon }}" size="16" />{{ $heading }}</h4>
+                    <ul>
+                        @foreach($rows as $n)
+                            <li>
+                                <a class="nc-row" href="{{ $n['url'] }}" data-notices-close aria-label="{{ $n['title'] }}">
+                                    <span class="nc-text"><strong>{{ $n['short'] }}</strong>@if($n['key'] === 'plan_ending')<span>{{ $n['hint'] }}</span>@endif</span>
+                                    @if($n['key'] !== 'plan_ending')<span class="nc-count">{{ $n['count'] }}</span>@endif
+                                    <x-icon name="chevron-right" size="16" />
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+        @endforeach
+        @if(! $__v['items'])
             <p class="nc-empty">Nothing is due soon. New items appear here and on the bell.</p>
-        @endforelse
+        @endif
     </div>
     <div class="nc-foot">
         @can('dhiran.settings')<a href="{{ route('dhiran.settings.notices') }}" class="btn btn-secondary btn-sm">Notification settings</a>@endcan

@@ -64,17 +64,17 @@
                                 <td data-label="Loan #" data-cell="title" class="whitespace-nowrap">
                                     <a href="{{ route('dhiran.show', $loan) }}" class="font-mono font-medium text-slate-700 hover:text-[var(--kh-ink-2)]">{{ $loan->loan_number }}</a>
                                 </td>
-                                <td data-label="Customer" data-low="2" class="dh-clip font-medium text-slate-700" title="{{ $loan->customer?->name ?? '-' }}">{{ $loan->customer?->name ?? '-' }}</td>
+                                <td data-label="Customer" data-low="2" class="dh-clip font-medium text-slate-700" title="{{ $loan->customer?->name ?? '-' }}"><x-dhiran.person :customer="$loan->customer" empty="-" /></td>
                                 <x-dhiran.mobile-cell :number="$loan->customer?->mobile" low="1" />
-                                <td data-label="Principal" class="whitespace-nowrap text-right">{{ \App\Support\IndianNumber::rupee((float) $loan->principal_amount, 2) }}</td>
-                                <td data-label="Interest Collected" class="whitespace-nowrap text-right">{{ \App\Support\IndianNumber::rupee((float) $loan->total_interest_collected, 2) }}</td>
-                                <td data-label="Penalty Collected" class="whitespace-nowrap text-right">{{ \App\Support\IndianNumber::rupee((float) $loan->total_penalty_collected, 2) }}</td>
-                                <td data-label="Processing Fee" class="whitespace-nowrap text-right">{{ \App\Support\IndianNumber::rupee((float) $loan->processing_fee, 2) }}</td>
+                                <td data-label="Principal" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->principal_amount, 2) }}</span></td>
+                                <td data-label="Interest Collected" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->total_interest_collected, 2) }}</span></td>
+                                <td data-label="Penalty Collected" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->total_penalty_collected, 2) }}</span></td>
+                                <td data-label="Processing Fee" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->processing_fee, 2) }}</span></td>
                                 <td data-label="Status" data-cell="status" data-low="2" class="text-center">
                                     <x-dhiran.status :value="$loan->status" />
                                 </td>
                                 <td data-label="Profit/Loss" class="whitespace-nowrap text-right font-semibold {{ $loanProfit >= 0 ? 'text-green-600' : 'text-red-600' }}">
-                                    {{ \App\Support\IndianNumber::rupee($loanProfit, 2) }}
+                                    <span class="dh-money">{{ \App\Support\IndianNumber::rupee($loanProfit, 2) }}</span>
                                 </td>
                             </tr>
                         @empty
@@ -94,12 +94,12 @@
                             <td>Totals ({{ $totals['count'] }} loans)</td>
                             <td data-low="2"></td>
                             <td data-low="1"></td>
-                            <td class="text-right">{{ \App\Support\IndianNumber::rupee($totalDisbursed, 2) }}</td>
-                            <td class="text-right">{{ \App\Support\IndianNumber::rupee($totalInterestEarned, 2) }}</td>
-                            <td class="text-right">{{ \App\Support\IndianNumber::rupee($totalPenalties, 2) }}</td>
-                            <td class="text-right">{{ \App\Support\IndianNumber::rupee($totalProcessingFees, 2) }}</td>
+                            <td class="text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee($totalDisbursed, 2) }}</span></td>
+                            <td class="text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee($totalInterestEarned, 2) }}</span></td>
+                            <td class="text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee($totalPenalties, 2) }}</span></td>
+                            <td class="text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee($totalProcessingFees, 2) }}</span></td>
                             <td data-low="2"></td>
-                            <td class="text-right">{{ \App\Support\IndianNumber::rupee($netProfit, 2) }}</td>
+                            <td class="text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee($netProfit, 2) }}</span></td>
                         </tr>
                     </tfoot>
                     @endif

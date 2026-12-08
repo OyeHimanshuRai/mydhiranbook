@@ -24,7 +24,7 @@ final class DhiranOldLoans
     /** Spreadsheet columns, in template order: one row per pledged item, rows sharing a ticket number are one loan. */
     public const COLUMNS = [
         'ticket_number' => 'Ticket number in your book', 'loan_date' => 'Date the loan was given', 'customer_name' => 'Customer name',
-        'mobile' => 'Mobile', 'address' => 'Address', 'pan' => 'PAN', 'id_number' => 'ID number', 'amount_lent' => 'Amount lent',
+        'mobile' => 'Mobile', 'address' => 'Address', 'pan' => 'PAN', 'id_number' => 'Aadhaar card', 'amount_lent' => 'Amount lent',
         'principal_owed' => 'Principal still owed', 'interest_rate_monthly' => 'Interest % per month', 'interest_type' => 'flat / daily / compound',
         'tenure_months' => 'Tenure (months)', 'interest_paid_up_to' => 'Interest paid up to', 'unpaid_interest' => 'Unpaid interest',
         'item_description' => 'Item', 'metal' => 'gold / silver / other', 'purity' => 'Purity (gold 22, silver 925)', 'gross_weight_g' => 'Gross weight (g)',
@@ -38,7 +38,7 @@ final class DhiranOldLoans
         'paper_loan_number' => 'ticket number', 'loan_date' => 'loan date', 'principal_amount' => 'amount lent',
         'principal_owed' => 'principal still owed', 'interest_rate_monthly' => 'interest rate', 'interest_type' => 'interest type',
         'tenure_months' => 'tenure', 'interest_paid_until' => 'interest paid up to', 'unpaid_interest' => 'unpaid interest',
-        'borrower.first_name' => 'customer name', 'borrower.mobile' => 'mobile', 'borrower.pan' => 'PAN', 'items' => 'pledged items',
+        'borrower.first_name' => 'customer name', 'borrower.mobile' => 'mobile', 'borrower.pan' => 'PAN', 'borrower.id_number' => 'Aadhaar card', 'items' => 'pledged items',
         'gold_rate_on_date' => 'gold rate', 'silver_rate_on_date' => 'silver rate',
     ];
 
@@ -60,10 +60,10 @@ final class DhiranOldLoans
             'loan_date'              => 'required|date|before_or_equal:today',
             'principal_amount'       => 'required|numeric|min:1|max:999999999999.99', // decimal(14,2)
             'principal_owed'         => 'required|numeric|min:0.01|lte:principal_amount', // so also under the ceiling
-            'interest_rate_monthly'  => 'required|numeric|min:0|max:10',
+            'interest_rate_monthly'  => ['required', ...LoanRates::RULES],
             'interest_type'          => 'required|in:flat,daily,compound',
             'tenure_months'          => 'required|integer|min:1|max:60',
-            'penalty_rate_monthly'   => 'nullable|numeric|min:0|max:10',
+            'penalty_rate_monthly'   => ['nullable', ...LoanRates::RULES],
             'grace_period_days'      => 'nullable|integer|min:0|max:90',
             'interest_paid_until'    => 'required|date|after_or_equal:loan_date|before_or_equal:today',
             'unpaid_interest'        => 'nullable|numeric|min:0|max:999999999999.99',
@@ -88,7 +88,7 @@ final class DhiranOldLoans
         return DB::transaction(function () use ($data, $shopId) {
             $customer = $this->borrower($data);
 
-            return $this->dhiranService->createLoan(auth()->user()->shop, $customer, DhiranCollateral::normalise($data['items']), [
+            $loan = $this->dhiranService->createLoan(auth()->user()->shop, $customer, DhiranCollateral::normalise($data['items']), [
                 'brought_forward'       => true,
                 'status'                => 'active',
                 'loan_number'           => $data['paper_loan_number'],
@@ -107,7 +107,41 @@ final class DhiranOldLoans
                 'notes'                 => $data['notes'] ?? null,
                 'created_by'            => auth()->id(),
             ]);
+
+            // Blank "unpaid interest" means: work it out from the paid-up date. Book it now, not at the nightly run, so the
+            // loan page, Pay Interest and the Loans list show what Pre-Close would collect (the shop's own figure is kept as typed).
+            if (($data['unpaid_interest'] ?? null) === null) {
+                $this->dhiranService->accrueInterest($loan);
+            }
+
+            return $loan->fresh(['items', 'payments']);
         });
+    }
+
+    /**
+     * Bring in every read loan that has no problems, each on its own (one failing does not stop the rest); the others are skipped.
+     * Shared by the web and the phone confirm step.
+     *
+     * @return array{0: int, 1: array<int, string>} loans brought in, tickets skipped
+     */
+    public function bringInAll(array $loans, int $shopId): array
+    {
+        $in = 0;
+        $skipped = [];
+        foreach ($loans as $loan) {
+            if ($loan['problems']) {
+                $skipped[] = $loan['ticket'];
+                continue;
+            }
+            try {
+                $this->bringIn($loan['data'], $shopId);
+                $in++;
+            } catch (\LogicException|\Illuminate\Validation\ValidationException) { // e.g. archived borrower: skip this loan, keep the rest
+                $skipped[] = $loan['ticket'];
+            }
+        }
+
+        return [$in, $skipped];
     }
 
     private function borrower(array $data): Customer

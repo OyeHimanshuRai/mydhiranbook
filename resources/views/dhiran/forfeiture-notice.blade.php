@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Forfeiture Notice - {{ $loan->loan_number }}</title>
-    @vite(['resources/css/dhiran-documents.css'])
+    @unless($mobile ?? false)@vite(['resources/css/dhiran-documents.css'])@endunless{!! ($mobile ?? false) ? '<style>' . \Illuminate\Support\Facades\Vite::content('resources/css/dhiran-documents.css') . '</style>' : '' !!}
 </head>
 <body class="dh-doc-body dh-doc-forfeiture-notice">
     @php
@@ -42,7 +42,7 @@
     @endphp
 
     @if($sample ?? false) @include('dhiran._sample-banner') @endif
-    <style>@media print { .notice-tools { display: none !important; } }
+    @unless($mobile ?? false)<style>@media print { .notice-tools { display: none !important; } }
         .notice-tools { max-width: 760px; margin: 12px auto 0; display: grid; gap: 8px; }
         .notice-tools .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
         .notice-tools .note { font-size: 13px; color: #555; margin: 0; flex: 1 1 14rem; }
@@ -73,8 +73,8 @@
         @endif
         @if(session('success'))<p class="note" role="status">{{ session('success') }}</p>@endif
         @if($errors->any())<p class="note" role="alert">{{ $errors->first() }}</p>@endif
-    </div>
-    @if(request()->boolean('print'))<script>window.addEventListener('load', () => window.print());</script>@endif
+    </div>@endunless
+    @if(request()->boolean('print') && ! ($mobile ?? false))<script>window.addEventListener('load', () => window.print());</script>@endif
 
     <div class="receipt-page">
         <div class="receipt">

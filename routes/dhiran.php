@@ -1,7 +1,7 @@
 <?php
 use Illuminate\Support\Facades\Route;
     Route::middleware(['auth','dhiran.verified','shop.exists','shop','can:dhiran.view'])->get('/dhiran',[\App\Http\Controllers\DhiranController::class,'dashboard'])->name('dhiran.dashboard');
-    Route::prefix('dhiran')->name('dhiran.')->middleware(['shop'])->group(function () {
+    Route::prefix('dhiran')->name('dhiran.')->middleware(['shop', 'throttle:dhiran-work'])->group(function () {
         // Dashboard & Activation — no dhiran.enabled check (dashboard shows activation page)
         Route::post('/activate', [\App\Http\Controllers\DhiranController::class, 'activate'])->middleware('can:dhiran.settings')->name('activate');
         Route::get('/referrals', [\App\Http\Controllers\DhiranReferralController::class, 'index'])->middleware('can:dhiran.view')->name('referrals');
@@ -11,6 +11,12 @@ use Illuminate\Support\Facades\Route;
             // Loan CRUD — create permission
             Route::get('/create', [\App\Http\Controllers\DhiranController::class, 'create'])->middleware('can:dhiran.create')->name('create');
             Route::post('/', [\App\Http\Controllers\DhiranController::class, 'store'])->middleware('can:dhiran.create')->name('store');
+            Route::post('/preview', [\App\Http\Controllers\DhiranPreviewController::class, 'create'])->middleware('can:dhiran.create')->name('preview');
+            Route::prefix('drafts')->middleware('can:dhiran.create')->group(function () {
+                Route::get('/{form}', [\App\Http\Controllers\DhiranDraftController::class, 'show'])->whereIn('form', ['new-loan', 'new-borrower'])->name('drafts.show');
+                Route::put('/{form}', [\App\Http\Controllers\DhiranDraftController::class, 'save'])->whereIn('form', ['new-loan', 'new-borrower'])->name('drafts.save');
+                Route::delete('/{form}', [\App\Http\Controllers\DhiranDraftController::class, 'destroy'])->whereIn('form', ['new-loan', 'new-borrower'])->name('drafts.destroy');
+            });
 
             // Inline borrower creation from the New Loan page (Dhiran-scoped).
             Route::post('/customers', [\App\Http\Controllers\DhiranController::class, 'storeCustomer'])->middleware('can:dhiran.create')->name('customers.store');
@@ -20,10 +26,14 @@ use Illuminate\Support\Facades\Route;
             Route::get('/palette', \App\Http\Controllers\DhiranPaletteController::class)->middleware(['can:dhiran.view', 'throttle:60,1,palette'])->name('palette');
             // Save a customer's details without a loan (declared before /borrowers/{customer}).
             Route::get('/borrowers/create', [\App\Http\Controllers\DhiranController::class, 'createCustomer'])->middleware('can:dhiran.create')->name('borrowers.create');
+            // Correct a customer's details (shop-scoped binding; audited in the controller).
+            Route::get('/borrowers/{customer}/edit', [\App\Http\Controllers\DhiranController::class, 'editCustomer'])->middleware('can:dhiran.create')->name('borrowers.edit');
+            Route::put('/borrowers/{customer}', [\App\Http\Controllers\DhiranController::class, 'updateCustomer'])->middleware(['can:dhiran.create', 'throttle:30,1,customer-update'])->name('borrowers.update');
 
             // Private evidence attachments (item photos, ID proof, loan documents).
             Route::post('/attachments', [\App\Http\Controllers\DhiranController::class, 'storeAttachment'])->middleware('can:dhiran.create')->name('attachments.store');
             Route::get('/attachments/{attachment}', [\App\Http\Controllers\DhiranController::class, 'showAttachment'])->middleware('can:dhiran.view')->name('attachments.show');
+            Route::delete('/loans/{loan}/attachments/{attachment}', [\App\Http\Controllers\DhiranController::class, 'destroyAttachment'])->middleware(['can:dhiran.create', 'throttle:30,1,attachment-delete'])->name('attachments.destroy');
 
             // Loan listing & detail — view permission
             Route::get('/loans', [\App\Http\Controllers\DhiranController::class, 'loans'])->middleware(['can:dhiran.view', 'report.password:export'])->name('loans');
@@ -56,6 +66,7 @@ use Illuminate\Support\Facades\Route;
 
             // Renew — renew permission
             Route::post('/loans/{loan}/renew', [\App\Http\Controllers\DhiranController::class, 'renew'])->middleware('can:dhiran.renew')->name('renew');
+            Route::post('/loans/{loan}/renew-preview', [\App\Http\Controllers\DhiranPreviewController::class, 'renew'])->middleware('can:dhiran.renew')->name('renew-preview');
 
             // Forfeiture — forfeit permission
             Route::post('/loans/{loan}/send-notice', [\App\Http\Controllers\DhiranController::class, 'sendNotice'])->middleware('can:dhiran.forfeit')->name('send-notice');
@@ -106,4 +117,3 @@ use Illuminate\Support\Facades\Route;
             Route::get('/reports/profitability', [\App\Http\Controllers\DhiranController::class, 'reportProfitability'])->middleware(['can:dhiran.reports', 'report.password'])->name('reports.profitability');
         });
     });
-

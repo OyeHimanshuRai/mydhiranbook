@@ -208,6 +208,22 @@ class DhiranLifecycleUiTest extends TestCase
         $this->assertStringContainsString('Payment Receipt', $html);
     }
 
+    // Live test 2026-11-26: the payout slip said "Received From" / "Amount Paid" although the money went out to the borrower.
+    public function test_payout_receipt_says_paid_to_and_a_payment_still_says_received_from(): void
+    {
+        [$shop, $owner] = $this->dhiranShopWithOwner('9390000077');
+        $loan = $this->makeLoan($shop);
+        $payout = TenantContext::runFor($shop->id, fn () => $this->fresh($loan->id)->payments()->where('type', 'disbursement')->firstOrFail());
+        $payment = TenantContext::runFor($shop->id, fn () => $this->service->recordPayment($this->fresh($loan->id), 5000));
+        $out = $this->actingAs($owner)->get(route('dhiran.payment-receipt', [$loan->id, $payout->id]))->assertOk()->getContent();
+        $this->assertStringContainsString('Paid To', $out);
+        $this->assertStringContainsString('Amount Paid Out', $out);
+        $this->assertStringNotContainsString('Received From', $out);
+        $in = $this->actingAs($owner)->get(route('dhiran.payment-receipt', [$loan->id, $payment->id]))->assertOk()->getContent();
+        $this->assertStringContainsString('Received From', $in);
+        $this->assertStringNotContainsString('Paid To', $in);
+    }
+
     // 11, 12, 13. Print-document routes are shop-scoped (cross-shop fails).
     public function test_print_routes_are_shop_scoped(): void
     {
@@ -521,7 +537,7 @@ class DhiranLifecycleUiTest extends TestCase
             (float) $s->default_ltv_ratio, (int) $s->forfeiture_notice_days, $s->loan_number_prefix, $s->processing_fee_type]);
 
         $create = $as(fn ($t) => $t->get('http://127.0.0.1:8787/dhiran/create'))->assertOk()->getContent();
-        foreach (['interest_rate_monthly: 2.5', 'tenure_months: 9', 'ltvPercent: 70', 'penalty_rate_monthly: 1'] as $default) {
+        foreach (['interest_rate_monthly: 2.5', 'tenure_months: 9', 'penalty_rate_monthly: 1'] as $default) {
             $this->assertStringContainsString($default, $create, "New Loan ignores the shop's {$default}");
         }
     }

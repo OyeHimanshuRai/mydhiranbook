@@ -1,36 +1,4 @@
-// Inline validation. Opt in per form with data-validate; add data-rule="mobile|pan|aadhaar|prefix|money" on an input for an Indian-format check.
-// Messages are friendly hints only: the server stays the authority (App\Support\Mobile, App\Rules\IndianMobileRule and the controllers re-check everything),
-// and if this file never loads the browser's own validation and the server still work.
-
-const MOBILE_MSG = 'Enter a 10-digit mobile number that starts with 6, 7, 8 or 9.';
-
-/** Each rule returns '' when the (non-empty) value is fine, else the message. */
-export const RULES = {
-    // Mirrors App\Support\Mobile::normalize: drop spaces and punctuation, strip +, a 0091/091/91/0 prefix only when exactly 10 digits remain.
-    mobile(v) {
-        const raw = v.trim();
-        if (/[A-Za-z]/.test(raw)) return 'A mobile number cannot contain letters.';
-        let d = raw.replace(/[\s\-().]+/g, '').replace(/^\++/, '');
-        if (!/^\d+$/.test(d)) return MOBILE_MSG;
-        for (const p of ['0091', '091', '91', '0']) {
-            if (d.length === p.length + 10 && d.startsWith(p)) { d = d.slice(p.length); break; }
-        }
-        if (/^[6-9]\d{9}$/.test(d)) return '';
-        if (d.length < 10) return `A mobile number has 10 digits; this one has only ${d.length}.`;
-        if (d.length > 10) return 'Enter just the 10 digits, without the country code.';
-        return MOBILE_MSG;
-    },
-    pan: (v) => (/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(v.trim().toUpperCase()) ? '' : 'A PAN looks like ABCDE1234F: five letters, four digits, one letter.'),
-    aadhaar: (v) => (/^[2-9]\d{11}$/.test(v.replace(/\s+/g, '')) ? '' : 'Enter a 12-digit Aadhaar number. It cannot start with 0 or 1.'),
-    // Server rule is alpha_dash (Unicode letters and digits allowed), max 10.
-    prefix: (v) => (/^[\p{L}\p{M}\p{N}_-]{1,10}$/u.test(v.trim()) ? '' : 'Use up to 10 letters, digits, hyphens or underscores.'),
-    money: (v) => (/^\d+(\.\d{1,2})?$/.test(v.trim()) && parseFloat(v) > 0 ? '' : 'Enter an amount above 0, with at most 2 decimal places.'),
-};
-
-export function checkRule(rule, value) {
-    const fn = RULES[rule];
-    return fn && String(value).trim() !== '' ? fn(String(value)) : '';
-}
+// Native input constraints and server-rendered errors. Business validation belongs to Laravel.
 
 const SKIP_TYPES = new Set(['hidden', 'file', 'radio', 'submit', 'button', 'reset', 'image']);
 const inBrowser = typeof document !== 'undefined';
@@ -44,7 +12,6 @@ function problem(el) {
     if (el.type === 'checkbox') return el.required && !el.checked ? 'Tick this box to continue.' : '';
     if (v.trim() === '') return el.required ? (el.tagName === 'SELECT' ? 'Choose an option.' : 'This field is required.') : '';
     const rule = el.getAttribute('data-rule');
-    if (rule) { const m = checkRule(rule, v); if (m) return m; }
     const vd = el.validity;
     if (vd.badInput) return 'Enter a number.';
     if (vd.typeMismatch) return el.type === 'email' ? 'Enter a valid email address, like name@example.com.' : 'Check the format of this entry.';

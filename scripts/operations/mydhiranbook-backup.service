@@ -1,0 +1,12 @@
+[Unit]
+Description=MyDhiranBook encrypted backup and isolated database restore rehearsal
+After=postgresql.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/mydhiranbook-backup.env
+ExecStart=/bin/bash /opt/mydhiranbook-operations/backup.sh
+TimeoutStartSec=1800
+UMask=0077
+Nice=15
+IOSchedulingClass=idle

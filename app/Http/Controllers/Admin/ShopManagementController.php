@@ -6,7 +6,9 @@ use App\Models\{Shop,User};
 use App\Services\PlatformAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\{Auth,DB,Log,Mail};
+use Illuminate\Support\Facades\{Auth,DB,Log,Mail,Password};
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
 
 class ShopManagementController
@@ -23,12 +25,53 @@ class ShopManagementController
     public function show(Request $r,int $shop)
     {
         $this->permit($r,'can_manage_shops'); $shop=Shop::findOrFail($shop);
+        $owners=$this->ownerAccounts($shop)->limit(2)->get();
         return view('admin.shops.show',[
             'shop'=>$shop,'current'=>$shop->currentSubscription(),'staff'=>$shop->currentStaffCount(),
-            'owner'=>User::where('shop_id',$shop->id)->whereIn('role_id',\App\Models\Role::withoutTenant()->where('shop_id',$shop->id)->where('name','owner')->select('id'))->orderBy('id')->first() ?? User::where('shop_id',$shop->id)->orderBy('id')->first(),
+            'owner'=>$owners->first() ?? User::where('shop_id',$shop->id)->orderBy('id')->first(),
+            'resetOwner'=>$owners->count()===1 ? $owners->first() : null,
             'events'=>SubscriptionEvent::where('shop_id',$shop->id)->latest('id')->limit(50)->get(),
             'plans'=>Plan::orderBy('price_monthly')->get(),
         ]);
+    }
+
+    private function ownerAccounts(Shop $shop)
+    {
+        return $shop->users()->whereIn('role_id', \App\Models\Role::withoutTenant()
+            ->where('shop_id',$shop->id)->where('name','owner')->select('id'))->orderBy('id');
+    }
+
+    public function resetOwnerPassword(Request $r,int $shop)
+    {
+        $this->permit($r,'can_manage_shops');
+        $admin=Auth::guard('platform_admin')->user();
+        abort_unless($admin->isSuperAdmin(),403);
+        $data=$r->validate([
+            'current_password'=>['bail','required','string','current_password:platform_admin'],
+            'password'=>['bail','required','string','confirmed',PasswordRule::min(12)],
+            'reason'=>'required|string|max:500',
+        ]);
+        $owner=DB::transaction(function () use($r,$shop,$admin,$data) {
+            $shop=Shop::whereKey($shop)->lockForUpdate()->firstOrFail();
+            $owners=$this->ownerAccounts($shop)->lockForUpdate()->limit(2)->get();
+            // Never guess a staff account when the shop has no unique owner login.
+            if ($owners->count()!==1) {
+                throw ValidationException::withMessages(['owner'=>'A single shop owner login could not be identified. Check this shop before resetting its password.']);
+            }
+            $owner=$owners->first();
+            $owner->forceFill(['password'=>$data['password'],'remember_token'=>Str::random(60)])->save();
+            Password::broker('users')->deleteToken($owner);
+            $this->audit->log($admin,'shop.owner_password_reset','shop',$shop->id,null,
+                ['owner_user_id'=>$owner->id],$data['reason'],$r);
+            return $owner;
+        });
+        \App\Support\LoginCap::clear('shop',$owner->email,$owner->mobile_number);
+        // The owner is told by email (never with the password): a reset nobody expected must not go unnoticed.
+        if ($owner->email) {
+            try { Mail::to($owner->email)->send(new \App\Mail\OwnerPasswordResetMail((string) Shop::whereKey($owner->shop_id)->value('name'),now()->format('d M Y, h:i A'))); }
+            catch (\Throwable $e) { Log::warning('Owner password reset email not sent',['shop_id'=>$owner->shop_id,'error'=>get_class($e)]); }
+        }
+        return redirect('/admin/shops/'.$owner->shop_id)->with('success','Owner password reset. Share the new password securely with the owner. They must sign in again.');
     }
 
     /** New shops waiting for a decision (owner 2026-11-25: no payment step, an admin approves each shop). */
@@ -123,7 +166,12 @@ class ShopManagementController
             $shop=Shop::whereKey($shop->id)->lockForUpdate()->firstOrFail();
             $from=$data['status']==='suspended' ? 'active' : 'suspended';
             if ($shop->status!==$from) { throw ValidationException::withMessages(['status'=>'This shop is '.$shop->status.'. '.($shop->awaitsApproval() ? 'Approve or reject it on the New shop requests page.' : 'Only an active shop can be suspended and only a suspended one re-activated.')]); }
-            $before=$shop->only('status'); $shop->update(['status'=>$data['status']]);
+            $before=$shop->only('status');
+            $shop->update([
+                'status'=>$data['status'],
+                'suspension_reason'=>$data['status']==='suspended' ? $data['reason'] : null,
+                'suspended_at'=>$data['status']==='suspended' ? now() : null,
+            ]);
             $this->audit->log(Auth::guard('platform_admin')->user(),'shop.updated','shop',$shop->id,$before,$shop->only('status'),$data['reason'],$r);
         });
         return back()->with('success','Shop '.($data['status']==='active'?'activated':'suspended').'.');

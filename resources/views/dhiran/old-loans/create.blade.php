@@ -24,7 +24,7 @@
             if (preg_match('/^items\.(\d+)\./', $k, $m)) { $itemErrors[(int) $m[1]][] = $msgs[0]; }
         }
         // The server asks for a new borrower's name and mobile only when no existing customer is picked (required_without), so none is starred.
-        $borrowerFields = [['first_name', 'First name', 'text'], ['last_name', 'Last name', 'text'], ['mobile', 'Mobile number', 'tel'], ['pan', 'PAN', 'text'], ['id_number', 'ID number (Aadhaar / other)', 'text'], ['address', 'Address', 'text']];
+        $borrowerFields = [['first_name', 'First name', 'text'], ['last_name', 'Last name', 'text'], ['mobile', 'Mobile number', 'tel'], ['pan', 'PAN', 'text'], ['id_number', 'Aadhaar card', 'text'], ['address', 'Address', 'text']];
         // [name, label, type, default, required, unit-before, unit-after]
         $loanFields = [
             ['paper_loan_number', 'Ticket number in your book', 'text', '', true, null, null],
@@ -54,6 +54,21 @@
               x-data="{
                   busy: false,
                   customerId: @js((string) old('customer_id', '')),
+                  picked: @js($picked), q: '', results: [], searchState: 'idle', listOpen: false, search: null,
+                  find() {
+                      this.listOpen = this.q.trim().length > 0;
+                      this.search ??= window.createLiveSearch({
+                          url: (q) => @js(route('dhiran.borrowers.search')) + '?q=' + encodeURIComponent(q),
+                          onPending: () => { this.searchState = 'loading' },
+                          onIdle: () => { this.results = []; this.searchState = 'idle' },
+                          onResult: (q, rows) => { this.results = rows; this.searchState = 'done' },
+                          onError: () => { this.results = []; this.searchState = 'failed' },
+                      });
+                      this.search.query(this.q);
+                  },
+                  pick(c) { this.picked = c; this.customerId = String(c.id); this.q = ''; this.results = []; this.listOpen = false; this.search?.cancel() },
+                  unpick() { this.picked = null; this.customerId = ''; this.$nextTick(() => document.getElementById('customer_id').focus()) },
+                  destroy() { this.search?.cancel() },
                   items: @js($oldItems),
                   itemErrors: @js((object) array_map(fn ($m) => implode(' ', array_unique($m)), $itemErrors)),
                   purities: { gold: [24, 22, 20, 18, 14], silver: [999, 958, 925, 900, 800] },
@@ -88,14 +103,51 @@
                     </div>
                 </header>
                 <div class="fm-card-body">
-                    <div class="fm-field">
+                    <div class="fm-field fm-combo" @click.outside="listOpen = false">
                         <label for="customer_id" class="fm-label">Already a customer?</label>
-                        <select name="customer_id" id="customer_id" x-model="customerId" class="fm-control" @if($err('customer_id')) aria-invalid="true" aria-describedby="err-customer_id" @endif>
-                            <option value="">No, add a new customer</option>
-                            @foreach($customers as $c)
-                                <option value="{{ $c->id }}">{{ trim($c->first_name . ' ' . $c->last_name) }} · {{ $c->mobile }}</option>
-                            @endforeach
-                        </select>
+                        <input type="hidden" name="customer_id" :value="customerId" value="{{ old('customer_id') }}">
+                        <template x-if="picked">
+                            <div class="fm-picked-head">
+                                <span class="dh-person">
+                                    <x-dhiran.live-person of="picked" />
+                                    <span class="dh-person-name">
+                                        <span class="fm-combo-name" x-text="picked.name"></span>
+                                        <span class="fm-combo-sub" x-text="picked.mobile"></span>
+                                    </span>
+                                </span>
+                                <button type="button" class="btn btn-secondary" @click="unpick()">Change</button>
+                            </div>
+                        </template>
+                        <div x-show="!picked">
+                            <div class="fm-affix">
+                                <span class="fm-unit fm-unit--pre" aria-hidden="true"><x-icon name="search" size="16" /></span>
+                                <input type="search" id="customer_id" class="fm-control" placeholder="Name or mobile. Leave empty for a new customer."
+                                       autocomplete="off" autocapitalize="off" spellcheck="false"
+                                       role="combobox" aria-autocomplete="list" aria-controls="ol-customer-list" :aria-expanded="listOpen.toString()"
+                                       @if($err('customer_id')) aria-invalid="true" aria-describedby="err-customer_id" @endif
+                                       x-model="q" @input="find()" @keydown.enter.prevent @keydown.escape="listOpen = false"
+                                       @keydown.arrow-down.prevent="if (q.trim()) { listOpen = true; $nextTick(() => $refs.olList.querySelector('button')?.focus()) }">
+                            </div>
+                            <ul class="fm-combo-list" id="ol-customer-list" role="listbox" aria-label="Customers" x-ref="olList" x-show="listOpen" x-cloak
+                                @keydown.escape="listOpen = false; document.getElementById('customer_id').focus()"
+                                @keydown.arrow-down.prevent="$event.target.closest('li')?.nextElementSibling?.querySelector('button')?.focus()"
+                                @keydown.arrow-up.prevent="($event.target.closest('li')?.previousElementSibling?.querySelector('button') || document.getElementById('customer_id'))?.focus()">
+                                <template x-for="c in results" :key="c.id">
+                                    <li role="presentation">
+                                        <button type="button" role="option" class="fm-combo-opt" @click="pick(c)">
+                                            <span class="dh-person">
+                                                <x-dhiran.live-person of="c" />
+                                                <span class="dh-person-name">
+                                                    <span class="fm-combo-name" x-text="c.name"></span>
+                                                    <span class="fm-combo-sub" x-text="[c.mobile, c.address].filter(Boolean).join(' · ')"></span>
+                                                </span>
+                                            </span>
+                                        </button>
+                                    </li>
+                                </template>
+                                <li class="fm-combo-none" x-show="searchState !== 'done' || results.length === 0" role="presentation" aria-live="polite" x-text="searchState === 'loading' ? 'Searching…' : (searchState === 'failed' ? 'Could not search. Check your connection and try again.' : (searchState === 'done' ? 'No customer matches. Type the new customer below.' : 'Type at least 2 letters or digits.'))"></li>
+                            </ul>
+                        </div>
                         @if($err('customer_id'))<p class="fm-error" id="err-customer_id" role="alert"><x-icon name="circle-alert" size="16" />{{ $err('customer_id') }}</p>@endif
                     </div>
 

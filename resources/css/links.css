@@ -1,0 +1,12 @@
+/* Shared across every screen. Components choose whether a line is visible;
+   this file styles that line without underlining buttons, cards or navigation. */
+:is(a, .dd-profile-link, .adm-link-btn, .linkbtn, .btn-ghost, .public-help-links strong) {
+    text-decoration-thickness: 1px;
+    text-underline-offset: .22em;
+    text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
+    text-decoration-skip-ink: auto;
+}
+:is(a, .dd-profile-link, .adm-link-btn, .linkbtn, .btn-ghost, .public-help-links strong):is(:hover, :focus-visible),
+:is(a:hover, a:focus-visible) :is(.dd-profile-link, strong) {
+    text-decoration-color: color-mix(in srgb, currentColor 70%, transparent);
+}

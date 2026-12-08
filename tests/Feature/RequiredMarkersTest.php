@@ -252,7 +252,7 @@ class RequiredMarkersTest extends TestCase
         foreach (['First name', 'Mobile number'] as $label) {
             $this->assertStringContainsString(self::STAR, $this->labelOf($html, $label));
         }
-        foreach (['Last name', 'PAN', 'ID number', 'State code', 'Address', 'Notes'] as $label) {
+        foreach (['Last name', 'PAN', 'Aadhaar card', 'State code', 'Address', 'Notes'] as $label) {
             $this->assertStringNotContainsString('ui-req', $this->labelOf($html, $label), "$label has no star");
         }
         $this->assertMatchesRegularExpression('~id="bc-first_name"[^>]*aria-required="true"~', $html);
@@ -354,7 +354,14 @@ class RequiredMarkersTest extends TestCase
         $this->assertStringNotContainsString(self::LEGEND, $reset);
         $this->assertStringNotContainsString('ui-req', $this->labelOf($reset, 'Confirm password'));
         foreach (['/admin/shops/' . $this->shop->id] as $path) {
-            $this->assertStringNotContainsString('ui-req', $this->visible($this->get($path)->assertOk()->getContent()), $path);
+            $html = $this->visible($this->get($path)->assertOk()->getContent());
+            foreach (['password', 'current_password', 'reason'] as $name) {
+                $this->assertMatchesRegularExpression('~<label for="owner-password-' . $name . '">[^<]+<span class="ui-req"~', $html);
+                $this->assertStringContainsString('aria-required="true"', $this->tagOf($html, 'owner-password-' . $name));
+            }
+            $this->assertStringNotContainsString('ui-req', $this->labelOf($html, 'Confirm new owner password'));
+            $otherForms = preg_replace('~<form[^>]*action="[^"]*/owner-password".*?</form>~s', '', $html);
+            $this->assertStringNotContainsString('ui-req', $otherForms, $path);
         }
     }
 

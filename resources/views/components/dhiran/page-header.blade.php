@@ -22,13 +22,19 @@
         dhHeaderFabNav: null,
         dhHeaderOriginalActions: [],
         dhHeaderMedia: null,
+        dhHeaderTitle: null,
+        dhHeaderTitleParent: null,
+        dhHeaderTitleNext: null,
+        dhHeaderTitleStrip: null,
         initDhHeaderActions() {
+            this.dhHeaderTitle = this.$el.querySelector('.page-title');
+            this.dhHeaderTitleParent = this.dhHeaderTitle?.parentElement;
+            this.dhHeaderTitleNext = this.dhHeaderTitle?.nextSibling;
+            this.dhHeaderTitleStrip = this.$el.querySelector('[data-dh-title-strip]');
             this.dhHeaderSource = this.$el.querySelector('.dh-page-header-content > .page-actions');
             this.dhHeaderFab = this.$el.querySelector('.dh-header-mobile-fab');
             this.dhHeaderFabNav = this.dhHeaderFab ? this.dhHeaderFab.querySelector('[data-dh-header-fab-nav]') : null;
-            if (!this.dhHeaderSource || !this.dhHeaderFabNav) return;
-
-            this.dhHeaderOriginalActions = Array.from(this.dhHeaderSource.children);
+            this.dhHeaderOriginalActions = this.dhHeaderSource ? Array.from(this.dhHeaderSource.children) : [];
             this.dhHeaderMedia = window.matchMedia('(max-width: 640px)');
             this.dhSyncHeaderActions();
 
@@ -37,6 +43,20 @@
                 this.dhHeaderMedia.addEventListener('change', onChange);
             } else {
                 this.dhHeaderMedia.addListener(onChange);
+            }
+        },
+        dhSyncHeaderTitle() {
+            if (!this.dhHeaderTitle || !this.dhHeaderTitleParent || !this.dhHeaderTitleStrip) return;
+            // Measure in its original row every time, so resizing cannot leave a stale strip.
+            this.dhHeaderTitleParent.insertBefore(this.dhHeaderTitle, this.dhHeaderTitleNext);
+            this.$el.classList.remove('dh-title-in-strip');
+            if (!window.matchMedia('(max-width: 767.98px)').matches) return;
+            const title = this.dhHeaderTitle;
+            const sectionLabel = title.querySelector('[data-section-label]');
+            const sectionClipped = sectionLabel && sectionLabel.scrollWidth > sectionLabel.clientWidth + 1;
+            if (sectionClipped || title.scrollWidth > title.clientWidth + 1 || title.scrollHeight > title.clientHeight + 1) {
+                this.dhHeaderTitleStrip.appendChild(title);
+                this.$el.classList.add('dh-title-in-strip');
             }
         },
         dhIsPinnedHeaderAction(el) {
@@ -52,10 +72,16 @@
             }
         },
         dhSyncHeaderActions() {
+            this.$nextTick(() => this.dhSyncHeaderTitle());
             if (!this.dhHeaderSource || !this.dhHeaderFabNav || !this.dhHeaderMedia) return;
 
             this.dhHeaderActionsOpen = false;
             this.dhHeaderSource.classList.remove('dh-has-pinned-actions');
+            const mobile = window.matchMedia('(max-width: 767.98px)').matches;
+            this.dhHeaderOriginalActions.forEach((el) => {
+                const label = (el.textContent || '').trim().replace(/\s+/g, ' ').toLowerCase();
+                if (/^back\b/.test(label) || label === 'all loans') el.dataset.dhMobileBack = 'true';
+            });
 
             // Phones fold every secondary action into the More menu; tablets only when the page has more than three (never a wrapped toolbar).
             const fold = this.dhHeaderMedia.matches || (window.matchMedia('(max-width: 1023.98px)').matches && this.dhHeaderOriginalActions.length > 3);
@@ -72,7 +98,10 @@
             let pinnedCount = 0;
             let fabCount = 0;
             this.dhHeaderOriginalActions.forEach((el) => {
-                if (this.dhIsPinnedHeaderAction(el)) {
+                if (mobile && el.dataset.dhMobileBack === 'true') {
+                    el.classList.remove('dh-header-pinned-action');
+                    this.dhHeaderSource.appendChild(el);
+                } else if (this.dhIsPinnedHeaderAction(el)) {
                     el.classList.add('dh-header-pinned-action');
                     this.dhPreparePinnedHeaderAction(el);
                     this.dhHeaderSource.appendChild(el);
@@ -89,6 +118,8 @@
             this.dhHeaderHasFab = fabCount > 0;
         },
         dhRestoreHeaderActions() {
+            if (this.dhHeaderTitle && this.dhHeaderTitleParent) this.dhHeaderTitleParent.insertBefore(this.dhHeaderTitle, this.dhHeaderTitleNext);
+            this.$el.classList.remove('dh-title-in-strip');
             if (!this.dhHeaderSource || !this.dhHeaderOriginalActions.length) return;
             this.dhHeaderOriginalActions.forEach((el) => {
                 el.classList.remove('dh-header-pinned-action');
@@ -104,6 +135,7 @@
      @turbo:before-cache.window="dhRestoreHeaderActions()"
      @click.outside="if (!$event.target.closest('.dh-header-mobile-fab')) dhHeaderActionsOpen = false"
      x-on:click="if ($event.target.closest('[data-dh-header-fab-nav] a, [data-dh-header-fab-nav] button')) dhHeaderActionsOpen = false">
+    <div class="dh-header-title-strip" data-dh-title-strip></div>
     <div class="dh-page-header-content">
         <button type="button" class="dh-header-toggle"
                 onclick="window.dispatchEvent(new CustomEvent('dhiran-menu'))"
