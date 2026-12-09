@@ -87,9 +87,9 @@ class DhiranSubmitOnceTest extends TestCase
     public function test_a_refused_attempt_frees_its_key(): void
     {
         $loan = $this->loan();
-        $this->send("/dhiran/loans/{$loan->id}/repay", ['amount' => 999999, 'idempotency_key' => 'form-key-0002'])->assertSessionHas('error');
+        $this->send("/dhiran/loans/{$loan->id}/repay", ['amount' => 999999, 'payment_method' => 'cash', 'idempotency_key' => 'form-key-0002'])->assertSessionHas('error');
         $this->assertSame(0, $this->paymentsIn($loan));
-        $this->send("/dhiran/loans/{$loan->id}/repay", ['amount' => 1000, 'idempotency_key' => 'form-key-0002'])->assertSessionHas('success');
+        $this->send("/dhiran/loans/{$loan->id}/repay", ['amount' => 1000, 'payment_method' => 'cash', 'idempotency_key' => 'form-key-0002'])->assertSessionHas('success');
         $this->assertSame(1, $this->paymentsIn($loan));
     }
 
