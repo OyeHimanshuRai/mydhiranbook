@@ -21,7 +21,7 @@
         </x-slot:actions>
     </x-dhiran.page-header>
 
-    <div class="content-inner dd dd-profile">
+    <div class="content-inner dd dd-profile" data-stagger>
 
         {{-- 1. Basic details --}}
         <section class="dd-card dd-who-card" aria-labelledby="dd-cust-h">

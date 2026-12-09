@@ -37,7 +37,7 @@
         </x-slot:actions>
     </x-dhiran.page-header>
 
-    <div class="content-inner dhiran-show-root dd {{ $isPending ? 'dd--pending' : '' }}">
+    <div class="content-inner dhiran-show-root dd {{ $isPending ? 'dd--pending' : '' }}" data-stagger>
         <section class="dd-card dd-loan-profile" aria-label="Borrower profile">
             @if($loan->customer)
                 <a href="{{ route('dhiran.customer-loans', $loan->customer) }}" class="dd-who">
