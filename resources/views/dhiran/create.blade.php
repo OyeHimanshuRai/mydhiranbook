@@ -348,9 +348,9 @@
                     </div>
                     <div class="fm-row">
                         <div class="fm-field fm-w-unit">
-                            <label for="interest_rate_monthly" class="fm-label">Interest rate</label>
+                            <label for="interest_rate_monthly" class="fm-label">Interest rate <x-req /></label>
                             <div class="fm-affix">
-                                <input type="number" inputmode="decimal" step="0.01" name="interest_rate_monthly" id="interest_rate_monthly"
+                                <input type="number" inputmode="decimal" step="0.01" name="interest_rate_monthly" id="interest_rate_monthly" required aria-required="true"
                                        x-model.number="interest_rate_monthly"
                                        value="{{ old('interest_rate_monthly', $defaults['interest_rate_monthly'] ?? '') }}"
                                        placeholder="e.g. 1.5" class="fm-control" @focus="$event.target.select()"
@@ -388,9 +388,9 @@
                             @enderror
                         </div>
                         <div class="fm-field fm-w-sm">
-                            <label for="tenure_months" class="fm-label">Tenure</label>
+                            <label for="tenure_months" class="fm-label">Tenure <x-req /></label>
                             <div class="fm-affix">
-                                <input type="number" inputmode="numeric" name="tenure_months" id="tenure_months"
+                                <input type="number" inputmode="numeric" name="tenure_months" id="tenure_months" required aria-required="true"
                                        x-model.number="tenure_months"
                                        value="{{ old('tenure_months', $defaults['tenure_months'] ?? 6) }}"
                                        placeholder="6" class="fm-control" min="1" step="1" @focus="$event.target.select()"

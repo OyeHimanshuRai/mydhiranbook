@@ -186,7 +186,7 @@ class RequiredMarkersTest extends TestCase
 
         // Form => what its controller validates as plain `required` (DhiranController::store/storeCustomer/updateSettings, StaffController::store, ShopAuthController::register, DhiranOnboardingController).
         $table = [
-            '/dhiran/create' => ['customer_id', 'first_name', 'items.*.description', 'mobile', 'principal_amount'], // first_name, mobile: the add-borrower dialog posts to storeCustomer
+            '/dhiran/create' => ['customer_id', 'first_name', 'interest_rate_monthly', 'items.*.description', 'mobile', 'principal_amount', 'tenure_months'], // first_name, mobile: the add-borrower dialog posts to storeCustomer
             '/dhiran/old-loans/create' => $oldLoan,
             '/dhiran/borrowers/create' => ['first_name', 'mobile'],
             '/dhiran/settings' => $settings,
@@ -208,9 +208,9 @@ class RequiredMarkersTest extends TestCase
     {
         $html = $this->page('/dhiran/create');
 
-        $this->assertNoRequiredRule($html, ['interest_rate_monthly', 'interest_type', 'tenure_months', 'penalty_rate_monthly', 'gold_rate_on_date', 'notes',
+        $this->assertNoRequiredRule($html, ['interest_type', 'penalty_rate_monthly', 'gold_rate_on_date', 'notes',
             "'it-metal-' + index", "'it-purity-' + index", "'it-rate-' + index", "'it-value-' + index", "'it-gross-' + index", "'it-stone-' + index", "'it-huid-' + index"]);
-        foreach (['principal_amount', "'it-desc-' + index"] as $id) {
+        foreach (['principal_amount', 'interest_rate_monthly', 'tenure_months', "'it-desc-' + index"] as $id) {
             $this->assertMatchesRegularExpression('~\saria-required="true"~', $this->tagOf($html, $id));
         }
         $this->assertStringContainsString(self::STAR, $this->labelOf($html, 'Principal amount'));

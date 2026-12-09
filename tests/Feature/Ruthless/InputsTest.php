@@ -515,7 +515,7 @@ class InputsTest extends TestCase
         // Rule: loan kyc_pan ciphertext at rest; PAN visible on loan page and receipt; Aadhaar only ever last 4.
         $c = $this->cust($this->shopA);
         $this->as($this->ownerA, fn () => $this->post(self::HOST . '/dhiran', ['idempotency_key' => $this->key(), 'customer_id' => $c->id,
-            'principal_amount' => 10000, 'gold_rate_on_date' => 6000, 'pan' => 'abcde1234f', 'aadhaar' => '1234 5678 9012',
+            'principal_amount' => 10000, 'gold_rate_on_date' => 6000, 'interest_rate_monthly' => 2, 'tenure_months' => 6, 'pan' => 'abcde1234f', 'aadhaar' => '1234 5678 9012',
             'items' => [['description' => 'Chain', 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000]]]))->assertSessionHasNoErrors();
         $loan = DhiranLoan::withoutGlobalScopes()->sole();
         $raw = DB::table('dhiran_loans')->where('id', $loan->id)->value('kyc_pan');
@@ -611,7 +611,7 @@ class InputsTest extends TestCase
         // Rule: an archived customer gets no NEW loans (New Loan form) but its profile still opens; unarchive restores.
         $c = $this->cust($this->shopA);
         $c->forceFill(['is_active' => false])->save();
-        $payload = fn () => ['idempotency_key' => $this->key(), 'customer_id' => $c->id, 'principal_amount' => 10000, 'gold_rate_on_date' => 6000,
+        $payload = fn () => ['idempotency_key' => $this->key(), 'customer_id' => $c->id, 'principal_amount' => 10000, 'gold_rate_on_date' => 6000, 'interest_rate_monthly' => 2, 'tenure_months' => 6, 
             'items' => [['description' => 'Chain', 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000]]];
         $this->as($this->ownerA, fn () => $this->post(self::HOST . '/dhiran', $payload()))->assertSessionHasErrors('customer_id');
         $this->assertSame(0, DhiranLoan::withoutGlobalScopes()->count());
@@ -1211,7 +1211,7 @@ class InputsTest extends TestCase
         // Rule: same ceiling on New Loan.
         $c = $this->cust($this->shopA);
         $r = $this->as($this->ownerA, fn () => $this->post(self::HOST . '/dhiran', ['idempotency_key' => $this->key(), 'customer_id' => $c->id,
-            'principal_amount' => '100000000000000000000', 'gold_rate_on_date' => 6000,
+            'principal_amount' => '100000000000000000000', 'gold_rate_on_date' => 6000, 'interest_rate_monthly' => 2, 'tenure_months' => 6, 
             'items' => [['description' => 'Chain', 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000]]]));
         $this->assertNotSame(500, $r->getStatusCode());
         $this->assertSame(0, $this->loanCount());

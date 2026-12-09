@@ -106,7 +106,7 @@ class DhiranSubmitOnceTest extends TestCase
 
     public function test_new_loan_sent_twice_creates_one_loan(): void
     {
-        $form = ['customer_id' => $this->customer->id, 'principal_amount' => 10000, 'gold_rate_on_date' => 6000, 'idempotency_key' => 'form-key-0003',
+        $form = ['customer_id' => $this->customer->id, 'principal_amount' => 10000, 'gold_rate_on_date' => 6000, 'interest_rate_monthly' => 2, 'tenure_months' => 6, 'idempotency_key' => 'form-key-0003',
             'items' => [['description' => 'Ring', 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000]]];
         $this->send('/dhiran', $form)->assertRedirect();
         $this->send('/dhiran', $form)->assertRedirect();
@@ -115,7 +115,7 @@ class DhiranSubmitOnceTest extends TestCase
 
     public function test_pan_must_be_a_real_pan_and_is_saved_in_capitals(): void
     {
-        $base = ['customer_id' => $this->customer->id, 'principal_amount' => 10000, 'gold_rate_on_date' => 6000,
+        $base = ['customer_id' => $this->customer->id, 'principal_amount' => 10000, 'gold_rate_on_date' => 6000, 'interest_rate_monthly' => 2, 'tenure_months' => 6,
             'items' => [['description' => 'Ring', 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000]]];
         $this->send('/dhiran', $base + ['pan' => 'HELLO', 'idempotency_key' => 'form-key-0004'])->assertSessionHasErrors('pan');
         $this->send('/dhiran', $base + ['pan' => 'abcde1234f', 'idempotency_key' => 'form-key-0005'])->assertRedirect();
@@ -160,5 +160,15 @@ class DhiranSubmitOnceTest extends TestCase
         $loan->forceFill(['status' => 'pending_evidence'])->save();
         $this->send("/dhiran/loans/{$loan->id}/cancel", ['reason' => '  ', 'idempotency_key' => 'cancel-noreason'])->assertSessionHasErrors('reason');
         $this->assertSame('pending_evidence', $loan->refresh()->status);
+    }
+
+    // Owner 2026-12-09: interest rate and tenure must be given on a new loan; penalty stays optional.
+    public function test_a_new_loan_needs_interest_rate_and_tenure_but_not_penalty(): void
+    {
+        $base = ['customer_id' => $this->customer->id, 'principal_amount' => 10000, 'gold_rate_on_date' => 6000, 'interest_type' => 'flat',
+            'items' => [['description' => 'Ring', 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000]]];
+        $this->send('/dhiran', $base + ['tenure_months' => 6, 'idempotency_key' => 'req-key-0001'])->assertSessionHasErrors('interest_rate_monthly');
+        $this->send('/dhiran', $base + ['interest_rate_monthly' => 2, 'idempotency_key' => 'req-key-0002'])->assertSessionHasErrors('tenure_months');
+        $this->send('/dhiran', $base + ['interest_rate_monthly' => 2, 'tenure_months' => 6, 'idempotency_key' => 'req-key-0003'])->assertSessionHasNoErrors();
     }
 }

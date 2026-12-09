@@ -290,12 +290,12 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
             'principal_amount'         => 'required|numeric|min:1|max:999999999999.99', // decimal(14,2)
             'gold_rate_on_date'        => ($needsGold ? 'required' : 'nullable') . '|numeric|min:0',
             'silver_rate_on_date'      => ($needsSilver ? 'required' : 'nullable') . '|numeric|min:0',
-            'interest_rate_monthly'    => ['nullable', ...LoanRates::RULES],
+            'interest_rate_monthly'    => ['required', ...LoanRates::RULES], // owner 2026-12-09: rate and tenure are required; penalty stays optional
             'interest_type'            => 'nullable|in:flat,daily,compound',
             // No future dates; back-dating (entering existing paper loans) stays allowed, but the service refuses any
             // date inside the shop's locked accounting period (owner 2026-11-12).
             'loan_date'                => 'nullable|date|before_or_equal:today',
-            'tenure_months'            => 'nullable|integer|min:1|max:60',
+            'tenure_months'            => 'required|integer|min:1|max:60',
             'min_lock_months'          => 'nullable|integer|min:0|max:60',
             'grace_period_days'        => 'nullable|integer|min:0|max:90',
             'penalty_rate_monthly'     => ['nullable', ...LoanRates::RULES],
