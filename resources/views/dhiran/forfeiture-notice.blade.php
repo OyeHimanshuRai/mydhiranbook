@@ -43,12 +43,13 @@
 
     @if($sample ?? false) @include('dhiran._sample-banner') @endif
     @unless($mobile ?? false)<style>@media print { .notice-tools { display: none !important; } }
+@include('dhiran._print-tokens')
         .notice-tools { max-width: 760px; margin: 12px auto 0; display: grid; gap: 8px; }
         .notice-tools .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
-        .notice-tools .note { font-size: 13px; color: #555; margin: 0; flex: 1 1 14rem; }
-        .notice-tools form { display: grid; gap: 8px; padding: 12px; border: 1px solid #bbb; border-radius: 6px; background: #fff; }
+        .notice-tools .note { font-size: 13px; color: var(--pt-muted); margin: 0; flex: 1 1 14rem; }
+        .notice-tools form { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--pt-rule); border-radius: 6px; background: var(--pt-paper); }
         .notice-tools label { font-weight: 600; font-size: 13px; display: grid; gap: 4px; }
-        .notice-tools textarea { width: 100%; font: inherit; font-weight: 400; padding: 8px; border: 1px solid #999; border-radius: 4px; }
+        .notice-tools textarea { width: 100%; font: inherit; font-weight: 400; padding: 8px; border: 1px solid var(--pt-field-edge); border-radius: 4px; }
     </style>
     <div class="notice-tools">
         <div class="row">

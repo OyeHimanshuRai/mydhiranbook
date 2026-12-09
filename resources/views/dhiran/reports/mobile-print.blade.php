@@ -6,20 +6,21 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>{{ $title }} - {{ $shop }}</title>
 <style>
-    body { font-family: Arial, Helvetica, sans-serif; font-size: 10px; color: #1c1917; margin: 0; padding: 14px; }
+@include('dhiran._print-tokens')
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 10px; color: var(--pt-warm-ink); margin: 0; padding: 14px; }
     h1 { font-size: 16px; margin: 0 0 2px; }
-    .sub { color: #57534e; margin: 0 0 10px; }
+    .sub { color: var(--pt-warm-muted); margin: 0 0 10px; }
     .totals { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-    .totals td { border: 1px solid #d6d3d1; padding: 5px 8px; }
-    .totals .k { color: #57534e; }
+    .totals td { border: 1px solid var(--pt-warm-rule); padding: 5px 8px; }
+    .totals .k { color: var(--pt-warm-muted); }
     .totals .v { text-align: right; font-weight: 700; }
     table.rows { width: 100%; border-collapse: collapse; }
-    table.rows th { background: #f5f5f4; text-align: left; border: 1px solid #d6d3d1; padding: 4px 5px; }
-    table.rows td { border: 1px solid #e7e5e4; padding: 3px 5px; vertical-align: top; }
+    table.rows th { background: var(--pt-warm-wash); text-align: left; border: 1px solid var(--pt-warm-rule); padding: 4px 5px; }
+    table.rows td { border: 1px solid var(--pt-warm-rule-soft); padding: 3px 5px; vertical-align: top; }
     tr { page-break-inside: avoid; }
     thead { display: table-header-group; }
     .r { text-align: right; }
-    .note { color: #57534e; margin-top: 8px; }
+    .note { color: var(--pt-warm-muted); margin-top: 8px; }
 </style>
 </head>
 <body>
