@@ -4,17 +4,10 @@
     @endphp
 
     {{-- 1. Header --}}
-    <x-dhiran.page-header>
-        <div>
-            <h1 class="page-title">{{ $item->description }}</h1>
-            <p class="page-subtitle">
-                @if($loan)Loan {{ $loan->loan_number }}@endif
-                @if($borrower) · {{ $borrower->name }}@endif
-                @if($item->created_at) · Pledged {{ $item->created_at->format('d M Y') }}@endif
-            </p>
-            <x-dhiran.status :value="$item->status ?? 'pledged'" />
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header :title="$item->description"
+        :subtitle="trim(($loan ? 'Loan '.$loan->loan_number : '').($borrower ? ' · '.$borrower->name : '').($item->created_at ? ' · Pledged '.$item->created_at->format('d M Y') : ''))">
+        <x-slot:meta><x-dhiran.status :value="$item->status ?? 'pledged'" /></x-slot:meta>
+        <x-slot:actions>
             @if($loan)
                 <a href="{{ route('dhiran.show', $loan) }}" class="btn btn-dark">
                     <x-icon name="arrow-left" size="14" class="mr-1" />
@@ -24,7 +17,7 @@
             @if($borrower)
                 <a href="{{ route('dhiran.borrowers.show', $borrower) }}" class="btn btn-secondary">Back to Customer</a>
             @endif
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     <div class="content-inner kc-stack">

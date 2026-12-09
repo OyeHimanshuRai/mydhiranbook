@@ -1,7 +1,5 @@
 <x-dhiran-layout title="Loan settings" settings footer>
-    <x-dhiran.page-header>
-        <x-dhiran.settings-nav active="loan" as="title" />
-    </x-dhiran.page-header>
+    <x-dhiran.page-header section="loan" />
 
     {{-- Every field here is a DhiranSettings column that loans read (2026-11-08: the old form used names the save did not
          accept, so it never saved, and showed placeholder values). Existing loans keep their own terms. --}}

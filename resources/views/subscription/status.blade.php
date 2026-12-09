@@ -15,9 +15,7 @@
 @endphp
 <x-subscription-page title="Your access" :settings="$hasShop" footer>
 @if($hasShop)
-    <x-dhiran.page-header>
-        <x-dhiran.settings-nav active="billing" as="title" />
-    </x-dhiran.page-header>
+    <x-dhiran.page-header section="billing" />
     <turbo-frame id="settings-pane" data-turbo-action="advance">
     <div class="content-inner">
         <x-dhiran.settings-nav active="billing" switcher />

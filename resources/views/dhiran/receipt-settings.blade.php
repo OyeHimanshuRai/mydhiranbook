@@ -8,9 +8,7 @@
     $on = fn ($receipt, $fields) => collect(array_keys($fields))->filter(fn ($k) => in_array("$receipt.$k", $printed, true))->count();
 @endphp
 <x-dhiran-layout title="Receipt settings" settings footer>
-    <x-dhiran.page-header>
-        <x-dhiran.settings-nav active="receipt" as="title" />
-    </x-dhiran.page-header>
+    <x-dhiran.page-header section="receipt" />
 <turbo-frame id="settings-pane" data-turbo-action="advance">
 <div class="content-inner dhiran-settings-root rs">
 <x-dhiran.settings-nav active="receipt" switcher />

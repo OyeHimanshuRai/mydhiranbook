@@ -1,12 +1,13 @@
 @props([
     'title' => null,
     'subtitle' => null,
+    'section' => null, // a settings page: the title is the settings section switcher (x-dhiran.settings-nav)
 ])
 
 @php
     $slotMarkup = trim((string) $slot);
     // Pledge-loan views pass their title/actions as slot children (legacy style).
-    $useSlotLayout = $title === null && $subtitle === null && $slotMarkup !== '';
+    $useSlotLayout = $title === null && $subtitle === null && $section === null && $slotMarkup !== '';
     $hasHeaderActions = ($useSlotLayout && str_contains($slotMarkup, 'page-actions')) || isset($actions);
 @endphp
 
@@ -139,12 +140,15 @@
         </button>
         @if($useSlotLayout)
             {{ $slot }}
+        @elseif($section)
+            <x-dhiran.settings-nav :active="$section" as="title" />
         @else
             <div class="min-w-0">
                 <h1 class="page-title">{{ $title }}</h1>
                 @if($subtitle)
                     <p class="page-subtitle">{{ $subtitle }}</p>
                 @endif
+                {{ $meta ?? '' }}
             </div>
 
             @if(isset($actions))

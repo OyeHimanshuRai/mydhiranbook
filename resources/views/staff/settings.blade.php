@@ -1,7 +1,5 @@
 <x-dhiran-layout title="Users & roles" settings footer>
-<x-dhiran.page-header>
-    <x-dhiran.settings-nav active="users" as="title" />
-</x-dhiran.page-header>
+<x-dhiran.page-header section="users" />
 @php
     $myRoleId = auth()->user()->role_id;
     $totalPerms = $permissionGroups->flatten()->count();

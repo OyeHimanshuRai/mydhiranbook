@@ -1,7 +1,5 @@
 <x-dhiran-layout title="Notifications" settings footer>
-    <x-dhiran.page-header>
-        <x-dhiran.settings-nav active="notices" as="title" />
-    </x-dhiran.page-header>
+    <x-dhiran.page-header section="notices" />
 
     <turbo-frame id="settings-pane" data-turbo-action="advance">
     <div class="content-inner">
