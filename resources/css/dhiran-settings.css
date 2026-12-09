@@ -82,7 +82,7 @@
 .dh-app .st-savestate.is-saving { font-weight: 600; color: var(--dh-ink); }
 .dh-app .st-savestate span { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .dh-app .st-saveacts { display: flex; gap: var(--sp-3); margin-left: auto; }
-.dh-app .st-saveacts .btn { min-height: var(--fl-ctl-h); }
+.dh-app .st-saveacts .btn { }
 @media (max-width: 479.98px) {
     .dh-app .st-savebar { border-radius: var(--r-md) var(--r-md) 0 0; }
     .dh-app .st-saveacts { width: 100%; }
@@ -105,7 +105,7 @@
 
 /* ---- View tabs inside a settings page (Staff | Roles & permissions) ---- */
 .dh-app .st-tabs { display: flex; gap: var(--sp-5); margin: 0; border-bottom: 1px solid var(--dh-line); overflow-x: auto; scrollbar-width: none; }
-.dh-app .st-tab { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -1px; border: 0; font-size: var(--fl-fs-body); font-weight: 600; color: var(--dh-muted); text-decoration-line: none; white-space: nowrap; }
+.dh-app .st-tab { display: inline-flex; align-items: center; margin-bottom: -1px; border: 0; font-weight: 600; color: var(--dh-muted); text-decoration-line: none; white-space: nowrap; }
 .dh-app .st-tab:hover { color: var(--dh-ink); }
 .dh-app .st-tab[aria-current="page"] { color: var(--dh-ink); box-shadow: inset 0 -3px 0 var(--dh-ink); }
 
@@ -133,7 +133,7 @@
 .dh-app .st-row-meta .st-row-email { white-space: normal; overflow-wrap: anywhere; }
 .dh-app .st-row-acts { grid-area: acts; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
 .dh-app .st-row-acts form { margin: 0; }
-.dh-app .st-row-acts .btn { min-height: var(--fl-ctl-h); }
+.dh-app .st-row-acts .btn { }
 @media (min-width: 640px) {
     .dh-app .st-row { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "avatar main acts" "avatar meta acts"; }
     .dh-app .st-row-acts { margin-top: 0; justify-content: flex-end; }
@@ -145,7 +145,7 @@
 /* ---- Roles & permissions: one role at a time ---- */
 .dh-app .st-roles { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; border: 0; min-width: 0; }
 .dh-app .st-role-btn {
-    display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 48px; padding: var(--sp-1) var(--sp-4); text-align: left;
+    display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left;
     font: inherit; cursor: pointer;
 }
 .dh-app .st-role-btn small { font-size: var(--fs-meta); font-weight: 500; color: var(--kh-text-2); }
@@ -204,7 +204,7 @@
 .dh-app .st-plan li { display: flex; gap: var(--sp-2); align-items: flex-start; }
 .dh-app .st-plan li svg { flex: none; margin-top: 3px; color: var(--dh-success); }
 .dh-app .st-plan form { margin: auto 0 0; }
-.dh-app .st-plan .btn { width: 100%; justify-content: center; min-height: var(--fl-ctl-h); }
+.dh-app .st-plan .btn { width: 100%; justify-content: center; }
 .dh-app .st-stack { display: grid; gap: var(--st-gap); min-width: 0; }
 .dh-app .st-lead { margin: 0 0 var(--sp-4); max-width: 62ch; font-size: var(--fl-fs-body); line-height: var(--fl-lh-body); color: var(--dh-muted); }
 .dh-app .btn.st-danger { color: var(--dh-danger); border-color: var(--dh-danger-line); }
@@ -218,7 +218,7 @@
 .dh-app .st-field .st-control:not(#_):focus-visible { border-color: var(--dh-focus) !important; background-color: var(--dh-card) !important; }
 .dh-app .st-field .st-control.is-invalid:not(#_) { border-color: var(--dh-danger) !important; background-color: var(--dh-danger-soft) !important; }
 .dh-app .st-affix .st-control:not(#_) { border: 0 !important; border-radius: 0 !important; background-color: transparent !important; }
-.dh-app .st-tab { min-width: 44px; justify-content: center; padding-inline: var(--sp-2); }
+.dh-app .st-tab { min-width: 44px; justify-content: center; }
 .dh-app .st-facts > div { align-items: baseline; }
 .dh-app .st-facts dt { font-size: var(--fl-fs-body); }
 
@@ -233,7 +233,7 @@
 /* The scrollbar appearing or disappearing must not nudge the page sideways. */
 .dh-app .dh-scroll, html:has(.st-page) { scrollbar-gutter: stable; }
 /* dhiran.css styles .st-tab like a chip; here it is an underlined tab. */
-.dh-app .st-tabs .st-tab { background: none; border: 0; border-radius: 0; min-height: 44px; color: var(--dh-muted); box-shadow: none; }
+.dh-app .st-tabs .st-tab { background: none; border: 0; border-radius: 0; color: var(--dh-muted); box-shadow: none; }
 .dh-app .st-tabs .st-tab:hover { background: none; color: var(--dh-ink); }
 .dh-app .st-tabs .st-tab[aria-selected="true"], .dh-app .st-tabs .st-tab[aria-current="page"] { background: none; color: var(--dh-ink); box-shadow: inset 0 -3px 0 var(--dh-ink); }
 

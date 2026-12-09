@@ -13,20 +13,22 @@ const OWNERS = new Set(['components.css', 'khata-tokens.css']);
 
 // A selector sizes a control when its LAST compound is a control element, or carries a control class (.btn*, search, chip, tab, pager, field classes).
 const CONTROL_EL = /^(button|input|select|textarea)(\[[^\]]*\])*$/;
-const CONTROL_CLASS = /\.(btn[\w-]*|[\w-]*-btn[\w-]*|fm-control|dh-form-control|dset-input|dset-textarea|dh-native-select|[\w-]*search[\w-]*|[\w-]*chip[\w-]*|[\w-]*tab|[\w-]*pager-(?:btn|num|select|link))(?![\w-])/; // pager boxes and words are layout, only its buttons/numbers/select are controls
+const CONTROL_CLASS = /\.(btn(?!-text)[\w-]*|[\w-]*-btn[\w-]*|fm-control|dh-form-control|dset-input|dset-textarea|dh-native-select|[\w-]*search[\w-]*|[\w-]*chip(?!s)[\w-]*|[\w-]*tab|[\w-]*pager-(?:btn|num|select|link))(?![\w-])/; // pager boxes and words are layout, only its buttons/numbers/select are controls
 const isControl = (selector) => {
     const last = selector.replace(/::?[\w-]+(\([^)]*\))?/g, '').trim().split(/[\s>+~]+/).pop();
     return CONTROL_EL.test(last) || CONTROL_CLASS.test(last);
 };
-const PROP = /(?:^|;)\s*(height|min-height|padding(?:-(?:top|bottom|left|right|block|inline)(?:-(?:start|end))?)?|font-size)\s*:\s*(?!0\s*(?:!important)?\s*(?:;|$))/g; // `padding: 0` is a reset, not a size
+const PROP = /(?:^|;)\s*(height|min-height|padding(?:-(?:top|bottom|left|right|block|inline)(?:-(?:start|end))?)?|font-size):(?!\s*0\s*(?:!important)?\s*(?:;|$))/g; // `padding: 0` is a reset, not a size
 // the box of a checkbox or radio is a glyph, not a control height
 const GLYPH = /(?:check|choice|pick-box|pick-all)[\w-]*\s+input\b/;
 
+// split on commas that are not inside :is(...) / :not(...) / [...]
+const splitTop = (sel) => { const out = []; let depth = 0, cur = ''; for (const ch of sel) { if ('([' .includes(ch)) depth++; if (')]'.includes(ch)) depth--; if (ch === ',' && !depth) { out.push(cur); cur = ''; } else cur += ch; } return [...out, cur]; };
 const css = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '');
 export function scanCss(source) {
     const hits = [];
     for (const m of css(source).matchAll(/([^{}@][^{}]*)\{([^{}]*)\}/g)) {
-        const selectors = m[1].split(',').map((s) => s.trim()).filter(Boolean);
+        const selectors = splitTop(m[1]).map((s) => s.trim()).filter(Boolean);
         const props = [...m[2].matchAll(PROP)].map((p) => p[1]);
         if (!props.length) continue;
         // only the LAST compound of each selector is the thing being sized

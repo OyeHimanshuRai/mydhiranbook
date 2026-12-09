@@ -37,7 +37,6 @@ body.dh-app .settings-shell :is(input, select, textarea):focus {
 
 
 body.dh-app .settings-shell [data-settings-tab="profile"] :is(input[type="text"], input[type="email"], input[type="password"]) {
-    min-height: 44px;
     border-color: var(--settings-border-strong) !important;
     border-radius: var(--kh-radius);
     background: #fff !important;
@@ -59,7 +58,6 @@ body.dh-app .settings-shell [data-settings-tab="materials"] li {
 }
 
 body.dh-app .settings-shell [data-settings-tab="materials"] button[type="submit"] {
-    min-height: 44px;
     background: var(--kh-ink) !important;
     border-color: var(--kh-ink) !important;
     color: #fff;
@@ -70,7 +68,7 @@ body.dh-app .settings-shell [data-settings-tab="materials"] button[type="submit"
 
 @container (max-width: 420px) {
 }
-body.dh-app .settings-shell [data-settings-tab="devices"] button[type="submit"] { min-height: 44px; }
+body.dh-app .settings-shell [data-settings-tab="devices"] button[type="submit"] { }
 body.dh-app .settings-shell [data-settings-tab="services"] summary { min-height: 44px; }
 
 @media (max-width: 900px) {

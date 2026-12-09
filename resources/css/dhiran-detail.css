@@ -9,11 +9,11 @@
 .dd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The committed control size (ui-fluid.css): 44px up to tablet width, 40px on desktop; stated here so these pages never depend on load order. */
-.dh-app :is(.dd, .dd-sheet) :is(.btn, .btn-sm) { min-height: var(--fl-ctl-h); padding-inline: var(--fl-btn-px); font-size: var(--fl-fs-body); line-height: var(--fl-lh-head); }
-.dh-app .dd-activate .btn { min-height: var(--fl-ctl-h); padding-inline: var(--fl-btn-px); font-size: var(--fl-fs-body); }
+.dh-app :is(.dd, .dd-sheet) :is(.btn, .btn-sm) { line-height: var(--fl-lh-head); }
+.dh-app .dd-activate .btn { }
 
 /* the header's own buttons on these pages */
-.dh-app:has(.dd, .dd-activate) .page-actions .btn { min-height: var(--fl-ctl-h); }
+.dh-app:has(.dd, .dd-activate) .page-actions .btn { }
 
 /* ───────── Cards and headings (one look for every section) ───────── */
 .dh-app .dd-card { background: var(--dh-card); border: 1px solid var(--dh-card-border); border-radius: var(--dh-card-radius); box-shadow: var(--dh-card-shadow); }
@@ -232,7 +232,7 @@
 .dh-app .dd-input { padding-block: 0; }
 .dd-money { position: relative; }
 .dd-money > span { position: absolute; left: var(--sp-3); top: 50%; transform: translateY(-50%); font-weight: 600; color: var(--dh-muted); pointer-events: none; }
-.dh-app .dd-money > input { padding-left: calc(var(--sp-3) + 1.25ch + 6px); font-variant-numeric: tabular-nums; }
+.dh-app .dd-money > input { font-variant-numeric: tabular-nums; }
 @media (max-width: 767.98px) {
     .dh-app dialog.dd-sheet { inset: 0; width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
     .dd-sheet > form, .dd-sheet > .dd-sheet-form { height: 100%; }
@@ -308,7 +308,7 @@
 .dh-app .dd-empty p { margin: 0; font-size: var(--fl-fs-body); color: var(--dh-muted); font-weight: 400; }
 .dh-app .dd-empty .dd-empty-title { font-size: var(--fl-fs-h2); font-weight: 600; color: var(--dh-ink); }
 .dd-photo-tag { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: var(--kh-radius-sm); background: var(--dh-success-soft); border: 0; color: var(--dh-success); font-size: var(--fs-sm); font-weight: 500; }
-.dh-app .dd .dh-fchip, .dh-app .dd .dh-fbar-clearall { min-height: var(--tap); }
+.dh-app .dd .dh-fchip, .dh-app .dd .dh-fbar-clearall { }
 .dh-app .dd-pager { margin: 0; }
 
 /* ───────── Activation: one calm column ───────── */
@@ -347,7 +347,7 @@
 .dh-app .al-text { font-size: var(--fl-fs-body); color: var(--dh-ink); overflow-wrap: anywhere; flex: 1 1 18rem; min-width: 0; }
 .dh-app .al-who { font-size: var(--fl-fs-cell); color: var(--dh-muted); white-space: nowrap; }
 .dh-app .al-loan { font: 600 var(--fl-fs-cell)/1 var(--kh-mono, monospace); }
-.dh-app .al-chip { font-size: 0.75rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; background: var(--dh-muted-surface); color: var(--dh-ink); }
+.dh-app .al-chip { font-weight: 700; letter-spacing: .03em; text-transform: uppercase; border-radius: 999px; border: 1px solid transparent; background: var(--dh-muted-surface); color: var(--dh-ink); }
 .dh-app .al-chip--money { background: var(--dh-success-soft, #e7f4ec); border-color: transparent; color: #17623a; }
 .dh-app .al-chip--item { background: #eef1f8; border-color: transparent; color: #243a6e; }
 .dh-app .al-chip--document { background: #f3eefb; border-color: transparent; color: #4a2c82; }

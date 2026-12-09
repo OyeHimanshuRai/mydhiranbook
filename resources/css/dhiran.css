@@ -521,7 +521,7 @@ body.dh-modal-open {
 .dh-evidence-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; }
 .dh-evidence-tile { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .dh-evidence-remove { position: absolute; top: 4px; right: 4px; margin: 0; }
-.dh-evidence-remove button { display: grid; place-items: center; width: 32px; height: 32px; cursor: pointer; color: var(--dh-ink-soft); border: 1px solid var(--dh-line); border-radius: var(--dh-radius-sm); background: #fff; }
+.dh-evidence-remove button { display: grid; place-items: center; cursor: pointer; color: var(--dh-ink-soft); border: 1px solid var(--dh-line); border-radius: var(--dh-radius-sm); background: #fff; }
 .dh-evidence-remove button:focus-visible { outline: 2px solid var(--dh-focus); outline-offset: 2px; }
 .dh-evidence-thumb {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -1137,7 +1137,7 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
    back, add, edit, search); never delete, forfeit, close or release. At most 3 icon buttons in a row: more go in the "More" menu. */
 .dh-app .btn-collapse { position: relative; }
 @media (max-width: 1023.98px) {
-    .dh-app .btn-collapse { width: var(--tap); min-width: var(--tap); height: var(--tap); padding: 0; gap: 0; justify-content: center; }
+    .dh-app .btn-collapse { width: var(--tap); min-width: var(--tap); padding: 0; gap: 0; justify-content: center; }
     .dh-app .btn-collapse .btn-text, .dh-pager-word {
         position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }
@@ -1148,7 +1148,7 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
     .dh-app .page-actions .btn-collapse[data-dh-mobile-label]::after { content: none; }
 }
 /* Inside the phone "More actions" menu the same buttons are rows with their text. */
-.dh-app .dh-header-mobile-fab-nav .btn-collapse { width: 100%; height: auto; padding: 0 var(--sp-3); gap: var(--sp-2); justify-content: flex-start; }
+.dh-app .dh-header-mobile-fab-nav .btn-collapse { width: 100%; gap: var(--sp-2); justify-content: flex-start; }
 .dh-app .dh-header-mobile-fab-nav .btn-collapse .btn-text { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 
 /* ======================================================================================================================

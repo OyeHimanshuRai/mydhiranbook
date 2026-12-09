@@ -1,7 +1,6 @@
 @import "./dhiran-tokens.css";
-/* Control size for the on-screen Print / Back buttons: the same scale as khata-tokens.css (this bundle does not import it). */
-:root { --ctl-md: 44px; --ctl-px-md: 16px; --ctl-fs: 1rem; }
-@media (min-width: 1024px) { :root { --ctl-md: 40px; } }
+@import "./khata-tokens.css";
+@import "./components.css"; /* the on-screen Print / Back buttons take their size from the shared scale */
 
 /* Migrated Dhiran document styles from Blade. Keep centralized here. */
 
@@ -63,12 +62,10 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 10px 24px;
             border: none;
             border-radius: var(--kh-radius);
             background: var(--dh-ink);
             color: var(--dh-on-accent);
-            font-size: 13px;
             font-weight: 600;
             cursor: pointer;
         }
@@ -221,8 +218,7 @@
             background: var(--dh-card);
             color: var(--ink);
             border-radius: var(--kh-radius);
-            display: inline-flex; align-items: center; min-height: var(--ctl-md); padding: 0 var(--ctl-px-md);
-            font-size: var(--ctl-fs);
+            display: inline-flex; align-items: center;
             text-decoration-line: none;
             cursor: pointer;
             font-weight: 600;
@@ -560,8 +556,7 @@
             background: var(--dh-card);
             color: var(--ink);
             border-radius: var(--kh-radius);
-            display: inline-flex; align-items: center; min-height: var(--ctl-md); padding: 0 var(--ctl-px-md);
-            font-size: var(--ctl-fs);
+            display: inline-flex; align-items: center;
             text-decoration-line: none;
             cursor: pointer;
             font-weight: 600;
@@ -770,8 +765,7 @@
             background: var(--dh-card);
             color: var(--ink);
             border-radius: var(--kh-radius);
-            display: inline-flex; align-items: center; min-height: var(--ctl-md); padding: 0 var(--ctl-px-md);
-            font-size: var(--ctl-fs);
+            display: inline-flex; align-items: center;
             text-decoration-line: none;
             cursor: pointer;
             font-weight: 600;
@@ -904,13 +898,10 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: var(--ctl-md);
-    padding: 0 var(--ctl-px-md);
     border-radius: var(--kh-radius);
     border: 1px solid var(--dh-doc-line);
     background: var(--dh-card);
     color: var(--dh-doc-ink);
-    font-size: var(--ctl-fs);
     font-weight: 600;
     cursor: pointer;
     text-decoration-line: none;

@@ -26,7 +26,7 @@
 .customer-photo__label span { color: var(--jf-text-muted); font-size: var(--fs-meta); font-weight: 500; margin-left: 6px; }
 .customer-photo__copy p, .customer-photo__status { color: var(--jf-text-muted); font-size: 12px; line-height: 1.5; margin: 4px 0 0; }
 .customer-photo__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.customer-photo .btn.customer-photo-icon, .dh-app .customer-photo .btn.customer-photo-icon { display: inline-flex; align-items: center; justify-content: center; width: var(--tap, 44px); min-width: var(--tap, 44px); height: var(--tap, 44px); padding: 0; border-radius: var(--jf-radius-md); flex: 0 0 var(--tap, 44px); }
+.customer-photo .btn.customer-photo-icon, .dh-app .customer-photo .btn.customer-photo-icon { display: inline-flex; align-items: center; justify-content: center; width: var(--tap, 44px); min-width: var(--tap, 44px); border-radius: var(--jf-radius-md); flex: 0 0 var(--tap, 44px); }
 .customer-photo-icon svg { width: 19px; height: 19px; }
 .customer-photo-icon:focus-visible { outline: 2px solid var(--kh-focus); outline-offset: 3px; }
 .customer-photo .customer-photo-switch { width: 44px; height: 44px; flex-basis: 44px; }
@@ -44,7 +44,7 @@
 .customer-photo-dialog__choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .customer-photo-dialog__body .customer-photo-dialog__limits { color: var(--jf-text-muted); font-size: var(--fs-meta); margin: 14px 0 0; }
 .customer-photo-dialog__footer { justify-content: flex-end; border-top: 1px solid var(--jf-border); }
-.customer-photo-dialog .btn { min-height: var(--tap, 44px); }
+.customer-photo-dialog .btn { }
 .customer-photo-dialog__footer .btn { flex: 0 1 auto; max-width: 100%; }
 .customer-photo button:disabled { opacity: .55; cursor: wait; }
 .customer-photo [hidden], .customer-avatar [hidden] { display: none !important; }
@@ -52,8 +52,8 @@
 @media (max-width: 640px) {
     .customer-photo-dialog__footer .btn { flex: 1 1 10rem; }
     .customer-photo__identity { align-items: flex-start; gap: 12px; }
-    .customer-photo .btn { min-height: 44px; }
+    .customer-photo .btn { }
     .customer-photo[data-photo-mode="form"] { padding: 16px; }
     .customer-photo-dialog__header, .customer-photo-dialog__footer, .customer-photo-dialog__body { padding: 14px 16px; }
-    .customer-photo .btn.customer-photo-icon, .dh-app .customer-photo .btn.customer-photo-icon { width: 44px; height: 44px; flex-basis: 44px; }
+    .customer-photo .btn.customer-photo-icon, .dh-app .customer-photo .btn.customer-photo-icon { width: 44px; flex-basis: 44px; }
 }
