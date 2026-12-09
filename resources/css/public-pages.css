@@ -94,7 +94,7 @@
 .site-public .public-page-hero h1 { font-size: clamp(44px, 5.5vw, 72px); font-weight: 500; line-height: 1.06; letter-spacing: -.04em; margin: 0 0 28px; }
 .site-public .public-page-hero h1 span { color: var(--kh-cloth); }
 .public-intro-copy .lp-lead { font-size: 18px; line-height: 1.65; max-width: 42ch; color: var(--kh-text-2); }
-.site-public .lp-btn { min-height: 48px; padding-inline: 22px; font-size: 16px; font-weight: 500; box-shadow: none; }
+.site-public .lp-btn { min-height: var(--ctl-lg); padding-inline: var(--ctl-px-lg); font-size: var(--ctl-fs); font-weight: 600; box-shadow: none; }
 .public-pricing-intro { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(32px, 6vw, 80px); }
 .public-access { background: var(--kh-cloth); color: var(--kh-on-cloth); border-radius: var(--kh-radius-card); padding: clamp(28px, 3.3vw, 44px); }
 .site-public .public-access h2 { font-size: clamp(40px, 4.4vw, 58px); font-weight: 500; letter-spacing: -.04em; line-height: 1.1; margin: 0 0 20px; color: var(--kh-on-cloth); }
@@ -156,7 +156,7 @@
 .site-public-auth .auth-card .lede { font-size: 16px; line-height: 1.6; color: var(--kh-text-2); }
 .site-public-auth .ui-field { margin-top: 22px; }
 .site-public-auth .ui-field label, .site-public-auth .ui-field-top a { font-size: 14px; }
-.site-public-auth .ui-input input { min-height: 48px; font-size: 16px; }
+.site-public-auth .ui-input input { min-height: var(--ctl-lg); font-size: var(--ctl-fs); }
 .site-public-auth .ui-hint { font-size: 13px; }
 .site-public-auth .ui-group { margin-top: 28px; }
 .site-public-auth .ui-group legend { font: 500 18px/1.4 var(--kh-font); }
@@ -164,7 +164,7 @@
 .site-public-auth .ui-submit { min-height: 48px; background: var(--kh-cloth); color: var(--kh-on-cloth); border-color: var(--kh-cloth); box-shadow: none; }
 .site-public-auth .ui-submit:hover { background: var(--kh-cloth-deep); border-color: var(--kh-cloth-deep); }
 .site-public-auth .auth-alt { margin-top: 28px; padding-top: 20px; }
-.site-public-auth .auth-alt .ui-btn { min-height: 44px; background: transparent; border-color: var(--kh-btn-edge); color: var(--kh-text); box-shadow: none; }
+.site-public-auth .auth-alt .ui-btn { background: transparent; border-color: var(--kh-btn-edge); color: var(--kh-text); box-shadow: none; }
 .site-public-auth .auth-alt .ui-btn:hover { background: var(--kh-paper); }
 /* Complete footer on marketing/auth routes; the app's compact footer is unchanged. */
 :is(.site-public, .site-public-auth) .site-footer { background: var(--kh-cloth); color: var(--kh-on-cloth-soft); border-top: 1px solid var(--kh-cloth-line); padding: 56px 0 24px; font-size: 14px; }

@@ -1,6 +1,8 @@
 <?php
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ShopAuthController as Auth;
+// Component showcase for developers: every size, variant and state (resources/views/dev/ui.blade.php). Never registered in production.
+if (app()->environment('local', 'testing') && config('app.debug')) { Route::view('/dev/ui', 'dev.ui'); }
 Route::get('/login',[Auth::class,'loginForm'])->name('login');
 Route::post('/login',[Auth::class,'login'])->middleware('throttle:5,1,shop-login');
 Route::get('/register',[Auth::class,'registerForm']);

@@ -354,7 +354,6 @@ body.dh-modal-open {
     }
     .dhiran-create-form > .flex.justify-end .btn {
         flex: 1 1 0;
-        min-height: 42px;
     }
     .dh-dialog { width: calc(100vw - 24px); max-height: 88dvh; }
 }

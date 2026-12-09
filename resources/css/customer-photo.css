@@ -26,7 +26,6 @@
 .customer-photo__label span { color: var(--jf-text-muted); font-size: var(--fs-meta); font-weight: 500; margin-left: 6px; }
 .customer-photo__copy p, .customer-photo__status { color: var(--jf-text-muted); font-size: 12px; line-height: 1.5; margin: 4px 0 0; }
 .customer-photo__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.customer-photo .btn { min-height: 36px; }
 .customer-photo .btn.customer-photo-icon, .dh-app .customer-photo .btn.customer-photo-icon { display: inline-flex; align-items: center; justify-content: center; width: var(--tap, 44px); min-width: var(--tap, 44px); height: var(--tap, 44px); padding: 0; border-radius: var(--jf-radius-md); flex: 0 0 var(--tap, 44px); }
 .customer-photo-icon svg { width: 19px; height: 19px; }
 .customer-photo-icon:focus-visible { outline: 2px solid var(--kh-focus); outline-offset: 3px; }

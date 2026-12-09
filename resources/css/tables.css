@@ -139,9 +139,9 @@
     justify-content: center;
     flex: none;
     box-sizing: border-box;
-    width: 36px;
-    height: 36px;
-    min-height: 36px;
+    width: var(--ctl-md);
+    height: var(--ctl-md);
+    min-height: var(--ctl-md);
     padding: 0;
     border: 1px solid var(--jf-ra-line);
     border-radius: var(--kh-radius);

@@ -1,0 +1,99 @@
+{{-- /dev/ui: every component, size, variant and state on one page. Local only (routes/web.php). The size audit (tests/js/ui-size-audit.mjs) measures this page
+     at 360 / 768 / 1280: every control carries data-ui="<tier>" (sm|md|lg) and the audit asserts its height against that tier. --}}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UI components</title>
+    @isset($staticCss)@foreach($staticCss as $href)<link rel="stylesheet" href="{{ $href }}">@endforeach @else @vite(['resources/css/app.css', 'resources/css/dhiran.css', 'resources/js/app.js']) @endisset
+</head>
+<body class="dh-app">
+<main style="max-width: 1100px; margin: 0 auto; padding: var(--fl-gutter);">
+<div class="kc-stack">
+
+<x-ui.page-header title="UI components" subtitle="One scale for every control: sm 32 (desktop), md 44 phone / 40 desktop, lg 48.">
+    <x-ui.button variant="primary" data-ui="md">Primary action</x-ui.button>
+    <x-slot:more><a href="#buttons">Buttons</a><a href="#fields">Fields</a></x-slot:more>
+</x-ui.page-header>
+
+<x-ui.card title="Buttons" id="buttons">
+    <div class="kc-stack">
+        @foreach(['sm', 'md', 'lg'] as $size)
+            <div class="kc-btn-group">
+                @foreach(['primary', 'secondary', 'danger', 'ghost'] as $variant)
+                    <x-ui.button :variant="$variant" :size="$size" data-ui="{{ $size }}">{{ ucfirst($variant) }} {{ $size }}</x-ui.button>
+                @endforeach
+                <x-ui.button :size="$size" icon="download" data-ui="{{ $size }}">With icon</x-ui.button>
+                <x-ui.button :size="$size" loading data-ui="{{ $size }}">Loading</x-ui.button>
+                <x-ui.button :size="$size" disabled reason="Fill the amount first" data-ui="{{ $size }}">Disabled</x-ui.button>
+                <x-ui.icon-button icon="x" label="Close" :size="$size" bordered data-ui="{{ $size }}" />
+            </div>
+        @endforeach
+        <p class="kc-hint">sm is 44 tall on phone and tablet (a finger needs it) and 32 on desktop; its hit area is 44 either way.</p>
+    </div>
+</x-ui.card>
+
+<x-ui.card title="Search beside buttons: same height" id="search">
+    <form class="kc-toolbar" onsubmit="return false">
+        <x-ui.search placeholder="Search loans" data-ui="md" />
+        <x-ui.button data-ui="md" icon="list-filter">Filters</x-ui.button>
+        <x-ui.button variant="primary" data-ui="md">Search</x-ui.button>
+    </form>
+</x-ui.card>
+
+<x-ui.card title="Fields" id="fields">
+    <div class="kc-fields">
+        <x-ui.field label="Customer name" name="name" required hint="As on the Aadhaar card"><x-ui.input name="name" data-ui="md" /></x-ui.field>
+        <x-ui.field label="Phone" name="phone" error="Enter a 10 digit number"><x-ui.input name="phone" type="tel" value="98" invalid data-ui="md" /></x-ui.field>
+        <x-ui.field label="Scheme" name="scheme"><x-ui.select name="scheme" data-ui="md"><option>Monthly interest</option><option>Daily interest</option></x-ui.select></x-ui.field>
+        <x-ui.field label="Disabled" name="dis"><x-ui.input name="dis" value="Locked" disabled data-ui="md" /></x-ui.field>
+        <x-ui.field label="Large (auth, onboarding)" name="big"><x-ui.input name="big" size="lg" data-ui="lg" /></x-ui.field>
+        <x-ui.field class="kc-span-all" label="Notes" name="notes"><x-ui.textarea name="notes" /></x-ui.field>
+    </div>
+</x-ui.card>
+
+<x-ui.card title="Chips, tabs, badges">
+    <div class="kc-stack">
+        <div class="kc-chips"><x-ui.chip :pressed="true" data-ui="sm">Active</x-ui.chip><x-ui.chip :pressed="false" data-ui="sm">Closed</x-ui.chip><x-ui.chip href="#" data-ui="sm">Overdue</x-ui.chip></div>
+        <x-ui.tabs :items="[['label' => 'Loans', 'href' => '#', 'on' => true], ['label' => 'Customers', 'href' => '#'], ['label' => 'Notices', 'href' => '#']]" />
+        <div class="kc-cluster"><x-ui.badge tone="ok">Active</x-ui.badge><x-ui.badge tone="warn">Due soon</x-ui.badge><x-ui.badge tone="err">Overdue</x-ui.badge><x-ui.badge tone="info">Renewed</x-ui.badge><x-ui.badge>Closed</x-ui.badge></div>
+    </div>
+</x-ui.card>
+
+<x-ui.card title="Feedback">
+    <div class="kc-stack">
+        <x-ui.banner tone="warn" title="Subscription ends in 3 days">Renew to keep adding loans.<x-slot:action><x-ui.button size="sm" data-ui="sm">Renew</x-ui.button></x-slot:action></x-ui.banner>
+        <x-ui.banner tone="err" title="Offline">You are offline. Changes will not be saved.</x-ui.banner>
+        <x-ui.banner tone="ok">Backup finished.</x-ui.banner>
+        <div class="kc-stack" style="--kc-gap: var(--sp-2)">
+            <x-ui.toast tone="ok">Payment of Rs 5,000 recorded for loan #123.</x-ui.toast>
+            <x-ui.toast tone="err">Could not save. Check your internet and try again.</x-ui.toast>
+        </div>
+        <x-ui.empty title="No loans match “rah”" text="Try another name or clear the filters."><x-ui.button variant="primary" data-ui="md">Clear filters</x-ui.button></x-ui.empty>
+        <div class="kc-stack" style="--kc-gap: var(--sp-2)"><x-ui.skeleton control /><x-ui.skeleton width="60%" /></div>
+    </div>
+</x-ui.card>
+
+<x-ui.table :columns="[['label' => 'Loan'], ['label' => 'Customer'], ['label' => 'Phone', 'priority' => 'low'], ['label' => 'Outstanding', 'num' => true], ['label' => 'Status']]" caption="Sample loans">
+    @foreach([['DH-18', 'Rahul Verma', '9876543210', '48,250', 'ok', 'Active'], ['DH-17', 'Sunita Devi', '9812345678', '12,000', 'err', 'Overdue']] as $r)
+        <tr>
+            <td data-label="Loan">{{ $r[0] }}</td><td data-label="Customer">{{ $r[1] }}</td><td data-label="Phone" data-priority="low">{{ $r[2] }}</td>
+            <td data-label="Outstanding" class="kc-num">{{ $r[3] }}</td><td data-label="Status"><x-ui.badge :tone="$r[4]">{{ $r[5] }}</x-ui.badge></td>
+        </tr>
+    @endforeach
+</x-ui.table>
+
+<x-ui.card title="Overlays">
+    <div class="kc-btn-group">
+        <x-ui.button data-ui="md" onclick="document.getElementById('demoSheet').showModal()">Open sheet</x-ui.button>
+        <x-ui.button variant="danger" data-ui="md" onclick="document.getElementById('demoConfirm').showModal()">Cancel loan…</x-ui.button>
+    </div>
+</x-ui.card>
+<x-ui.sheet id="demoSheet" title="Repay loan"><x-ui.field label="Amount" name="amt"><x-ui.input name="amt" inputmode="numeric" /></x-ui.field><x-slot:footer><x-ui.button onclick="this.closest('dialog').close()">Cancel</x-ui.button><x-ui.button variant="primary">Submit payment</x-ui.button></x-slot:footer></x-ui.sheet>
+<x-ui.confirm id="demoConfirm" title="Cancel this loan?" action="#" confirm="Cancel loan" :level="3"><p>The loan DH-18 will be marked cancelled. This cannot be undone.</p></x-ui.confirm>
+
+</div>
+</main>
+</body>
+</html>

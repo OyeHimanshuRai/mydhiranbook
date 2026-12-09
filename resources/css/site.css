@@ -32,8 +32,8 @@
 .ui-eyebrow { font-size: var(--fs-sm); font-weight: 500; color: var(--ui-eyebrow-ink); margin: 0 0 var(--sp-3); }
 
 /* ---- buttons (a or button) ---- */
-.ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--fl-ctl-h); min-width: 0; max-width: 100%; padding: var(--sp-2) var(--fl-btn-px);
-    border: 1px solid var(--kh-ink); border-radius: var(--kh-radius-btn); background: var(--kh-ink); color: #fff; font: 600 var(--fl-fs-body)/1.15 var(--font-body); box-shadow: 0 1px 2px rgba(10, 18, 38, .22);
+.ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--ctl-md); min-width: 0; max-width: 100%; padding: 0 var(--ctl-px-md);
+    border: 1px solid var(--kh-ink); border-radius: var(--kh-radius-btn); background: var(--kh-ink); color: #fff; font: 600 var(--ctl-fs)/1.15 var(--font-body); box-shadow: 0 1px 2px rgba(10, 18, 38, .22);
     text-decoration-line: none; cursor: pointer; transition: background .15s var(--ease-out), box-shadow .15s var(--ease-out); }
 .site a.ui-btn { color: #fff; } .site a.ui-btn:hover { text-decoration-line: none; color: #fff; }
 .ui-btn:hover { background: var(--kh-ink-2); border-color: var(--kh-ink-2); }
@@ -57,7 +57,7 @@
 .ui-field-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-2); }
 .ui-field label, .ui-group legend { font-size: var(--fs-sm); font-weight: 600; color: var(--dh-ink); }
 .ui-input { position: relative; }
-.ui-input input { width: 100%; min-height: var(--fl-ctl-h); padding: 0 12px; border: 1px solid var(--kh-field-edge); border-radius: var(--kh-radius);
+.ui-input input { width: 100%; min-height: var(--ctl-md); padding: 0 var(--ctl-px-input); border: 1px solid var(--kh-field-edge); border-radius: var(--kh-radius);
     background: var(--dh-field); color: var(--dh-ink); font: 400 var(--fs-base)/1.4 var(--font-body); transition: border-color .15s; }
 .ui-input input::placeholder { color: #75849a; }
 .ui-input input:hover { border-color: var(--kh-text-3); }
