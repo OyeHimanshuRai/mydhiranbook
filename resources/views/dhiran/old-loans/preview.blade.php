@@ -72,10 +72,10 @@
                               x-data="{ busy: false }" @submit="busy = !$event.defaultPrevented" @pageshow.window="busy = false" @turbo:submit-end="if (!$event.detail.success) busy = false"
                               onsubmit="return confirm('Bring in {{ $ready }} {{ $word }}? Loans with problems are skipped.');">
                             @csrf <x-dhiran.once />
-                            <button type="submit" class="btn btn-primary" :disabled="busy" :aria-busy="busy.toString()"><x-icon name="check" size="16" /> <span x-text="busy ? 'Bringing in…' : 'Bring in {{ $ready }} {{ $word }}'">Bring in {{ $ready }} {{ $word }}</span></button>
+                            <x-ui.button legacy variant="primary" type="submit" ::disabled="busy" ::aria-busy="busy.toString()"><x-icon name="check" size="16" /> <span x-text="busy ? 'Bringing in…' : 'Bring in {{ $ready }} {{ $word }}'">Bring in {{ $ready }} {{ $word }}</span></x-ui.button>
                         </form>
                     @else
-                        <a href="{{ route('dhiran.old-loans.upload') }}" class="btn btn-primary">Upload a corrected file</a>
+                        <x-ui.button legacy variant="primary" :href="route('dhiran.old-loans.upload')">Upload a corrected file</x-ui.button>
                     @endif
                 </div>
             </div>

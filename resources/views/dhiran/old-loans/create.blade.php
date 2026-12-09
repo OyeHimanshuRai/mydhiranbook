@@ -117,18 +117,18 @@
                                         <span class="fm-combo-sub" x-text="picked.mobile"></span>
                                     </span>
                                 </span>
-                                <button type="button" class="btn btn-secondary" @click="unpick()">Change</button>
+                                <x-ui.button legacy variant="secondary" @click="unpick()">Change</x-ui.button>
                             </div>
                         </template>
                         <div x-show="!picked">
                             <div class="fm-affix">
                                 <span class="fm-unit fm-unit--pre" aria-hidden="true"><x-icon name="search" size="16" /></span>
-                                <input type="search" id="customer_id" class="fm-control" placeholder="Name or mobile. Leave empty for a new customer."
+                                <x-ui.input type="search" id="customer_id" class="fm-control" placeholder="Name or mobile. Leave empty for a new customer."
                                        autocomplete="off" autocapitalize="off" spellcheck="false"
-                                       role="combobox" aria-autocomplete="list" aria-controls="ol-customer-list" :aria-expanded="listOpen.toString()"
-                                       @if($err('customer_id')) aria-invalid="true" aria-describedby="err-customer_id" @endif
-                                       x-model="q" @input="find()" @keydown.enter.prevent @keydown.escape="listOpen = false"
-                                       @keydown.arrow-down.prevent="if (q.trim()) { listOpen = true; $nextTick(() => $refs.olList.querySelector('button')?.focus()) }">
+                                       role="combobox" aria-autocomplete="list" aria-controls="ol-customer-list" ::aria-expanded="listOpen.toString()"
+                                       :attrs="$err('customer_id') ? ['aria-describedby' => 'err-customer_id'] : []" :invalid="(bool) $err('customer_id')" :old="false"
+                                       x-model="q" @input="find()" @keydown.enter.prevent="" @keydown.escape="listOpen = false"
+                                       @keydown.arrow-down.prevent="if (q.trim()) { listOpen = true; $nextTick(() => $refs.olList.querySelector('button')?.focus()) }" />
                             </div>
                             <ul class="fm-combo-list" id="ol-customer-list" role="listbox" aria-label="Customers" x-ref="olList" x-show="listOpen" x-cloak
                                 @keydown.escape="listOpen = false; document.getElementById('customer_id').focus()"
@@ -157,11 +157,15 @@
                         @foreach($borrowerFields as [$f, $label, $type])
                             <div class="fm-field {{ $f === 'address' ? 'fm-wide' : '' }}">
                                 <label for="borrower_{{ $f }}" class="fm-label">{{ $label }}</label>
-                                <input type="{{ $type }}" name="borrower[{{ $f }}]" id="borrower_{{ $f }}" value="{{ old("borrower.{$f}") }}" class="fm-control" autocomplete="off"
-                                       @if($f === 'mobile') inputmode="numeric" maxlength="10" placeholder="10 digits" @endif
-                                       @if($f === 'pan') maxlength="10" autocapitalize="characters" spellcheck="false" placeholder="ABCDE1234F" @endif
-                                       @if($err("borrower.{$f}")) aria-invalid="true" aria-describedby="err-borrower_{{ $f }}" @endif
-                                       :disabled="customerId !== ''">
+                                @php
+                                    $ba = match ($f) {
+                                        'mobile' => ['inputmode' => 'numeric', 'maxlength' => '10', 'placeholder' => '10 digits'],
+                                        'pan' => ['maxlength' => '10', 'autocapitalize' => 'characters', 'spellcheck' => 'false', 'placeholder' => 'ABCDE1234F'],
+                                        default => [],
+                                    };
+                                    if ($err("borrower.{$f}")) { $ba['aria-describedby'] = 'err-borrower_' . $f; }
+                                @endphp
+                                <x-ui.input :type="$type" :name="'borrower['.$f.']'" :id="'borrower_'.$f" :value="old('borrower.'.$f)" :old="false" :invalid="(bool) $err('borrower.'.$f)" class="fm-control" autocomplete="off" :attrs="$ba" ::disabled="customerId !== ''" />
                                 @if($err("borrower.{$f}"))<p class="fm-error" id="err-borrower_{{ $f }}" role="alert"><x-icon name="circle-alert" size="16" />{{ $err("borrower.{$f}") }}</p>@endif
                             </div>
                         @endforeach
@@ -184,22 +188,25 @@
                             <div class="fm-field">
                                 <label for="{{ $f }}" class="fm-label">{{ $label }}@if($req) <x-req />@endif</label>
                                 @php
-                                    $attrs = ($type === 'number' ? 'step="0.01" min="0" inputmode="decimal"' : '')
-                                        . ($f === 'tenure_months' || $f === 'grace_period_days' ? ' step="1" inputmode="numeric"' : '')
-                                        . ($type === 'date' ? ' max="' . today()->toDateString() . '"' : '');
-                                    if ($f === 'tenure_months' || $f === 'grace_period_days') { $attrs = 'min="0" step="1" inputmode="numeric"'; }
+                                    $ia = match (true) {
+                                        $f === 'tenure_months' || $f === 'grace_period_days' => ['min' => '0', 'step' => '1', 'inputmode' => 'numeric'],
+                                        $type === 'number' => ['step' => '0.01', 'min' => '0', 'inputmode' => 'decimal'],
+                                        $type === 'date' => ['max' => today()->toDateString()],
+                                        default => [],
+                                    };
                                     $hasErr = (bool) $err($f);
+                                    $desc = $f === 'unpaid_interest' ? 'hint-unpaid_interest' . ($hasErr ? ' err-' . $f : '') : ($hasErr ? 'err-' . $f : null);
+                                    if ($desc) { $ia['aria-describedby'] = $desc; }
+                                    if (! ($pre || $suf) && $type === 'text') { $ia['autocomplete'] = 'off'; }
                                 @endphp
                                 @if($pre || $suf)
                                     <div class="fm-affix @if($hasErr) is-invalid @endif">
                                         @if($pre)<span class="fm-unit fm-unit--pre">{{ $pre }}</span>@endif
-                                        <input type="{{ $type }}" name="{{ $f }}" id="{{ $f }}" value="{{ old($f, $default) }}" class="fm-control" {!! $attrs !!} @if($req) required aria-required="true" @endif
-                                               @if($f === 'unpaid_interest') aria-describedby="hint-unpaid_interest{{ $hasErr ? ' err-' . $f : '' }}" @elseif($hasErr) aria-describedby="err-{{ $f }}" @endif @if($hasErr) aria-invalid="true" @endif>
+                                        <x-ui.input :type="$type" :name="$f" :id="$f" :value="old($f, $default)" :old="false" class="fm-control" :attrs="$ia" :required="$req" :aria-required="$req ? 'true' : null" />
                                         @if($suf)<span class="fm-unit fm-unit--suf">{{ $suf }}</span>@endif
                                     </div>
                                 @else
-                                    <input type="{{ $type }}" name="{{ $f }}" id="{{ $f }}" value="{{ old($f, $default) }}" class="fm-control" {!! $attrs !!} @if($req) required aria-required="true" @endif @if($type === 'text') autocomplete="off" @endif
-                                           @if($hasErr) aria-invalid="true" aria-describedby="err-{{ $f }}" @endif>
+                                    <x-ui.input :type="$type" :name="$f" :id="$f" :value="old($f, $default)" :old="false" class="fm-control" :attrs="$ia" :required="$req" :aria-required="$req ? 'true' : null" />
                                 @endif
                                 @if($f === 'unpaid_interest')<p class="fm-limit" id="hint-unpaid_interest">Leave blank to work it out from the paid-up date at this rate.</p>@endif
                                 @if($hasErr)<p class="fm-error" id="err-{{ $f }}" role="alert"><x-icon name="circle-alert" size="16" />{{ $err($f) }}</p>@endif
@@ -207,11 +214,11 @@
                         @endforeach
                         <div class="fm-field">
                             <label for="interest_type" class="fm-label">Interest type <x-req /></label>
-                            <select name="interest_type" id="interest_type" class="fm-control" required aria-required="true">
+                            <x-ui.select name="interest_type" id="interest_type" class="fm-control" :invalid="false" required aria-required="true">
                                 @foreach(['flat' => 'Flat', 'daily' => 'Daily', 'compound' => 'Compound (monthly)'] as $v => $l)
                                     <option value="{{ $v }}" @selected(old('interest_type', $settings->default_interest_type ?? 'flat') === $v)>{{ $l }}</option>
                                 @endforeach
-                            </select>
+                            </x-ui.select>
                         </div>
                     </div>
                 </div>
@@ -232,40 +239,40 @@
                         <fieldset class="fm-item" :aria-labelledby="'ol-item-h-' + i">
                             <div class="fm-item-head">
                                 <h3 :id="'ol-item-h-' + i" x-text="'Item ' + (i + 1)"></h3>
-                                <button type="button" class="btn btn-secondary fm-remove" @click="confirmRemove(i)" x-show="items.length > 1" :aria-label="'Remove item ' + (i + 1)">
+                                <x-ui.button legacy variant="secondary" class="fm-remove" @click="confirmRemove(i)" x-show="items.length > 1" ::aria-label="'Remove item ' + (i + 1)">
                                     <x-icon name="trash-2" size="16" /> Remove
-                                </button>
+                                </x-ui.button>
                             </div>
                             <p class="fm-error" role="alert" x-show="itemErrors[i]" x-cloak><x-icon name="circle-alert" size="16" /><span x-text="itemErrors[i]"></span></p>
                             <div class="fm-grid">
                                 <div class="fm-field fm-wide">
                                     <label class="fm-label" :for="'oi-desc-' + i">Description <x-req /></label>
-                                    <input type="text" :id="'oi-desc-' + i" :name="`items[${i}][description]`" x-model="item.description" class="fm-control" required aria-required="true" placeholder="e.g. Gold chain" autocomplete="off">
+                                    <x-ui.input ::id="'oi-desc-' + i" ::name="`items[${i}][description]`" x-model="item.description" class="fm-control" required aria-required="true" placeholder="e.g. Gold chain" autocomplete="off" :old="false" />
                                 </div>
                                 <div class="fm-field">
                                     <label class="fm-label" :for="'oi-metal-' + i">Metal</label>
-                                    <select :id="'oi-metal-' + i" :name="`items[${i}][metal_type]`" x-model="item.metal_type" class="fm-control">
+                                    <x-ui.select ::id="'oi-metal-' + i" ::name="`items[${i}][metal_type]`" x-model="item.metal_type" class="fm-control">
                                         <option value="gold">Gold</option><option value="silver">Silver</option><option value="other">Other (appraised)</option>
-                                    </select>
+                                    </x-ui.select>
                                 </div>
                                 <div class="fm-field" x-show="item.metal_type !== 'other'">
                                     <label class="fm-label" :for="'oi-purity-' + i">Purity</label>
-                                    <select :id="'oi-purity-' + i" :name="`items[${i}][purity]`" x-model="item.purity" class="fm-control" :disabled="item.metal_type === 'other'">
+                                    <x-ui.select ::id="'oi-purity-' + i" ::name="`items[${i}][purity]`" x-model="item.purity" class="fm-control" ::disabled="item.metal_type === 'other'">
                                         <template x-for="p in (purities[item.metal_type] || [])" :key="p"><option :value="p" x-text="item.metal_type === 'gold' ? p + 'K' : p" :selected="String(p) === String(item.purity)"></option></template>
-                                    </select>
+                                    </x-ui.select>
                                 </div>
                                 <div class="fm-wide fm-grid fm-grid--pair" x-show="item.metal_type !== 'other'">
                                     <div class="fm-field">
                                         <label class="fm-label" :for="'oi-gross-' + i">Gross weight</label>
                                         <div class="fm-affix">
-                                            <input type="number" inputmode="decimal" step="0.001" min="0" :id="'oi-gross-' + i" :name="`items[${i}][gross_weight]`" x-model="item.gross_weight" class="fm-control" placeholder="0.000" :disabled="item.metal_type === 'other'" @focus="$event.target.select()">
+                                            <x-ui.input type="number" inputmode="decimal" step="0.001" min="0" ::id="'oi-gross-' + i" ::name="`items[${i}][gross_weight]`" x-model="item.gross_weight" class="fm-control" placeholder="0.000" ::disabled="item.metal_type === 'other'" @focus="$event.target.select()" :old="false" />
                                             <span class="fm-unit fm-unit--suf">g</span>
                                         </div>
                                     </div>
                                     <div class="fm-field">
                                         <label class="fm-label" :for="'oi-stone-' + i">Stone weight</label>
                                         <div class="fm-affix">
-                                            <input type="number" inputmode="decimal" step="0.001" min="0" :id="'oi-stone-' + i" :name="`items[${i}][stone_weight]`" x-model="item.stone_weight" class="fm-control" placeholder="0.000" :disabled="item.metal_type === 'other'" @focus="$event.target.select()">
+                                            <x-ui.input type="number" inputmode="decimal" step="0.001" min="0" ::id="'oi-stone-' + i" ::name="`items[${i}][stone_weight]`" x-model="item.stone_weight" class="fm-control" placeholder="0.000" ::disabled="item.metal_type === 'other'" @focus="$event.target.select()" :old="false" />
                                             <span class="fm-unit fm-unit--suf">g</span>
                                         </div>
                                     </div>
@@ -274,7 +281,7 @@
                                     <label class="fm-label" :for="'oi-rate-' + i">Rate per gram at pledge</label>
                                     <div class="fm-affix">
                                         <span class="fm-unit fm-unit--pre">₹</span>
-                                        <input type="number" inputmode="decimal" step="0.01" min="0" :id="'oi-rate-' + i" :name="`items[${i}][rate_per_gram_at_pledge]`" x-model="item.rate_per_gram_at_pledge" class="fm-control" placeholder="0.00" :disabled="item.metal_type === 'other'" @focus="$event.target.select()">
+                                        <x-ui.input type="number" inputmode="decimal" step="0.01" min="0" ::id="'oi-rate-' + i" ::name="`items[${i}][rate_per_gram_at_pledge]`" x-model="item.rate_per_gram_at_pledge" class="fm-control" placeholder="0.00" ::disabled="item.metal_type === 'other'" @focus="$event.target.select()" :old="false" />
                                         <span class="fm-unit fm-unit--suf">/ g</span>
                                     </div>
                                 </div>
@@ -282,13 +289,13 @@
                                     <label class="fm-label" :for="'oi-value-' + i">Appraised value</label>
                                     <div class="fm-affix">
                                         <span class="fm-unit fm-unit--pre">₹</span>
-                                        <input type="number" inputmode="decimal" step="0.01" min="0" :id="'oi-value-' + i" :name="`items[${i}][market_value]`" x-model="item.market_value" class="fm-control" placeholder="0.00" :disabled="item.metal_type !== 'other'" @focus="$event.target.select()">
+                                        <x-ui.input type="number" inputmode="decimal" step="0.01" min="0" ::id="'oi-value-' + i" ::name="`items[${i}][market_value]`" x-model="item.market_value" class="fm-control" placeholder="0.00" ::disabled="item.metal_type !== 'other'" @focus="$event.target.select()" :old="false" />
                                     </div>
                                 </div>
                             </div>
                         </fieldset>
                     </template>
-                    <button type="button" class="btn btn-secondary fm-add-item" @click="add(); $nextTick(() => document.getElementById('oi-desc-' + (items.length - 1))?.focus())"><x-icon name="plus" size="16" /> Add another item</button>
+                    <x-ui.button legacy variant="secondary" class="fm-add-item" @click="add(); $nextTick(() => document.getElementById('oi-desc-' + (items.length - 1))?.focus())"><x-icon name="plus" size="16" /> Add another item</x-ui.button>
                 </div>
             </section>
 
@@ -304,7 +311,7 @@
                 <div class="fm-card-body">
                     <div class="fm-field">
                         <label for="notes" class="fm-label">Notes</label>
-                        <textarea name="notes" id="notes" rows="3" class="fm-control">{{ old('notes') }}</textarea>
+                        <x-ui.textarea name="notes" id="notes" rows="3" class="fm-control" :invalid="false">{{ old('notes') }}</x-ui.textarea>
                     </div>
                 </div>
             </section>
@@ -312,8 +319,8 @@
             <div class="fm-bar" role="region" aria-label="Save this old loan">
                 <p class="fm-bar-text">Nothing is saved until you press the button.</p>
                 <div class="fm-bar-acts">
-                    <a href="{{ route('dhiran.old-loans.index') }}" class="btn btn-secondary">Cancel</a>
-                    <button type="submit" class="btn btn-primary" :disabled="busy" :aria-busy="busy.toString()"><x-icon name="save" size="16" /> <span x-text="busy ? 'Saving…' : 'Bring in loan'">Bring in loan</span></button>
+                    <x-ui.button legacy variant="secondary" :href="route('dhiran.old-loans.index')">Cancel</x-ui.button>
+                    <x-ui.button legacy variant="primary" type="submit" ::disabled="busy" ::aria-busy="busy.toString()"><x-icon name="save" size="16" /> <span x-text="busy ? 'Saving…' : 'Bring in loan'">Bring in loan</span></x-ui.button>
                 </div>
             </div>
         </form>

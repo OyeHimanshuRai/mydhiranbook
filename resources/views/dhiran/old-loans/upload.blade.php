@@ -23,9 +23,9 @@
                     </div>
                 </header>
                 <div class="fm-card-body">
-                    <a href="{{ route('dhiran.old-loans.template') }}" class="btn btn-secondary fm-add-borrower" data-turbo="false">
+                    <x-ui.button legacy variant="secondary" :href="route('dhiran.old-loans.template')" class="fm-add-borrower" data-turbo="false">
                         <x-icon name="download" size="16" /> Download template (CSV)
-                    </a>
+                    </x-ui.button>
                     <details class="fm-cols">
                         <summary>What each column means</summary>
                         <dl>
@@ -60,9 +60,9 @@
                         </div>
                         @error('file')<p class="fm-error" id="err-file" role="alert"><x-icon name="circle-alert" size="16" />{{ $message }}</p>@enderror
                     </div>
-                    <button type="submit" class="btn btn-primary fm-add-borrower" :disabled="busy" :aria-busy="busy.toString()">
+                    <x-ui.button legacy variant="primary" type="submit" class="fm-add-borrower" ::disabled="busy" ::aria-busy="busy.toString()">
                         <x-icon name="eye" size="16" /> <span x-text="busy ? 'Checking…' : 'Check the file'">Check the file</span>
-                    </button>
+                    </x-ui.button>
                 </div>
             </form>
         </div>
