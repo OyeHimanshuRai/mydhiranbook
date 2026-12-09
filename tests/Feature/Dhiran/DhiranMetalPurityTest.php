@@ -51,7 +51,7 @@ class DhiranMetalPurityTest extends TestCase
     private function submitLoan(User $owner, array $items, Customer $c, float $principal = 10000): \Illuminate\Testing\TestResponse
     {
         return $this->actingAs($owner)->post('http://127.0.0.1:8787/dhiran', ['idempotency_key' => \Illuminate\Support\Str::uuid()->toString(),
-            'customer_id' => $c->id, 'principal_amount' => $principal, 'gold_rate_on_date' => 6000,
+            'customer_id' => $c->id, 'principal_amount' => $principal, 'interest_rate_monthly' => 2, 'tenure_months' => 6, 'gold_rate_on_date' => 6000,
             'silver_rate_on_date' => 80,
             'items' => $items,
         ]);
@@ -264,7 +264,7 @@ class DhiranMetalPurityTest extends TestCase
         [$shop, $owner] = $this->dhiranShop('9390003010');
         $c = $this->customer($shop, '9812230010');
         $resp = $this->actingAs($owner)->post('http://127.0.0.1:8787/dhiran', ['idempotency_key' => \Illuminate\Support\Str::uuid()->toString(),
-            'customer_id' => $c->id, 'principal_amount' => 3000,
+            'customer_id' => $c->id, 'principal_amount' => 3000, 'interest_rate_monthly' => 2, 'tenure_months' => 6,
             'silver_rate_on_date' => 80,
             // gold_rate_on_date deliberately omitted
             'items' => [[
@@ -282,7 +282,7 @@ class DhiranMetalPurityTest extends TestCase
         [$shop, $owner] = $this->dhiranShop('9390003011');
         $c = $this->customer($shop, '9812230011');
         $resp = $this->actingAs($owner)->post('http://127.0.0.1:8787/dhiran', ['idempotency_key' => \Illuminate\Support\Str::uuid()->toString(),
-            'customer_id' => $c->id, 'principal_amount' => 10000,
+            'customer_id' => $c->id, 'principal_amount' => 10000, 'interest_rate_monthly' => 2, 'tenure_months' => 6,
             // no gold_rate_on_date, no silver_rate_on_date
             'items' => [[
                 'metal_type' => 'other', 'value_mode' => 'appraised', 'market_value' => 50000,

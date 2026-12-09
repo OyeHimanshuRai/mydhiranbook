@@ -165,7 +165,7 @@ class DhiranSubmitOnceTest extends TestCase
     // Owner 2026-12-09: interest rate and tenure must be given on a new loan; penalty stays optional.
     public function test_a_new_loan_needs_interest_rate_and_tenure_but_not_penalty(): void
     {
-        $base = ['customer_id' => $this->customer->id, 'principal_amount' => 10000, 'gold_rate_on_date' => 6000, 'interest_type' => 'flat',
+        $base = ['customer_id' => $this->customer->id, 'principal_amount' => 10000, 'interest_rate_monthly' => 2, 'tenure_months' => 6, 'gold_rate_on_date' => 6000, 'interest_type' => 'flat',
             'items' => [['description' => 'Ring', 'metal_type' => 'gold', 'purity' => 22, 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000]]];
         $this->send('/dhiran', $base + ['tenure_months' => 6, 'idempotency_key' => 'req-key-0001'])->assertSessionHasErrors('interest_rate_monthly');
         $this->send('/dhiran', $base + ['interest_rate_monthly' => 2, 'idempotency_key' => 'req-key-0002'])->assertSessionHasErrors('tenure_months');

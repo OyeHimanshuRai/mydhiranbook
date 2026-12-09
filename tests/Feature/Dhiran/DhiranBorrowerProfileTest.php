@@ -246,7 +246,7 @@ class DhiranBorrowerProfileTest extends TestCase
         // create a loan via controller store so masking applies
         $c = TenantContext::runFor($shop->id, fn () => Customer::create(['shop_id' => $shop->id, 'first_name' => 'Asha', 'last_name' => 'B', 'mobile' => '9811110101']));
         $this->actingAs($owner)->post('http://127.0.0.1:8787/dhiran', ['idempotency_key' => \Illuminate\Support\Str::uuid()->toString(),
-            'customer_id' => $c->id, 'principal_amount' => 10000, 'gold_rate_on_date' => 6000,
+            'customer_id' => $c->id, 'principal_amount' => 10000, 'interest_rate_monthly' => 2, 'tenure_months' => 6, 'gold_rate_on_date' => 6000,
             'aadhaar' => '123456789012',
             'items' => [['description' => 'X', 'purity' => 22, 'gross_weight' => 50, 'rate_per_gram_at_pledge' => 6000]],
         ]);

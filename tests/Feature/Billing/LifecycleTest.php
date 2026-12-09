@@ -89,7 +89,7 @@ class LifecycleTest extends TestCase
         $owner = $this->owner(); $c = $this->customer($owner);
         self::activeSubscription($owner->shop, 'grace', today()->subDays(2));
         $this->send($owner, 'GET', '/dhiran/create')->assertOk();
-        $this->send($owner, 'POST', '/dhiran', ['customer_id' => $c->id, 'principal_amount' => 10000, 'gold_rate_on_date' => 6000, 'idempotency_key' => 'grace-key-001', 'items' => $this->loanItems()])
+        $this->send($owner, 'POST', '/dhiran', ['customer_id' => $c->id, 'principal_amount' => 10000, 'interest_rate_monthly' => 2, 'tenure_months' => 6, 'gold_rate_on_date' => 6000, 'idempotency_key' => 'grace-key-001', 'items' => $this->loanItems()])
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(1, DhiranLoan::withoutGlobalScopes()->where('shop_id', $owner->shop_id)->count());
     }
@@ -111,7 +111,7 @@ class LifecycleTest extends TestCase
         foreach (['release-item', 'pre-close', 'close', 'renew'] as $a) {
             $this->send($owner, 'POST', "/dhiran/loans/{$loan->id}/{$a}", ['idempotency_key' => "lapsed-$a"])->assertRedirect($ended);
         }
-        $this->send($owner, 'POST', '/dhiran', ['customer_id' => $c->id, 'principal_amount' => 10000, 'gold_rate_on_date' => 6000, 'idempotency_key' => 'lapsed-key-02', 'items' => $this->loanItems()])->assertRedirect($ended);
+        $this->send($owner, 'POST', '/dhiran', ['customer_id' => $c->id, 'principal_amount' => 10000, 'interest_rate_monthly' => 2, 'tenure_months' => 6, 'gold_rate_on_date' => 6000, 'idempotency_key' => 'lapsed-key-02', 'items' => $this->loanItems()])->assertRedirect($ended);
         $this->send($owner, 'POST', '/dhiran/customers', ['first_name' => 'New', 'mobile' => '9815550003'])->assertRedirect($ended);
         $this->send($owner, 'GET', '/access-ended')->assertOk()->assertSee('Your access has ended');
         $this->assertSame($before, [$payments(), DhiranLoan::withoutGlobalScopes()->where('shop_id', $owner->shop_id)->count(), Customer::withoutGlobalScopes()->where('shop_id', $owner->shop_id)->count(), $loan->fresh()->status]);
@@ -173,7 +173,7 @@ class LifecycleTest extends TestCase
         $this->assertSame(3, $owner->shop->fresh()->itemLimit());
 
         $a = $this->makeLoan($owner, $c, 2);
-        $form = ['customer_id' => $c->id, 'principal_amount' => 10000, 'gold_rate_on_date' => 6000];
+        $form = ['customer_id' => $c->id, 'principal_amount' => 10000, 'interest_rate_monthly' => 2, 'tenure_months' => 6, 'gold_rate_on_date' => 6000];
         $this->send($owner, 'POST', '/dhiran', $form + ['idempotency_key' => 'limit-key-01', 'items' => $this->loanItems(2)])
             ->assertSessionHasErrors('loan');
         $this->assertSame(1, DhiranLoan::withoutGlobalScopes()->where('shop_id', $owner->shop_id)->count());
