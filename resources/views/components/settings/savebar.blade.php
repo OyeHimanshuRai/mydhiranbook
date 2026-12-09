@@ -10,8 +10,8 @@
         <span x-show="saving" x-cloak>Saving…</span>
     </p>
     <div class="st-saveacts">
-        @if($cancelHref)<a href="{{ $cancelHref }}" class="btn btn-secondary btn-sm" data-turbo-frame="_top">{{ $cancelLabel }}</a>@endif
-        <button type="submit" class="btn btn-dark btn-sm" @if($lockClean) disabled @endif :disabled="saving @if($lockClean) || !dirty @endif" :aria-busy="saving">
+        @if($cancelHref)<a href="{{ $cancelHref }}" class="btn btn-secondary" data-turbo-frame="_top">{{ $cancelLabel }}</a>@endif
+        <button type="submit" class="btn btn-dark" @if($lockClean) disabled @endif :disabled="saving @if($lockClean) || !dirty @endif" :aria-busy="saving">
             <x-icon :name="$icon" size="16" /> <span x-text="saving ? 'Saving…' : @js($label)">{{ $label }}</span>
         </button>
     </div>

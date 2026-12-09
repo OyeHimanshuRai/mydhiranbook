@@ -67,7 +67,7 @@
                             <tr>
                                 <td colspan="10" class="jf-table-empty">
                                     <x-dhiran.empty icon="search" title="No active loans found" text="Nothing fits the search or filters you chose. Widen the date range or clear the filters.">
-                                        <a class="btn btn-secondary btn-sm" href="{{ url()->current() }}">Clear filters</a>
+                                        <a class="btn btn-secondary" href="{{ url()->current() }}">Clear filters</a>
                                     </x-dhiran.empty>
                                 </td>
                             </tr>

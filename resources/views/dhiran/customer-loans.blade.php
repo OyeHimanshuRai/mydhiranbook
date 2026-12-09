@@ -5,11 +5,11 @@
             <p class="text-sm text-gray-500 mt-1">{{ \App\Support\Mobile::forDisplay($customer->mobile) ?: '' }} {{ $customer->email ? '/ ' . $customer->email : '' }}</p>
         </div>
         <div class="page-actions">
-            <a href="{{ route('dhiran.create', ['customer_id' => $customer->id]) }}" class="btn btn-primary btn-sm">
+            <a href="{{ route('dhiran.create', ['customer_id' => $customer->id]) }}" class="btn btn-primary">
                 <x-icon name="plus" size="14" class="mr-1" />
                 New Loan
             </a>
-            <a href="{{ route('dhiran.loans') }}" class="btn btn-secondary btn-sm">
+            <a href="{{ route('dhiran.loans') }}" class="btn btn-secondary">
                 <x-icon name="arrow-left" size="14" class="mr-1" />
                 All Loans
             </a>

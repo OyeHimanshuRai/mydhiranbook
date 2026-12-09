@@ -7,9 +7,9 @@
     $isBack = $back ?? ($icon === 'arrow-left');
 @endphp
 @if($href)
-<a href="{{ $href }}" {{ $attributes->class(['btn', "btn-{$variant}", 'btn-sm', 'btn-collapse'])->merge(['title' => $label] + ($isBack ? ['data-dh-mobile-back' => 'true'] : [])) }}>
+<a href="{{ $href }}" {{ $attributes->class(['btn', "btn-{$variant}", 'btn-collapse'])->merge(['title' => $label] + ($isBack ? ['data-dh-mobile-back' => 'true'] : [])) }}>
 @else
-<button type="button" {{ $attributes->class(['btn', "btn-{$variant}", 'btn-sm', 'btn-collapse'])->merge(['title' => $label] + ($isBack ? ['data-dh-mobile-back' => 'true'] : [])) }}>
+<button type="button" {{ $attributes->class(['btn', "btn-{$variant}", 'btn-collapse'])->merge(['title' => $label] + ($isBack ? ['data-dh-mobile-back' => 'true'] : [])) }}>
 @endif
     <x-icon :name="$icon" size="16" /><span class="btn-text">{{ $label }}</span>
 @if($href)</a>@else</button>@endif

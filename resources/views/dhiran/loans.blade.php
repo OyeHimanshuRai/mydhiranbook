@@ -10,7 +10,7 @@
         </div>
         <div class="page-actions">
             <x-dhiran.export-button />
-            <a href="{{ route('dhiran.create') }}" class="btn btn-primary btn-sm">
+            <a href="{{ route('dhiran.create') }}" class="btn btn-primary">
                 <x-icon name="plus" size="14" class="mr-1" />
                 New Loan
             </a>
@@ -73,11 +73,11 @@
                                 <td colspan="10" class="jf-table-empty">
                                     @if($f->any())
                                         <x-dhiran.empty icon="search" title="No loans match" text="Nothing fits the search or filters you chose.">
-                                            <a href="{{ route('dhiran.loans') }}" class="btn btn-secondary btn-sm">Clear search and filters</a>
+                                            <a href="{{ route('dhiran.loans') }}" class="btn btn-secondary">Clear search and filters</a>
                                         </x-dhiran.empty>
                                     @else
                                         <x-dhiran.empty icon="inbox" title="No loans yet" text="Pledge loans you create will be listed here.">
-                                            <a href="{{ route('dhiran.create') }}" class="btn btn-primary btn-sm">Create the first loan</a>
+                                            <a href="{{ route('dhiran.create') }}" class="btn btn-primary">Create the first loan</a>
                                         </x-dhiran.empty>
                                     @endif
                                 </td>

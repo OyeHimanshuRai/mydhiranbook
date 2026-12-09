@@ -30,8 +30,8 @@
                 </label>
                 <label>From <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="dh-form-control"></label>
                 <label>To <input type="date" name="to" value="{{ $filters['to'] ?? '' }}" class="dh-form-control"></label>
-                <button type="submit" class="btn btn-primary btn-sm">Show</button>
-                @if(array_filter($filters))<a href="{{ route('dhiran.activity', $loan) }}" class="btn btn-secondary btn-sm">Clear</a>@endif
+                <button type="submit" class="btn btn-primary">Show</button>
+                @if(array_filter($filters))<a href="{{ route('dhiran.activity', $loan) }}" class="btn btn-secondary">Clear</a>@endif
             </form>
         </section>
 

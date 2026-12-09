@@ -118,7 +118,7 @@
                     </dl>
                     <p class="dd-reason">Paid in advance: each installment pays the month that starts on its due date{{ $late ? '. The late days are included in the amount' : '' }}.</p>
                     @if($canPay ?? false)
-                        <button type="button" class="btn btn-primary btn-sm" @disabled($installment['days'] > 7) onclick="document.getElementById('installmentModal').showModal()"><x-icon name="dollar-sign" size="16" />Collect installment</button>
+                        <button type="button" class="btn btn-primary" @disabled($installment['days'] > 7) onclick="document.getElementById('installmentModal').showModal()"><x-icon name="dollar-sign" size="16" />Collect installment</button>
                         <p class="dd-reason">The fixed monthly amount for a loan paid in advance. For any other interest payment use Pay Interest.</p>
                     @endif
                 </section>
@@ -130,7 +130,7 @@
                     <form method="POST" action="{{ route('dhiran.handover', $loan) }}" data-turbo-frame="_top">
                         @csrf <x-dhiran.once />
                         <label><input type="checkbox" name="confirm" value="1" required> I have handed all pledged items to the borrower</label>
-                        <button type="submit" class="btn btn-success btn-sm">Record handover</button>
+                        <button type="submit" class="btn btn-success">Record handover</button>
                     </form>
                 </section>
             @endif
@@ -151,7 +151,7 @@
                                             @csrf <x-dhiran.once />
                                             <x-dhiran.pay-method id="surplus-method-{{ $sale->id }}" label="Paid by" />
                                             <label><input type="checkbox" name="confirm" value="1" required> I have paid {{ $rupee($sale->surplus) }} to the borrower</label>
-                                            <button type="submit" class="btn btn-secondary btn-sm">Record payment</button>
+                                            <button type="submit" class="btn btn-secondary">Record payment</button>
                                         </form>
                                     @endif
                                 @endif
@@ -159,7 +159,7 @@
                                 <form method="GET" action="{{ route('dhiran.sale.review', [$loan, $item]) }}" data-turbo-frame="_top">
                                     <label for="sale-{{ $item->id }}">Sale value (₹)</label>
                                     <input id="sale-{{ $item->id }}" type="number" step="0.01" min="0.01" name="sale_value" required inputmode="decimal" class="dh-form-control dd-input">
-                                    <button type="submit" class="btn btn-secondary btn-sm">Review sale</button>
+                                    <button type="submit" class="btn btn-secondary">Review sale</button>
                                 </form>
                             @else
                                 Not sold yet.
@@ -203,21 +203,21 @@
                 @if($isPending && $canCreate)
                     <div class="dd-act-main">
                         @if($evidence['ok'] ?? false)
-                            <button type="button" class="btn btn-success btn-sm" onclick="document.getElementById('activateModal').showModal()">Activate Loan</button>
+                            <button type="button" class="btn btn-success" onclick="document.getElementById('activateModal').showModal()">Activate Loan</button>
                         @else
-                            <button type="button" class="btn btn-sm" disabled>Activate Loan</button>
+                            <button type="button" class="btn" disabled>Activate Loan</button>
                         @endif
                     </div>
                     @unless($evidence['ok'] ?? false)
                         <p class="dd-reason">Upload both required documents in the Evidence &amp; Documents section below to enable activation.</p>
                     @endunless
-                    @if($canCancel)<button type="button" class="btn btn-danger btn-sm" onclick="document.getElementById('cancelLoanModal').showModal()">Cancel loan</button>@endif
+                    @if($canCancel)<button type="button" class="btn btn-danger" onclick="document.getElementById('cancelLoanModal').showModal()">Cancel loan</button>@endif
                 @endif
 
                 @if($canPay)
                     <div class="dd-act-main">
-                        <button type="button" class="btn btn-primary btn-sm" @if(isset($off['pay_interest'])) disabled title="{{ $off['pay_interest'] }}" @else onclick="document.getElementById('payInterestModal').showModal()" @endif><x-icon name="dollar-sign" size="16" />Pay Interest</button>
-                        <button type="button" class="btn btn-dark btn-sm" @if(isset($off['repay'])) disabled title="{{ $off['repay'] }}" @else onclick="document.getElementById('repayModal').showModal()" @endif><x-icon name="square-check-big" size="16" />Repay</button>
+                        <button type="button" class="btn btn-primary" @if(isset($off['pay_interest'])) disabled title="{{ $off['pay_interest'] }}" @else onclick="document.getElementById('payInterestModal').showModal()" @endif><x-icon name="dollar-sign" size="16" />Pay Interest</button>
+                        <button type="button" class="btn btn-dark" @if(isset($off['repay'])) disabled title="{{ $off['repay'] }}" @else onclick="document.getElementById('repayModal').showModal()" @endif><x-icon name="square-check-big" size="16" />Repay</button>
                     </div>
                     @foreach(array_intersect_key($off, ['pay_interest' => 1, 'repay' => 1]) as $why)<p class="dd-reason">{{ $why }}</p>@endforeach
                     <ul class="dd-act-help">
@@ -228,7 +228,7 @@
 
                 @if($hasMore)
                 <div class="dd-more" x-data="{ open: false }" @keydown.escape="if (open) { open = false; $refs.toggle.focus() }" @click.outside="open = false">
-                    <button type="button" class="btn btn-secondary btn-sm dd-more-toggle" x-ref="toggle" :aria-expanded="open.toString()" aria-controls="dd-more-list" aria-expanded="false"
+                    <button type="button" class="btn btn-secondary dd-more-toggle" x-ref="toggle" :aria-expanded="open.toString()" aria-controls="dd-more-list" aria-expanded="false"
                             @click="open = !open; if (open) $nextTick(() => $refs.list.querySelector('a, button')?.focus())">
                         More actions <x-icon name="chevron-down" size="16" />
                     </button>
@@ -236,32 +236,32 @@
                         @if($canRelease || $canRenew)
                             <p class="dd-group">Release and renew</p>
                             @if($canRelease)
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('releaseItemModal').showModal()"><x-icon name="package-open" size="16" />Release Item</button>
+                                <button type="button" class="btn btn-secondary" onclick="document.getElementById('releaseItemModal').showModal()"><x-icon name="package-open" size="16" />Release Item</button>
                                 <p class="dd-reason">Give one pledged item back and pay its share of the loan. The loan stays open for the other items.</p>
                             @endif
                             @if($canRenew)
-                                <button type="button" class="btn btn-secondary btn-sm" @if(isset($off['renew'])) disabled title="{{ $off['renew'] }}" @else onclick="document.getElementById('renewModal').showModal()" @endif><x-icon name="rotate-cw" size="16" />Renew</button>
+                                <button type="button" class="btn btn-secondary" @if(isset($off['renew'])) disabled title="{{ $off['renew'] }}" @else onclick="document.getElementById('renewModal').showModal()" @endif><x-icon name="rotate-cw" size="16" />Renew</button>
                                 @isset($off['renew'])<p class="dd-reason">{{ $off['renew'] }}</p>@endisset
                             @endif
                         @endif
                         @if($canPay || $noticeDue || $canExecute || $canRemove)
                             <p class="dd-group">Close out</p>
                             @if($canPay)
-                                <button type="button" class="btn btn-danger btn-sm" @if(isset($off['pre_close'])) disabled title="{{ $off['pre_close'] }}" @else onclick="document.getElementById('precloseModal').showModal()" @endif><x-icon name="circle-x" size="16" />Pre-Close</button>
+                                <button type="button" class="btn btn-danger" @if(isset($off['pre_close'])) disabled title="{{ $off['pre_close'] }}" @else onclick="document.getElementById('precloseModal').showModal()" @endif><x-icon name="circle-x" size="16" />Pre-Close</button>
                                 @isset($off['pre_close'])<p class="dd-reason">{{ $off['pre_close'] }}</p>@else<p class="dd-reason">Close the loan: pay everything due and return all the items.</p>@endisset
                             @endif
                             @if($noticeDue)
                                 <form method="POST" action="{{ route('dhiran.send-notice', $loan) }}" data-turbo-frame="_top">
                                     @csrf <x-dhiran.once />
-                                    <button type="submit" class="btn btn-secondary btn-sm"><x-icon name="mail" size="16" />Send Notice</button>
+                                    <button type="submit" class="btn btn-secondary"><x-icon name="mail" size="16" />Send Notice</button>
                                 </form>
                             @endif
                             {{-- Execute Forfeit: only after the notice is sent AND the notice period has elapsed (mirrors the service guard). Serious terminal action: explicit confirm. --}}
                             @if($canExecute)
-                                <button type="button" class="btn btn-danger btn-sm" onclick="document.getElementById('forfeitModal').showModal()"><x-icon name="trash-2" size="16" />Execute Forfeit</button>
+                                <button type="button" class="btn btn-danger" onclick="document.getElementById('forfeitModal').showModal()"><x-icon name="trash-2" size="16" />Execute Forfeit</button>
                             @endif
                             @if($canRemove)
-                                <button type="button" class="btn btn-danger btn-sm" onclick="document.getElementById('cancelLoanModal').showModal()">Remove old loan (entered by mistake)</button>
+                                <button type="button" class="btn btn-danger" onclick="document.getElementById('cancelLoanModal').showModal()">Remove old loan (entered by mistake)</button>
                             @endif
                         @endif
                     </div>
@@ -272,11 +272,11 @@
                     <div class="dd-docs">
                         {{-- Print Forfeiture Notice: visible once the notice is sent (and stays after forfeiture, where it is legally useful). --}}
                         @if($loan->forfeitureNoticeSent())
-                            <a href="{{ route('dhiran.forfeiture-notice', $loan) }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm"><x-icon name="file" size="16" />Print Forfeiture Notice</a>
+                            <a href="{{ route('dhiran.forfeiture-notice', $loan) }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"><x-icon name="file" size="16" />Print Forfeiture Notice</a>
                         @endif
                         {{-- Print Closure Certificate: only for closed loans. --}}
                         @if($loan->status === 'closed')
-                            <a href="{{ route('dhiran.closure-certificate', $loan) }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm"><x-icon name="circle-check" size="16" />Print Closure Certificate</a>
+                            <a href="{{ route('dhiran.closure-certificate', $loan) }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"><x-icon name="circle-check" size="16" />Print Closure Certificate</a>
                         @endif
                     </div>
                 @endif
@@ -416,7 +416,7 @@
                     <template x-if="preview"><img :src="preview" alt="Preview of the chosen file" class="dd-ev-preview"></template>
                     <p class="dd-hint" x-show="name && !preview" x-text="name + ' (PDF, no preview)'" x-cloak></p>
                 </div>
-                <button type="submit" class="btn btn-dark btn-sm" data-turbo-submits-with="Uploading…">Upload</button>
+                <button type="submit" class="btn btn-dark" data-turbo-submits-with="Uploading…">Upload</button>
             </form>
             @endcan
         </section>

@@ -89,7 +89,7 @@
                             <tr>
                                 <td colspan="9" class="jf-table-empty">
                                     <x-dhiran.empty icon="inbox" title="No cash entries found" text="No cash moved in the selected period. Widen the date range or clear the filters.">
-                                        <a class="btn btn-secondary btn-sm" href="{{ url()->current() }}">Clear filters</a>
+                                        <a class="btn btn-secondary" href="{{ url()->current() }}">Clear filters</a>
                                     </x-dhiran.empty>
                                 </td>
                             </tr>

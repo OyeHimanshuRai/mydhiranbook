@@ -48,8 +48,8 @@
             <div class="dh-evidence-viewer-head">
                 <h3 class="text-base font-semibold text-slate-900" x-text="title"></h3>
                 <div class="flex items-center gap-2">
-                    <a :href="src" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Open in new tab</a>
-                    <button type="button" class="btn btn-dark btn-sm" @click="$refs.viewer.close()">Close</button>
+                    <a :href="src" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Open in new tab</a>
+                    <button type="button" class="btn btn-dark" @click="$refs.viewer.close()">Close</button>
                 </div>
             </div>
             <div class="dh-evidence-viewer-body"><img :src="src" :alt="title"></div>

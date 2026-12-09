@@ -71,7 +71,7 @@ class DhiranSettingsLayoutTest extends TestCase
         }
         $this->assertStringContainsString('class="st-unit st-unit--pre" aria-hidden="true">₹', $board);
         $this->assertStringContainsString('% per month', $board);
-        $this->assertSame(1, substr_count($html, 'type="submit" class="btn btn-dark btn-sm"'), 'one save button');
+        $this->assertSame(1, substr_count($html, 'type="submit" class="btn btn-dark"'), 'one save button');
         $this->assertStringContainsString('Unsaved changes', $html);
         $this->assertStringContainsString('aria-current="page"', $html, 'the settings nav marks the open page');
     }

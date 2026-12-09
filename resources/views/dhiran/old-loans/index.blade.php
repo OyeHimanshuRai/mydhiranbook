@@ -7,7 +7,7 @@
         <div class="page-actions">
             <x-dhiran.filter-panel :groups="$filters" title="Filter old loans" />
             <x-dhiran.btn-collapse icon="upload" label="Upload spreadsheet" :href="route('dhiran.old-loans.upload')" />
-            <a href="{{ route('dhiran.old-loans.create') }}" class="btn btn-primary btn-sm">
+            <a href="{{ route('dhiran.old-loans.create') }}" class="btn btn-primary">
                 <x-icon name="plus" size="14" class="mr-1" />
                 Add old loan
             </a>
@@ -62,11 +62,11 @@
                                 <td colspan="10" class="jf-table-empty">
                                     @if(collect($filters)->contains(fn ($g, $n) => request()->filled($n)))
                                         <x-dhiran.empty icon="search" title="No old loans match" text="Nothing fits the filters you chose.">
-                                            <a href="{{ route('dhiran.old-loans.index') }}" class="btn btn-secondary btn-sm">Clear filters</a>
+                                            <a href="{{ route('dhiran.old-loans.index') }}" class="btn btn-secondary">Clear filters</a>
                                         </x-dhiran.empty>
                                     @else
                                         <x-dhiran.empty icon="book-open" title="No old loans yet" text="Bring in running loans from your paper book, one at a time or from a spreadsheet.">
-                                            <a href="{{ route('dhiran.old-loans.create') }}" class="btn btn-primary btn-sm">Add old loan</a>
+                                            <a href="{{ route('dhiran.old-loans.create') }}" class="btn btn-primary">Add old loan</a>
                                         </x-dhiran.empty>
                                     @endif
                                 </td>

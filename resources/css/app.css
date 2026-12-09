@@ -530,7 +530,6 @@ body {
     background-color: var(--app-control-bg) !important; /* colour only: the shorthand wiped every select chevron */
     color: var(--jf-text) !important;
     border-radius: var(--jf-radius-md) !important;
-    min-height: 42px;
     box-shadow: var(--jf-shadow-xs);
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -626,13 +625,9 @@ body {
 
 .content-header .page-actions input[type='date'],
 .content-header .page-actions select {
-    min-height: 38px;
     border-radius: var(--jf-radius);
     border: 1px solid var(--app-control-border, var(--jf-border));
     background: #fff;
-    font-size: 13px;
-    line-height: 1.2;
-    padding: 8px 12px;
 }
 
 /* Stock / Items index header */
@@ -1036,24 +1031,15 @@ input[type='date'] {
     border: 1px solid #d6dde7;
     background-color: #fff;
     color: #0f172a;
-    font-size: 13px;
-    line-height: 1.4;
-    padding: 8px 12px;
-    min-height: 38px;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
     cursor: pointer;
 }
 
 select {
-    padding-right: 34px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 10px center;
     background-size: 14px;
-}
-
-input[type='date'] {
-    padding-right: 12px;
 }
 
 /* Consistent focus ring for all controls */

@@ -15,7 +15,7 @@
             <h1 class="page-title">{{ $customer->name }}</h1>
         </div>
         <div class="page-actions">
-            <a href="{{ route('dhiran.create', ['customer_id' => $customer->id]) }}" class="btn btn-primary btn-sm" aria-label="New Loan for this customer" title="New Loan for this customer">
+            <a href="{{ route('dhiran.create', ['customer_id' => $customer->id]) }}" class="btn btn-primary" aria-label="New Loan for this customer" title="New Loan for this customer">
                 <x-icon name="plus" size="16" class="mr-1" />
                 New Loan
             </a>
@@ -89,7 +89,7 @@
                 <div class="dd-empty">
                     <p class="dd-empty-title">No loans yet</p>
                     <p>This customer has no pledge loans with your shop.</p>
-                    <a href="{{ route('dhiran.create', ['customer_id' => $customer->id]) }}" class="btn btn-primary btn-sm">Create loan for this customer</a>
+                    <a href="{{ route('dhiran.create', ['customer_id' => $customer->id]) }}" class="btn btn-primary">Create loan for this customer</a>
                 </div>
             @elseif($loanList->isEmpty())
                 <div class="dd-empty"><p>No {{ strtolower(\App\Services\Dhiran\DhiranListFilters::STATUSES[$loanStatus] ?? '') }} loans for this customer.</p></div>
@@ -260,7 +260,7 @@
                     <label for="cd-file">File <small>(JPG/PNG/PDF, max 8 MB)</small></label>
                     <input id="cd-file" type="file" name="file" required accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" class="dh-file-input">
                 </div>
-                <button type="submit" class="btn btn-dark btn-sm" data-turbo-submits-with="Uploading…">Upload</button>
+                <button type="submit" class="btn btn-dark" data-turbo-submits-with="Uploading…">Upload</button>
             </form>
             @endcan
         </section>

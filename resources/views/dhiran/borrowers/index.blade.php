@@ -10,7 +10,7 @@
             @can('dhiran.create')
             <x-dhiran.btn-collapse icon="user-plus" label="Add Customer" :href="route('dhiran.borrowers.create')" />
             @endcan
-            <a href="{{ route('dhiran.create') }}" class="btn btn-primary btn-sm">
+            <a href="{{ route('dhiran.create') }}" class="btn btn-primary">
                 <x-icon name="plus" size="14" class="mr-1" />
                 New Loan
             </a>
@@ -103,15 +103,15 @@
             <div class="dh-table-card">
                 @if(request('search'))
                     <x-dhiran.empty icon="search" title="No customers match your search" text="Try a different name, mobile, or code.">
-                        <a href="{{ route('dhiran.borrowers.index', array_filter(['show' => $show ?? null])) }}" class="btn btn-secondary btn-sm">Clear search</a>
+                        <a href="{{ route('dhiran.borrowers.index', array_filter(['show' => $show ?? null])) }}" class="btn btn-secondary">Clear search</a>
                     </x-dhiran.empty>
                 @elseif($show ?? null)
                     <x-dhiran.empty icon="users" title="No customers here" text="Try another tab.">
-                        <a href="{{ route('dhiran.borrowers.index') }}" class="btn btn-secondary btn-sm">Show all customers</a>
+                        <a href="{{ route('dhiran.borrowers.index') }}" class="btn btn-secondary">Show all customers</a>
                     </x-dhiran.empty>
                 @else
                     <x-dhiran.empty icon="users" title="No customers yet" text="Add a customer, or create their first pledge loan.">
-                        <a href="{{ route('dhiran.create') }}" class="btn btn-primary btn-sm">Create your first pledge loan</a>
+                        <a href="{{ route('dhiran.create') }}" class="btn btn-primary">Create your first pledge loan</a>
                     </x-dhiran.empty>
                 @endif
             </div>

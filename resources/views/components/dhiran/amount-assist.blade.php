@@ -17,7 +17,7 @@
     <div x-ref="box">
         <x-dhiran.amount :id="$id" :name="$name" label="Amount" :autofocus="$autofocus" x-model="a" />
     </div>
-    <button type="button" class="btn btn-secondary btn-sm" @click="fill()" :disabled="due <= 0">
+    <button type="button" class="btn btn-secondary" @click="fill()" :disabled="due <= 0">
         {{ $mode === 'repay' ? 'Pay full outstanding' : 'Pay all interest due' }} <span x-text="fmt(due)"></span>
     </button>
     <p class="dd-reason" aria-live="polite" x-show="v > 0" x-cloak>

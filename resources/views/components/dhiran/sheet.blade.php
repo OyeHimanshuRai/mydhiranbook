@@ -29,8 +29,8 @@
             {{ $slot }}
         </div>
         <div class="dd-sheet-foot">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="this.closest('dialog').close()">{{ $cancel }}</button>
-            <button type="submit" class="btn btn-{{ $variant }} btn-sm" data-turbo-submits-with="{{ $busy }}">{{ $submit }}</button>
+            <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">{{ $cancel }}</button>
+            <button type="submit" class="btn btn-{{ $variant }}" data-turbo-submits-with="{{ $busy }}">{{ $submit }}</button>
         </div>
     </form>
 </dialog>

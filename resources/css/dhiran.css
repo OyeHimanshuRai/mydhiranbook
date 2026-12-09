@@ -570,9 +570,9 @@ body.dh-modal-open {
 }
 .dh-fbar-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .dh-app .dh-fchip {
-    display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 12px;
+    display: inline-flex; align-items: center; gap: 6px;
     border-radius: 999px; background: var(--dh-accent-soft); border: 1px solid var(--dh-accent-line);
-    color: var(--dh-ink); font-size: var(--fs-sm); font-weight: 600; text-decoration-line: none;
+    color: var(--dh-ink); font-weight: 600; text-decoration-line: none;
     transition: background-color 150ms var(--dh-ease);
 }
 .dh-app .dh-fchip svg { color: var(--dh-muted); }
@@ -691,22 +691,22 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; } /* the page be
 
 /* Table footer: row count, rows per page, page controls (always shown, even on a single page). */
 .dh-pager {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 16px;
-    border-top: 1px solid var(--dh-line); background: var(--dh-card); font-size: var(--fs-sm); color: var(--dh-muted);
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5);
+    border-top: 1px solid var(--dh-line); background: var(--dh-card); color: var(--dh-muted);
 }
 .dh-pager-count strong { color: var(--dh-ink); font-weight: 600; }
 .dh-pager-size { display: inline-flex; align-items: center; gap: 8px; }
 .dh-app .dh-pager-size label { font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; color: var(--dh-muted); }
 .dh-pager-select {
-    height: var(--kh-ctl-h); padding: 0 28px 0 10px; border: 1px solid var(--dh-field-border); border-radius: var(--kh-radius);
-    background-color: var(--dh-field); color: var(--dh-ink); font-size: var(--fs-sm); font-weight: 600;
+    border: 1px solid var(--dh-field-border); border-radius: var(--kh-radius);
+    background-color: var(--dh-field); color: var(--dh-ink); font-weight: 600;
 }
 .dh-pager-pages { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .dh-pager-nums { display: flex; align-items: center; gap: 4px; }
 .dh-app .dh-pager-num, .dh-app .dh-pager-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: var(--kh-ctl-h); height: var(--kh-ctl-h); padding: 0 10px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
     border: 1px solid var(--dh-line); border-radius: var(--kh-radius); background: var(--dh-card);
-    color: var(--dh-ink); font-size: var(--fs-sm); font-weight: 600; text-decoration-line: none;
+    color: var(--dh-ink); font-weight: 600; text-decoration-line: none;
     transition: border-color 150ms var(--dh-ease), background-color 150ms var(--dh-ease);
 }
 .dh-app a.dh-pager-num:hover, .dh-app a.dh-pager-btn:hover { border-color: var(--dh-accent); }
@@ -720,7 +720,6 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; } /* the page be
     .dh-pager-pages { width: 100%; margin-left: 0; justify-content: space-between; }
     .dh-pager-nums { display: none; }
     .dh-pager-of { display: inline; }
-    .dh-app .dh-pager-btn { min-height: 44px; padding: 0 14px; }
 }
 
 /* New Loan: how much the pledged items allow, under Principal; a warning when the amount is outside the limits. */
@@ -977,8 +976,7 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
    size; side padding is fluid. Labels stay on one line, so a row of buttons wraps instead of squeezing them. */
 .dh-app .page-actions .btn { flex: none; }
 @media (max-width: 1023.98px), (pointer: coarse) {
-    .dh-app :is(.dh-fchip, .dh-fbar-clearall, .dh-tab, .dh-fopt span, .dh-pager-select, .dh-subnav-link) { min-height: 44px; }
-    .dh-app :is(.dh-pager-num, .dh-pager-btn) { min-height: 44px; min-width: 44px; }
+    .dh-app :is(.dh-fbar-clearall, .dh-subnav-link) { min-height: var(--ctl-hit); }
     .dh-fpanel-x { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; }
     .dh-app a.dh-tel { display: inline-flex; align-items: center; min-height: 44px; }
     .dh-app .jf-row-action { min-width: 44px; min-height: 44px; }
@@ -997,9 +995,9 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
 
 .dh-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-4); }
 .dh-app .dh-tab {
-    display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); padding: 0 var(--sp-4);
+    display: inline-flex; align-items: center; gap: var(--sp-2);
     border: 1px solid var(--dh-field-border); border-radius: var(--r-pill); background: var(--dh-card);
-    color: var(--dh-ink-soft); font-size: var(--fl-fs-body); font-weight: 600; text-decoration-line: none;
+    color: var(--dh-ink-soft); font-weight: 600; text-decoration-line: none;
 }
 .dh-app .dh-tab:hover { border-color: var(--dh-accent); }
 .dh-app .dh-tab[aria-current="page"] { border-color: var(--dh-accent); background: var(--dh-accent); color: var(--dh-on-accent); }
@@ -1293,7 +1291,7 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
 /* ==== Chips and filters: outlined buttons at control height (button radius, no pills). Selected = tinted fill + a check, never colour alone. ==== */
 .dh-app :is(.dh-tab, .dh-fchip, .dh-fopt span, .st-role-btn) {
     display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--kh-btn-edge); border-radius: var(--kh-radius-btn); background: var(--kh-panel); color: var(--kh-text);
-    font-size: var(--fl-fs-body); font-weight: 500; min-height: var(--kh-ctl-h); box-shadow: none; cursor: pointer;
+    font-weight: 500; box-shadow: none; cursor: pointer;
 }
 .dh-app :is(.dh-tab, .dh-fchip, .dh-fopt span, .st-role-btn):hover { background: var(--kh-ink-soft); border-color: var(--kh-ink-edge); color: var(--kh-ink-2); }
 .dh-app :is(.dh-tab[aria-current="page"], .dh-fopt input:checked + span, .dh-fopt--btn.is-picked span, .st-role-btn[aria-selected="true"]) {

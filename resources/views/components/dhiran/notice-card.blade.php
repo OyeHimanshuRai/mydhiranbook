@@ -35,8 +35,8 @@
         @endif
     </div>
     <div class="nc-foot">
-        @can('dhiran.settings')<a href="{{ route('dhiran.settings.notices') }}" class="btn btn-secondary btn-sm">Notification settings</a>@endcan
-        <button type="button" class="btn btn-dark btn-sm" data-notices-close>Close</button>
+        @can('dhiran.settings')<a href="{{ route('dhiran.settings.notices') }}" class="btn btn-secondary">Notification settings</a>@endcan
+        <button type="button" class="btn btn-dark" data-notices-close>Close</button>
     </div>
 </dialog>
 @once

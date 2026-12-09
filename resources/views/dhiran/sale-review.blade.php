@@ -25,8 +25,8 @@
                     <input id="sale-password" type="password" name="password" required aria-required="true" autocomplete="current-password" class="dh-form-control dd-input">
                     @error('password')<p class="dd-reason">{{ $message }}</p>@enderror
                 </div>
-                <button type="submit" class="btn btn-danger btn-sm">Mark as sold</button>
-                <a href="{{ route('dhiran.show', $loan) }}" class="btn btn-secondary btn-sm">Cancel</a>
+                <button type="submit" class="btn btn-danger">Mark as sold</button>
+                <a href="{{ route('dhiran.show', $loan) }}" class="btn btn-secondary">Cancel</a>
             </form>
         </section>
     </div>

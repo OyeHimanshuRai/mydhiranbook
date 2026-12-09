@@ -220,7 +220,7 @@ class SettingsSubPagesTest extends TestCase
             }
             $this->assertStringContainsString('name="role_id"', $html);
             $this->assertStringContainsString('inputmode="numeric"', $html);
-            $this->assertSame(1, preg_match_all('/type="submit" class="btn btn-dark btn-sm"/', $html), "$path one save");
+            $this->assertSame(1, preg_match_all('/type="submit" class="btn btn-dark"/', $html), "$path one save");
         }
     }
 
@@ -285,6 +285,6 @@ class SettingsSubPagesTest extends TestCase
         $this->assertStringContainsString('x-data="rsReceiptSettings(', $receipt);
         // links that leave the pane are told to break out of the frame, so they never hit "content missing"
         $loan = $this->page($owner, '/dhiran/settings')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<a href="[^"]*\/dhiran\/loans" class="btn btn-secondary btn-sm" data-turbo-frame="_top">Cancel/', $loan);
+        $this->assertMatchesRegularExpression('/<a href="[^"]*\/dhiran\/loans" class="btn btn-secondary" data-turbo-frame="_top">Cancel/', $loan);
     }
 }
