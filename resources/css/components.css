@@ -375,3 +375,6 @@ html[data-motion-mode="reduced"] .kc-tabs[data-slide-on]::after { transition-dur
     .kc-ripple, .kc-ptr:not(.is-busy) { display: none; }
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* Press feedback: every button sinks 1px while held (skipped when Motion is Off). */
+html:not([data-motion-mode="off"]) :is(.kc-btn, .btn, .ui-btn):active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(1px); }

@@ -1189,7 +1189,7 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
 .dh-wordmark > span:last-child { color: var(--kh-on-cloth-soft); }
 .dh-nav-link { border-radius: var(--kh-radius); font-weight: 500; color: var(--kh-on-cloth); }
 .dh-nav-link:hover { background: color-mix(in srgb, #fff 9%, transparent); }
-.dh-nav-link.active, .dh-nav-link.active:hover { background: var(--kh-cloth-lift); font-weight: 600; box-shadow: none; }
+.dh-nav-link.active, .dh-nav-link.active:hover { background: var(--kh-cloth-lift); font-weight: 600; box-shadow: inset 3px 0 0 var(--kh-on-cloth); }   /* the white bar is the page you are on */
 .dh-sidebar :is(a, button):focus-visible, .dh-sidebar-close:focus-visible { outline: 2px solid var(--kh-focus-on-cloth); outline-offset: 2px; }
 .dh-logout, .dh-sidebar-close { border-color: var(--kh-cloth-line); border-radius: var(--kh-radius); }
 .dh-logout:hover { background: color-mix(in srgb, #fff 9%, transparent); }
@@ -1394,7 +1394,11 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
     .dh-app table.dh-stack td.dh-clip--wide { max-width: 38ch; }
 }
 .dh-app :where(table.dh-stack) > tbody > tr:nth-child(even) { background: var(--tb-zebra); }
-@media (hover: hover) { .dh-app :where(table.dh-stack) > tbody > tr:hover { background: var(--tb-hover); } }
+@media (hover: hover) {
+    .dh-app :where(table.dh-stack) > tbody > tr:hover { background: var(--tb-hover); }
+    /* the ledger's red margin line marks the row under the pointer */
+    .dh-app :where(table.dh-stack) > tbody > tr:not(:has(> td.is-empty)):hover > td:first-child { box-shadow: inset 3px 0 0 var(--kh-margin); }
+}
 .dh-app :where(table.dh-stack) > tbody > tr:focus-within { background: var(--tb-hover); }
 .dh-app table.dh-stack > tbody > tr:is(:nth-child(odd), :nth-child(even))[data-bulk-selected] { background-color: var(--tb-selected); }
 .dh-app :where(table.dh-stack) > tbody > tr:has(> .jf-table-empty) { background: transparent; }
@@ -1516,3 +1520,10 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
     }
     .dh-app table.dh-stack > :is(tbody, tfoot) > tr > td:has(.dh-money)::before { flex: 0 1 auto; }
 }
+
+/* ==== Clickable cards lift on hover and press back down (a card that is a link only; plain cards never react) ==== */
+.dh-app :is(a.dh-stat, a.dr-report-card, a.da-feature-card) { transition: box-shadow var(--dur-2, 160ms) var(--ease-out), transform var(--dur-2, 160ms) var(--ease-out); }
+@media (hover: hover) {
+    html:not([data-motion-mode="off"]) .dh-app :is(a.dh-stat, a.dr-report-card, a.da-feature-card):hover { box-shadow: var(--elev-2); transform: translateY(-2px); }
+}
+html:not([data-motion-mode="off"]) .dh-app :is(a.dh-stat, a.dr-report-card, a.da-feature-card):active { transform: translateY(0); box-shadow: var(--elev-1); }
