@@ -33,10 +33,6 @@
     --fl-head-h: 56px;                                            /* top bar */
 }
 @media (min-width: 641px) { :root { --fl-head-h: 64px; } }
-/* iOS zooms the page when a field under 16px gets focus. */
-@media (max-width: 767.98px) {
-    .dh-app :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) { font-size: 16px; }
-}
 
 /* Amounts are one readable unit. Containers wrap around them; digits never split. */
 .dh-money {

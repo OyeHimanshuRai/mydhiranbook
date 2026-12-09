@@ -135,6 +135,21 @@
 .kc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .kc-toolbar > .kc-search { flex: 1 1 14rem; }
 
+/* The public site, landing page, admin console and small widgets keep their own colours in their own sheets; their control SIZES are written here,
+   on the same --_h/--_px/--_fs properties as .kc-btn, so every surface follows one scale. Marketing buttons and tabs are lg. */
+:where(.ui-btn, .adm-btn, .lp-btn, .lp-tab, .ui-input, .adm-field, .adm-search) { --_h: var(--ctl-md); --_px: var(--ctl-px-md); --_fs: var(--ctl-fs); }
+:where(.lp-btn, .lp-tab, .site-public-auth .ui-input) { --_h: var(--ctl-lg); --_px: var(--ctl-px-lg); }
+.lp-btn--text { --_px: var(--sp-3); }
+.ui-btn[class], .adm-btn[class], .lp-btn[class], .lp-tab[class] { min-height: var(--_h); padding: 0 var(--_px); font-size: var(--_fs); }
+.ui-input input[class], .ui-input input, .adm-search input, .adm-field :is(input:not([type="checkbox"]), select, textarea) { min-height: var(--_h); padding: 0 var(--ctl-px-input); font-size: var(--ctl-fs); }
+.adm-field select { padding-right: var(--sp-3); }
+.adm-auth-links :is(a, button) { min-height: var(--ctl-hit); }
+.ux-toast button, .ir-export-dialog-head button { min-height: var(--ctl-hit); padding: 0; }
+.ux-toast button { padding: 0 var(--sp-3); }
+/* iOS zooms the page when a field under 16px gets focus. */
+@media (max-width: 1024px) { input:not([type="range"]), select, textarea { font-size: max(16px, 1em) !important; } }
+@media (max-width: 767.98px) { .dh-app :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) { font-size: 16px; } }
+
 /* Legacy filter chips, tabs, role buttons and pager controls: same md size as every other control (these were each sized by hand). */
 .dh-app :is(.dh-tab, .dh-fchip, .dh-fopt span, .st-role-btn, .dh-pager-num, .dh-pager-btn, .dh-pager-select) { box-sizing: border-box; min-height: var(--ctl-md); }
 .dh-app :is(.dh-tab, .dh-fchip, .dh-fopt span, .st-role-btn) { padding-inline: var(--ctl-px-md); font-size: var(--ctl-fs); line-height: 1.15; }

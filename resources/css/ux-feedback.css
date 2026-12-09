@@ -82,7 +82,7 @@ button[data-ux-busy], input[data-ux-busy] { cursor: progress; }
 }
 .ux-toast-text { flex: 1 1 auto; min-width: 0; }
 .ux-toast button {
-    flex: none; min-height: var(--tap, 44px); min-width: var(--tap, 44px); padding: 0 12px; border-radius: var(--kh-radius-btn, 8px);
+    flex: none; min-width: var(--tap, 44px); border-radius: var(--kh-radius-btn, 8px);
     font: inherit; cursor: pointer; background: transparent; color: #fff; border: 1px solid transparent;
 }
 .ux-toast button.ux-toast-retry { background: #fff; color: var(--kh-ink); }

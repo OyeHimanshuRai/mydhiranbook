@@ -1267,14 +1267,6 @@ input, select {
     -webkit-user-drag: none;
 }
 
-/* iOS: prevent page zoom when tapping inputs (needs font-size >= 16px on mobile) */
-@media screen and (max-width: 1024px) {
-    input:not([type="range"]),
-    select,
-    textarea {
-        font-size: max(16px, 1em) !important;
-    }
-}
 
 /* Scroll chaining: when a scrollable container hits its edge, stop bleeding into page */
 .settings-nav,

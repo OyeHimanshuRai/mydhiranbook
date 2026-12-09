@@ -1,19 +1,11 @@
 {
- "resources/css/admin.css": 16,
- "resources/css/app.css": 3,
+ "resources/css/admin.css": 3,
  "resources/css/customer-photo.css": 8,
  "resources/css/dhiran-detail.css": 16,
  "resources/css/dhiran-documents.css": 17,
  "resources/css/dhiran-forms.css": 23,
  "resources/css/dhiran-receipt-settings.css": 2,
- "resources/css/dhiran-settings.css": 11,
+ "resources/css/dhiran-settings.css": 10,
  "resources/css/dhiran-staff.css": 3,
- "resources/css/dhiran.css": 14,
- "resources/css/landing.css": 6,
- "resources/css/public-pages.css": 9,
- "resources/css/report-export.css": 2,
- "resources/css/site.css": 25,
- "resources/css/ui-fluid.css": 1,
- "resources/css/ux-feedback.css": 2,
- "resources/css/ux-lists.css": 3
+ "resources/css/dhiran.css": 12
 }

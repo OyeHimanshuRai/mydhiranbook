@@ -71,7 +71,7 @@
 .adm-head p { margin: var(--sp-2) 0 0; color: var(--dh-muted); max-width: var(--measure); font-size: var(--fs-sm); }
 .adm-back { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: var(--sp-1); font-size: var(--fs-sm); font-weight: 600; }
 .adm-search { display: flex; gap: var(--sp-2); width: 100%; max-width: 380px; }
-.adm-search input { flex: 1; min-width: 0; min-height: var(--fl-ctl-h); padding: 0 12px; border: 1px solid var(--kh-field-edge); border-radius: var(--kh-radius); background: var(--dh-field); color: var(--dh-ink); font: 400 var(--fs-base)/1.4 var(--font-body); }
+.adm-search input { flex: 1; min-width: 0; border: 1px solid var(--kh-field-edge); border-radius: var(--kh-radius); background: var(--dh-field); color: var(--dh-ink); font: 400 var(--fs-base)/1.4 var(--font-body); }
 .adm-search input:focus { outline: 2px solid var(--kh-focus); outline-offset: 2px; border-color: var(--kh-ink); }
 
 /* ---- panels ---- */
@@ -113,7 +113,7 @@
 .adm-badge--bad::before { border-radius: 0; }
 
 /* ---- buttons ---- */
-.adm-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--ctl-md); min-width: 0; max-width: 100%; padding: 0 var(--ctl-px-md); border: 1px solid var(--kh-ink); border-radius: var(--kh-radius-btn);
+.adm-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-width: 0; max-width: 100%; border: 1px solid var(--kh-ink); border-radius: var(--kh-radius-btn);
     background: var(--kh-ink); color: #fff; box-shadow: 0 1px 2px rgba(10, 18, 38, .35); font: 600 var(--ctl-fs)/1.15 var(--font-body); cursor: pointer; text-decoration-line: none; transition: background .15s var(--ease-out); }
 .adm-btn:hover { background: var(--kh-ink-2); border-color: var(--kh-ink-2); }
 .adm-btn--ghost { background: var(--kh-panel); color: var(--kh-ink); border-color: var(--kh-btn-edge); box-shadow: none; }
@@ -131,8 +131,7 @@
 @media (min-width: 1100px) { .adm-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .adm-field { min-width: 0; }
 .adm-field label, .adm-legend { display: block; margin-bottom: var(--sp-2); font-size: var(--fs-sm); font-weight: 600; color: var(--dh-ink); }
-.adm-field :is(input:not([type=checkbox]), select, textarea) { width: 100%; min-height: var(--fl-ctl-h); padding: 0 12px; border: 1px solid var(--kh-field-edge); border-radius: var(--kh-radius); background: var(--dh-field); color: var(--dh-ink); font: 400 var(--fs-base)/1.4 var(--font-body); }
-.adm-field select { padding-right: var(--sp-3); }
+.adm-field :is(input:not([type=checkbox]), select, textarea) { width: 100%; border: 1px solid var(--kh-field-edge); border-radius: var(--kh-radius); background: var(--dh-field); color: var(--dh-ink); font: 400 var(--fs-base)/1.4 var(--font-body); }
 .adm-field :is(input, select, textarea):hover { border-color: var(--kh-text-3); }
 .adm-field :is(input, select, textarea):focus { outline: 2px solid var(--kh-focus); outline-offset: 2px; border-color: var(--kh-ink); }
 .adm-field input::placeholder { color: #75849a; }
@@ -231,7 +230,7 @@ td.adm-empty strong { display: block; color: var(--dh-ink); font-size: var(--fs-
 .adm-auth-card .adm-field { margin-top: var(--sp-4); }
 .adm-auth-card .adm-btn { margin-top: var(--sp-5); }
 .adm .adm-auth-links { margin: var(--sp-4) 0 0; display: flex; flex-wrap: wrap; gap: 0 var(--sp-5); font-size: var(--fs-sm); }
-.adm-auth-links a, .adm-auth-links button { display: inline-flex; align-items: center; min-height: var(--tap); }
+.adm-auth-links a, .adm-auth-links button { display: inline-flex; align-items: center; }
 .adm-link-btn { border: 0; background: none; padding: 0; color: var(--dh-link); font: inherit; font-weight: 600; text-decoration-line: underline; cursor: pointer; }
 .adm .adm-auth-foot { margin: var(--sp-5) 0 0; font-size: var(--fs-xs); color: var(--ui-on-navy-soft); text-align: center; }
 .adm-auth .adm-code { font-size: var(--fs-sm); letter-spacing: .06em; }
@@ -262,7 +261,6 @@ td.adm-empty strong { display: block; color: var(--dh-ink); font-size: var(--fs-
 .rq-card .adm-kv a { display: inline-flex; align-items: center; min-height: 28px; }
 @media (max-width: 899.98px) { .rq-card .adm-kv a { min-height: var(--tap); } }
 .rq-decide { display: grid; gap: var(--sp-5); align-content: start; min-width: 0; }
-.rq-decide .adm-btn { min-height: var(--tap); }
 .rq-note { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); color: var(--dh-ink-soft); }
 .rq-reject { padding-top: var(--sp-5); border-top: 1px solid var(--dh-line); display: grid; gap: var(--sp-3); }
 .rq-reject .rq-label { margin: 0; }

@@ -1,7 +1,7 @@
 .ir-export-dialog[open] { animation: report-export-in 180ms cubic-bezier(.16, 1, .3, 1); }
 .ir-export-dialog-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--jf-border); background: var(--jf-surface); }
 .ir-export-dialog-head h2 { margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
-.ir-export-dialog-head button { flex: none; min-width: 44px; min-height: 44px; padding: 0; }
+.ir-export-dialog-head button { flex: none; min-width: 44px; }
 .ir-export-dialog [data-export-message]:not([hidden]) { margin: 12px 18px; padding: 12px; border-radius: 10px; background: var(--jf-surface-soft); color: var(--jf-text); font-size: 13px; line-height: 1.6; }
 .ir-export-dialog [data-export-message][role="alert"] { border: 1px solid #fecaca; background: #fff1f2; color: #9f1239; }
 .ir-export-dialog :is(a, button, input, select):focus-visible { outline: 2px solid var(--kh-ink); outline-offset: 2px; }

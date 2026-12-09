@@ -71,8 +71,6 @@
 :is(.site-public, .site-public-auth) .site-head .site-nav a[aria-current=page]:not(.ui-btn)::after { content: ''; position: absolute; bottom: 5px; left: 12px; right: 12px; height: 2px; background: var(--kh-cloth); }
 :is(.site-public, .site-public-auth) .site-head .ui-btn {
     gap: 10px;
-    min-height: 44px;
-    padding: 0 18px;
     border: 1px solid var(--kh-cloth);
     border-radius: var(--kh-radius-btn);
     background: var(--kh-cloth);
@@ -94,7 +92,7 @@
 .site-public .public-page-hero h1 { font-size: clamp(44px, 5.5vw, 72px); font-weight: 500; line-height: 1.06; letter-spacing: -.04em; margin: 0 0 28px; }
 .site-public .public-page-hero h1 span { color: var(--kh-cloth); }
 .public-intro-copy .lp-lead { font-size: 18px; line-height: 1.65; max-width: 42ch; color: var(--kh-text-2); }
-.site-public .lp-btn { min-height: var(--ctl-lg); padding-inline: var(--ctl-px-lg); font-size: var(--ctl-fs); font-weight: 600; box-shadow: none; }
+.site-public .lp-btn { font-weight: 600; box-shadow: none; }
 .public-pricing-intro { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(32px, 6vw, 80px); }
 .public-access { background: var(--kh-cloth); color: var(--kh-on-cloth); border-radius: var(--kh-radius-card); padding: clamp(28px, 3.3vw, 44px); }
 .site-public .public-access h2 { font-size: clamp(40px, 4.4vw, 58px); font-weight: 500; letter-spacing: -.04em; line-height: 1.1; margin: 0 0 20px; color: var(--kh-on-cloth); }
@@ -156,7 +154,6 @@
 .site-public-auth .auth-card .lede { font-size: 16px; line-height: 1.6; color: var(--kh-text-2); }
 .site-public-auth .ui-field { margin-top: 22px; }
 .site-public-auth .ui-field label, .site-public-auth .ui-field-top a { font-size: 14px; }
-.site-public-auth .ui-input input { min-height: var(--ctl-lg); font-size: var(--ctl-fs); }
 .site-public-auth .ui-hint { font-size: 13px; }
 .site-public-auth .ui-group { margin-top: 28px; }
 .site-public-auth .ui-group legend { font: 500 18px/1.4 var(--kh-font); }
@@ -184,7 +181,6 @@
     :is(.site-public, .site-public-auth) .site-head-in { gap: 12px; padding-left: 16px; }
     :is(.site-public, .site-public-auth) .site-nav { margin-left: 0; gap: 8px; }
     :is(.site-public, .site-public-auth) .site-head .site-nav a:not(.ui-btn) { padding-inline: 8px; font-size: 13px; }
-    :is(.site-public, .site-public-auth) .site-head .ui-btn { padding-inline: 12px; font-size: 13px; }
 }
 @media (max-width: 940px) {
     :is(.site-public, .site-public-auth) { --public-nav-height: 84px; }

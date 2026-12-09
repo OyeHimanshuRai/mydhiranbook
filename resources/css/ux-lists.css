@@ -46,7 +46,7 @@
         padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
     }
     .dh-app .dh-bulk-actions { flex: 1 1 100%; margin-inline-start: 0; }
-    .dh-app .dh-bulk-actions .btn { flex: 1 1 0; min-height: var(--tap); justify-content: center; }
+    .dh-app .dh-bulk-actions .btn { flex: 1 1 0; justify-content: center; }
     /* Keep the last row (and the pager) clear of the docked bar. */
     .dh-bulk-on .dh-page--list turbo-frame#dh-results { padding-bottom: var(--dh-bulk-h, 0px); }
     .dh-bulk-on .dh-page--list .dh-pager { bottom: var(--dh-bulk-h, 0px); }
