@@ -44,6 +44,28 @@
         @yield('content')
     </main>
 </div>
+{{-- One in-page confirm for every admin form that carries data-rq-confirm="question" (no browser confirm() box). --}}
+<x-ui.sheet id="rq-dialog" title="Please confirm" width="confirm">
+    <p id="rq-dialog-msg" class="kc-strong"></p>
+    <x-slot:footer>
+        <x-ui.button onclick="this.closest('dialog').close('cancel')" autofocus>Cancel</x-ui.button>
+        <x-ui.button variant="primary" onclick="this.closest('dialog').close('ok')">Yes, continue</x-ui.button>
+    </x-slot:footer>
+</x-ui.sheet>
+<script>
+(() => {
+  const dlg = document.getElementById('rq-dialog');
+  document.addEventListener('submit', (e) => {
+    const f = e.target.closest('form[data-rq-confirm]');
+    if (!f || f.dataset.rqOk === '1' || typeof dlg.showModal !== 'function') { return; }
+    e.preventDefault();
+    document.getElementById('rq-dialog-msg').textContent = f.dataset.rqConfirm;
+    dlg.returnValue = '';
+    dlg.addEventListener('close', () => { if (dlg.returnValue === 'ok') { f.dataset.rqOk = '1'; f.requestSubmit(); } }, { once: true });
+    dlg.showModal();
+  }, true);
+})();
+</script>
 <script>
 (function(){var d=document,b=d.getElementById('adm-burger'),s=d.getElementById('adm-side'),c=d.getElementById('adm-scrim');
 function set(o){b.setAttribute('aria-expanded',o);s.classList.toggle('is-open',o);c.classList.toggle('is-open',o);if(o){var a=s.querySelector('a[aria-current],.adm-nav a');a&&a.focus()}}

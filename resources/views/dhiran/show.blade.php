@@ -540,10 +540,15 @@
     @if($reversible)
     <x-dhiran.sheet id="reverseModal" title="Reverse Payment" :sub="$loan->loan_number" :action="route('dhiran.reverse-payment', [$loan, $reversible])" submit="Reverse Payment" variant="danger" busy="Reversing…">
         <p class="dd-takes is-danger">This takes back the payment of <strong>{{ $rupee($reversible->amount) }}</strong> on {{ $reversible->payment_date->format('d M Y') }}. The cash book shows it going out again and the balance returns.{{ $loan->status === 'closed' ? ' The loan reopens and its items stay pledged.' : '' }}</p>
+        <dl class="dd-readback">
+            <div><dt>Payment taken back</dt><dd><span class="dh-money">{{ $rupee($reversible->amount) }}</span></dd></div>
+            <div><dt>Paid on</dt><dd>{{ $reversible->payment_date->format('d M Y') }}</dd></div>
+        </dl>
         <div>
             <label for="rv-reason">Reason <x-req /></label>
             <input id="rv-reason" type="text" name="reason" maxlength="255" required aria-required="true" autofocus class="dh-form-control dd-input">
         </div>
+        <x-dhiran.gate id="rv-gate" :number="$loan->loan_number" />
     </x-dhiran.sheet>
     @endif
 
@@ -599,7 +604,12 @@
     <x-dhiran.sheet id="precloseModal" title="Pre-Close Loan" :sub="$loan->loan_number . ' · ' . ($loan->customer->name ?? '')" :action="route('dhiran.pre-close', $loan)" submit="Pre-Close Loan" variant="danger" busy="Closing…">
         <p class="dd-takes is-danger">This will close the loan and release all pledged items. To close, collect <strong>{{ $rupee($closeTakes) }}</strong>: the principal, plus interest and penalty due (at least the minimum interest), up to {{ $through }}. Interest for any days since is added.</p>
         @if($unusedAdvance > 0)<p class="dd-hint">Interest paid in advance and not yet used (about {{ $rupee($unusedAdvance) }}) is not refunded: it stays with the shop.</p>@endif
+        <dl class="dd-readback">
+            <div><dt>To collect now</dt><dd><span class="dh-money">{{ $rupee($closeTakes) }}</span></dd></div>
+            <div><dt>Items released</dt><dd>{{ $loan->items->where('status', 'pledged')->count() }}</dd></div>
+        </dl>
         <x-dhiran.pay-method id="pc-method" autofocus />
+        <x-dhiran.gate id="pc-gate" :number="$loan->loan_number" />
     </x-dhiran.sheet>
 
     @php

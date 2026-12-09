@@ -59,26 +59,4 @@
 </tbody></table></div></section>
 @endif
 
-<dialog id="rq-dialog" class="rq-dialog" aria-labelledby="rq-dialog-msg">
-  <form method="dialog">
-    <p id="rq-dialog-msg"></p>
-    <div class="rq-dialog-actions"><button value="cancel" class="adm-btn adm-btn--ghost">Cancel</button><button value="ok" class="adm-btn">Yes, continue</button></div>
-  </form>
-</dialog>
-<script>
-// An in-page confirm (a native confirm() box can be blocked or hidden, which made the buttons look dead).
-(() => {
-  const dlg = document.getElementById('rq-dialog');
-  document.addEventListener('submit', (e) => {
-    const f = e.target.closest('form[data-rq-confirm]');
-    if (!f || f.dataset.rqOk === '1') { return; }
-    if (typeof dlg.showModal !== 'function') { return; }          // no dialog support: submit straight away
-    e.preventDefault();
-    document.getElementById('rq-dialog-msg').textContent = f.dataset.rqConfirm;
-    dlg.returnValue = '';
-    dlg.addEventListener('close', () => { if (dlg.returnValue === 'ok') { f.dataset.rqOk = '1'; f.requestSubmit(); } }, { once: true });
-    dlg.showModal();
-  }, true);
-})();
-</script>
 @endsection

@@ -31,7 +31,7 @@
 @include('admin._field',['name'=>'ends_at','label'=>'Ends on','type'=>'date','form'=>'grant','value'=>$current?->ends_at?->toDateString() ?? today()->addMonth()->toDateString(),'attrs'=>['required'=>'required']])
 @include('admin._field',['name'=>'reason','label'=>'Reason','form'=>'grant','attrs'=>['required'=>'required','maxlength'=>'500']])
 </div><div class="adm-actions"><button class="adm-btn">Save subscription</button></div></form></div></section>
-@if($current)<section class="adm-panel adm-panel--danger"><div class="adm-panel-head"><h2>Terminate subscription</h2><p>Access ends immediately for this shop. You can grant a new subscription afterwards.</p></div><div class="adm-panel-body"><form action="/admin/shops/{{ $shop->id }}/subscription/terminate" method="post" onsubmit="return confirm('Terminate this shop\'s subscription? Access ends immediately.')">@csrf<input type="hidden" name="_form" value="terminate">
+@if($current)<section class="adm-panel adm-panel--danger"><div class="adm-panel-head"><h2>Terminate subscription</h2><p>Access ends immediately for this shop. You can grant a new subscription afterwards.</p></div><div class="adm-panel-body"><form action="/admin/shops/{{ $shop->id }}/subscription/terminate" method="post" data-rq-confirm="Terminate this shop's subscription? Access ends immediately.">@csrf<input type="hidden" name="_form" value="terminate">
 @include('admin._field',['name'=>'reason','label'=>'Reason to terminate','form'=>'terminate','attrs'=>['required'=>'required','maxlength'=>'500']])
 <div class="adm-actions"><button class="adm-btn adm-btn--danger">Terminate subscription</button></div></form></div></section>@endif
 @endif

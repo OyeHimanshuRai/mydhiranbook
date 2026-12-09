@@ -15,6 +15,7 @@ import { initMobileHeaderActionFabs, cleanupMobileHeaderActionFabs } from './mob
 import { initializeSectionSwitch } from './section-switch';
 import './settings-pane';
 import './motion';
+import './confirm-gate';
 import { createServerPreview } from './server-preview';
 window.createServerPreview = createServerPreview;
 import { initializeReportExports } from './report-export';
