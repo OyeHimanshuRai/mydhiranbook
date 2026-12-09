@@ -1,6 +1,6 @@
 @extends('admin.layout') @section('title','Admin accounts') @section('content')
 @php $perms=['can_manage_shops'=>'Manage shops','can_manage_subscriptions'=>'Manage subscriptions','can_view_audit_logs'=>'View audit log','can_manage_admins'=>'Manage admins']; @endphp
-<div class="adm-head"><div><h1>Admin accounts</h1><p>Who can sign in to the platform panel, and what each admin may do.</p></div></div>
+<x-ui.page-header title="Admin accounts" subtitle="Who can sign in to the platform panel, and what each admin may do." />
 <div class="adm-split"><section class="adm-panel"><div class="adm-panel-head"><h2>Administrators</h2></div><ul class="adm-people">
 @foreach($admins as $a)@php $f='admin-'.$a->id; @endphp<li class="adm-person"><div class="adm-person-top"><div><strong class="adm-wrap">{{ $a->name }}</strong><span class="adm-sub adm-wrap">{{ $a->email }} · {{ $a->role }}</span></div>@include('admin._badge',['s'=>$a->two_factor_enabled?'enabled':'pending','label'=>$a->two_factor_enabled?'MFA enabled':'Enrollment required'])</div>
 @if(!$a->isSuperAdmin())<form method="post" action="/admin/accounts/{{ $a->id }}">@csrf @method('PATCH')<input type="hidden" name="_form" value="{{ $f }}">

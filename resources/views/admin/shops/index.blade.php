@@ -1,5 +1,5 @@
 @extends('admin.layout') @section('title','Shops') @section('content')
-<div class="adm-head"><div><h1>Shops</h1><p>Every shop on the platform, its access state and current subscription.</p></div><form class="adm-search" method="get" action="/admin/shops" role="search"><input name="q" value="{{ $q }}" placeholder="Search by name" aria-label="Search shops"><button class="adm-btn">Search</button></form></div>
+<x-ui.page-header title="Shops" subtitle="Every shop on the platform, its access state and current subscription."><form class="adm-search" method="get" action="/admin/shops" role="search"><input name="q" value="{{ $q }}" placeholder="Search by name" aria-label="Search shops"><button class="adm-btn">Search</button></form></x-ui.page-header>
 <section class="adm-panel"><div class="adm-tablewrap"><table class="adm-table"><thead><tr><th>Shop</th><th>Access</th><th>Plan</th><th>Subscription</th><th class="r">Ends</th></tr></thead><tbody>
 @forelse($shops as $shop)@php $c=$shop->current; @endphp
 <tr><td class="adm-key"><a href="/admin/shops/{{ $shop->id }}">{{ $shop->name }}</a><span class="adm-sub">Shop #{{ $shop->id }} · {{ $shop->created_at?->format('d M Y') }}</span></td>

@@ -27,26 +27,19 @@
             @if($referred->isEmpty())
                 <p class="dh-ref-empty">No shop has come through your link yet.</p>
             @else
-                <div class="dh-table-card">
-                    <div class="dh-table-wrap" tabindex="0" role="region" aria-label="Shops you referred">
-                        <table class="dh-table dh-stack">
-                            <thead><tr><th scope="col">Shop</th><th scope="col">Date</th><th scope="col">State</th></tr></thead>
-                            <tbody>
-                                @foreach($referred as $r)
-                                    <tr>
-                                        <td data-label="Shop" data-cell="title" class="font-medium">{{ $r->name }}</td>
-                                        <td data-label="Date" class="whitespace-nowrap">{{ $r->created_at?->format('d M Y') }}</td>
-                                        <td data-label="State">
-                                            @if(in_array($r->status, ['active', 'suspended'], true))<span class="dh-status dh-status--success">Approved</span>
-                                            @elseif($r->status === 'rejected')<span class="dh-status dh-status--muted">Not approved</span>
-                                            @else<span class="dh-status dh-status--warning">Waiting</span>@endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                <x-ui.table caption="Shops you referred" :columns="[['label' => 'Shop'], ['label' => 'Date', 'priority' => 'low'], ['label' => 'State']]">
+                    @foreach($referred as $r)
+                        <tr>
+                            <td data-label="Shop"><strong>{{ $r->name }}</strong></td>
+                            <td data-label="Date" data-priority="low">{{ $r->created_at?->format('d M Y') }}</td>
+                            <td data-label="State">
+                                @if(in_array($r->status, ['active', 'suspended'], true))<span class="dh-status dh-status--success">Approved</span>
+                                @elseif($r->status === 'rejected')<span class="dh-status dh-status--muted">Not approved</span>
+                                @else<span class="dh-status dh-status--warning">Waiting</span>@endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-ui.table>
             @endif
         </section>
     </div>

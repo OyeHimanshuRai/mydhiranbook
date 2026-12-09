@@ -1,6 +1,6 @@
 @extends('admin.layout') @section('title','Platform dashboard') @section('content')
 @php $u=auth('platform_admin')->user(); @endphp
-<div class="adm-head"><div><h1>Dashboard</h1><p>MyDhiranBook platform: shops, access terms and admin access.</p></div>@include('admin._badge',['s'=>'enabled','label'=>'MFA verified'])</div>
+<x-ui.page-header title="Dashboard" subtitle="MyDhiranBook platform: shops, access terms and admin access.">@include('admin._badge',['s'=>'enabled','label'=>'MFA verified'])</x-ui.page-header>
 @if($stats['pending'])<div class="notice" role="status"><a href="/admin/requests">{{ $stats['pending'] }} new shop request(s) waiting for approval</a></div>@endif
 <dl class="adm-stats">
 <div class="adm-stat"><dt>Shops</dt><dd>{{ $stats['shops'] }}</dd><small>{{ $stats['active'] }} active · {{ $stats['suspended'] }} suspended · {{ $stats['pending'] }} waiting</small></div>

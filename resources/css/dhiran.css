@@ -1018,7 +1018,7 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
     .dh-app table.dh-stack td a:not(.btn):not(.jf-row-action):not(.dh-status):not(.dh-tel) { display: inline-block; padding-block: 13px; margin-block: -13px; }
 }
 /* Table width: drop the least important columns before a table would have to scroll sideways. */
-@container dhl (min-width: 560px) and (max-width: 1039px) { .dh-app table.dh-stack [data-low="1"] { display: none; } }
+@container dhl (min-width: 560px) and (max-width: 1039px) { .dh-app table.dh-stack :is([data-low="1"], [data-priority="low"]) { display: none; } }
 @container dhl (min-width: 560px) and (max-width: 899px) { .dh-app table.dh-stack [data-low="2"], .dh-app table.dh-stack .dh-act-extra { display: none; } }
 
 /* Narrow tables: tighter cell padding so the kept columns fit without sideways scrolling. */
