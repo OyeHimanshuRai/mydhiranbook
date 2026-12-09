@@ -35,8 +35,7 @@
             @endforeach
         </nav>
 
-        @forelse($borrowers as $borrower)
-            @if($loop->first)
+        @if(count($borrowers))
                 <x-dhiran.table label="Customer records" plain>
                             <thead>
                                 <tr>
@@ -53,7 +52,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-            @endif
+            @foreach($borrowers as $borrower)
                                 <tr>
                                     <x-dhiran.sno :rows="$borrowers" :n="$loop->iteration" />
                                     {{-- One value per column (owner 2026-11-11): name, code and loan state are not stacked. --}}
@@ -85,13 +84,11 @@
                                         <a href="{{ route('dhiran.create', ['customer_id' => $borrower->id]) }}" class="btn btn-secondary btn-sm ml-2 align-middle">New Loan</a>
                                     </td>
                                 </tr>
-            @if($loop->last)
+            @endforeach
                             </tbody>
-                        
                     <x-slot:footer><x-dhiran.pager :paginator="$borrowers" noun="customers" /></x-slot:footer>
                 </x-dhiran.table>
-            @endif
-        @empty
+        @else
             <div class="dh-table-card">
                 @if(request('search'))
                     <x-dhiran.empty icon="search" title="No customers match your search" text="Try a different name, mobile, or code.">
@@ -107,7 +104,7 @@
                     </x-dhiran.empty>
                 @endif
             </div>
-        @endforelse
+        @endif
         </turbo-frame>
     </div>
 </x-dhiran-layout>
