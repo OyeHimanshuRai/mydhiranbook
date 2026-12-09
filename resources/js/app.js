@@ -14,6 +14,7 @@ import { initializeListWorkspaces } from './list-workspace';
 import { initMobileHeaderActionFabs, cleanupMobileHeaderActionFabs } from './mobile-header-actions';
 import { initializeSectionSwitch } from './section-switch';
 import './settings-pane';
+import './motion';
 import { createServerPreview } from './server-preview';
 window.createServerPreview = createServerPreview;
 import { initializeReportExports } from './report-export';

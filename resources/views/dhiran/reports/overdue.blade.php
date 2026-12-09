@@ -15,7 +15,7 @@
             :fields="['search', 'metal', 'amount', 'overdue']" />
         <turbo-frame id="dh-results" target="_top">
         {{-- Summary Cards --}}
-        <div class="dh-stats">
+        <div class="dh-stats" data-stagger>
             <x-dhiran.stat label="Total Overdue" :value="$totals['count']" total="count" />
             <x-dhiran.stat money label="Total Overdue Amount" :value="\App\Support\IndianNumber::format($totals['outstanding'], 2)" total="outstanding" tone="danger" />
         </div>

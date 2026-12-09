@@ -7,6 +7,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     {{-- Alpine-rendered pages are not snapshot-safe: restoring a Turbo snapshot re-ran x-for clones without their scope. --}}
     <meta name="turbo-cache-control" content="no-cache">
+    {{-- Cross-fade between pages (Turbo 8); motion.js sets this to "none" unless Settings > This device > Motion is Full. Links prefetch on hover/touch (Turbo default). --}}
+    <meta name="view-transition" content="same-origin">
     {{-- Drafts are stored on the server and scoped there by shop + user. --}}
     <meta name="ux-drafts-url" content="{{ url('/dhiran/drafts') }}">
     <meta name="ux-scope" content="{{ auth()->user() ? substr(sha1(auth()->id().'|'.auth()->user()->shop_id.'|'.config('app.key')), 0, 16) : '' }}">

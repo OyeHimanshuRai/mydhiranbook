@@ -18,7 +18,7 @@
         <turbo-frame id="dh-results" target="_top">
 
         {{-- Summary Cards --}}
-        <div class="dh-stats">
+        <div class="dh-stats" data-stagger>
             <x-dhiran.stat money label="Interest Collected" :value="\App\Support\IndianNumber::format($totalInterest, 2)" tone="success" />
             <x-dhiran.stat money label="Penalty Collected" :value="\App\Support\IndianNumber::format($totalPenalty, 2)" />
         </div>

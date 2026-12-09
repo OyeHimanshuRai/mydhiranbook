@@ -24,7 +24,7 @@
 
         <div class="dh-list-region">
         {{-- Summary Cards --}}
-        <div class="dh-stats">
+        <div class="dh-stats" data-stagger>
             <x-dhiran.stat money label="Opening balance" :value="\App\Support\IndianNumber::format($totals['opening'], 2)" total="opening"
                 :sub="'Before ' . \Illuminate\Support\Carbon::parse($fromDate)->format('d M Y')" />
             <x-dhiran.stat money label="Total inflows" :value="\App\Support\IndianNumber::format($totals['in'], 2)" total="in" tone="success" />

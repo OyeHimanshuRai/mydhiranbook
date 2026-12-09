@@ -317,7 +317,26 @@
 @keyframes kc-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 /* Entrance stagger: only elements marked data-motion="stagger" (set on a fresh visit by motion.js); index comes from --i, capped at 8. */
 [data-motion="stagger"] > * { animation: kc-rise var(--dur-3) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger-step)); }
+/* motion.js: ripple (a clipped layer inside the button), sliding tab indicator (transform only), pull-to-refresh pill, sheet drag handle. */
+.kc-ripple { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.kc-ripple > i { position: absolute; border-radius: 50%; background: currentColor; opacity: .16; transform: scale(0); animation: kc-ripple var(--dur-hero) var(--ease-out) 1 forwards; }
+@keyframes kc-ripple { to { transform: scale(1); opacity: 0; } }
+.kc-tabs[data-slide] .kc-tab::after { display: none; }
+.kc-tabs[data-slide]::after { content: ""; position: absolute; left: 0; bottom: 0; width: 1px; height: 2px; background: var(--kh-ink); transform-origin: 0 0; transform: translateX(var(--ind-x, 0)) scaleX(var(--ind-w, 1)); }
+.kc-tabs[data-slide-on]::after { transition: transform var(--dur-3) var(--ease-inout); }
+.kc-ptr { position: fixed; z-index: 40; top: calc(env(safe-area-inset-top, 0px) + var(--sp-2)); left: 50%; width: var(--ctl-sm); height: var(--ctl-sm); box-sizing: border-box; border-radius: 50%; border: 2px solid var(--kh-ink); border-right-color: transparent; background: var(--kh-surface, #fff); opacity: 0; transform: translate(-50%, 0); pointer-events: none; }
+.kc-ptr.is-busy { opacity: 1 !important; transform: translate(-50%, 48px) !important; animation: kh-spin 1.2s linear infinite; }
+.dh-page--list { overscroll-behavior-y: contain; }
+@media (max-width: 639px) { .kc-sheet-head, .dd-sheet-head { touch-action: none; } }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-2); }
+html[data-motion-mode="off"] *, html[data-motion-mode="off"] *::before, html[data-motion-mode="off"] *::after { transition-duration: 1ms !important; transition-delay: 0s !important; animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+html[data-motion-mode="off"] .kc-ptr.is-busy, html[data-motion-mode="off"] .kh-spinner { animation-duration: 1.2s !important; animation-iteration-count: infinite !important; }
+html[data-motion-mode="reduced"] :is(.kc-toast, .kc-sheet[open], .kc-menu-panel, .kc-empty > svg, [data-motion="stagger"] > *) { animation-name: kh-fade; }
+html[data-motion-mode="reduced"] :is(.kc-btn, .btn):active { transform: none; }
+html[data-motion-mode="reduced"] .kc-tabs[data-slide-on]::after { transition-duration: 1ms; }
 @media (prefers-reduced-motion: reduce) {
     .kc-skel::after, .kc-toast, .kc-toast-bar, .kc-sheet[open], .kc-menu-panel, .kc-empty > svg, .kc-error, .kc-input, [data-motion="stagger"] > * { animation: none !important; }
-    .kc-tab::after, .kc-card--link { transition: none !important; }
+    .kc-tab::after, .kc-tabs::after, .kc-card--link { transition: none !important; }
+    .kc-ripple, .kc-ptr:not(.is-busy) { display: none; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

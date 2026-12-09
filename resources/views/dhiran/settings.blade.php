@@ -105,6 +105,18 @@
 
             <x-settings.savebar label="Save settings" :cancel-href="route('dhiran.loans')" />
         </form>
+
+        {{-- This device only (kept in the browser, not the shop's settings): nothing here is saved to the server. --}}
+        <section class="kc-card kc-stack" style="margin-top: var(--sp-4)" aria-labelledby="ds-motion-t">
+            <h2 id="ds-motion-t" class="kc-eyebrow">Motion on this device</h2>
+            <p class="kc-hint">Full slides and fades screens in. Reduced fades only. Off shows every change at once. Money actions always wait for the server, in every mode.</p>
+            <div class="kc-seg" role="group" aria-label="Motion">
+                <button type="button" data-motion-pref="full" aria-pressed="true">Full</button>
+                <button type="button" data-motion-pref="reduced" aria-pressed="false">Reduced</button>
+                <button type="button" data-motion-pref="off" aria-pressed="false">Off</button>
+            </div>
+            <p class="kc-hint" data-motion-os-note hidden>Your phone or computer asks for reduced motion, so Full acts as Reduced.</p>
+        </section>
     </div>
     </turbo-frame>
 </x-dhiran-layout>

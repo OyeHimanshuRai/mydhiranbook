@@ -15,7 +15,7 @@
             :fields="['search', 'period', 'metal', 'amount', 'maturing']" />
         <turbo-frame id="dh-results" target="_top">
         {{-- Summary Cards --}}
-        <div class="dh-stats">
+        <div class="dh-stats" data-stagger>
             <x-dhiran.stat label="Total Active" :value="$totals['count']" total="count" />
             <x-dhiran.stat money label="Total Principal" :value="\App\Support\IndianNumber::format($totals['principal'], 2)" total="principal" />
             <x-dhiran.stat money label="Total Outstanding" :value="\App\Support\IndianNumber::format($totals['outstanding'], 2)" total="outstanding" />
