@@ -1078,10 +1078,6 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
 }
 
 /* Empty state: say what is missing and give the next step. */
-.dh-empty { display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-7) var(--fl-gutter); text-align: center; }
-.dh-empty svg { width: 40px; height: 40px; color: var(--dh-subtle); }
-.dh-empty-title { margin: 0; color: var(--dh-ink); font-size: var(--fl-fs-h2); font-weight: 600; line-height: var(--fl-lh-head); }
-.dh-empty-text { margin: 0; max-width: 44ch; color: var(--dh-muted); font-size: var(--fl-fs-body); line-height: var(--fl-lh-body); }
 .dh-empty .btn { margin-top: var(--sp-2); }
 
 /* Summary tiles grow to the full amount before wrapping onto another row. */
@@ -1271,7 +1267,6 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
 .dr-report-grid::before {
     content: ""; position: absolute; top: 0; bottom: 0; left: 6px; width: 1px; background: var(--kh-margin); opacity: .35; pointer-events: none; z-index: 1;
 }
-.dh-app .dh-empty svg { color: var(--kh-text-3); }
 
 /* ==== Money tables: the ledger rhythm ==== */
 .dh-table-card { overflow: hidden; }
