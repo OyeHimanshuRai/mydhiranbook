@@ -91,7 +91,8 @@ class MobileCustomerWritesTest extends TestCase
         $existing = $this->customer(null, '9000000602');
         $before = $this->customers();
         $this->act('POST', '/customers', ['first_name' => 'Other', 'mobile' => '+91 90000 00602', 'idempotency_key' => 'key-cust-0002'])
-            ->assertOk()->assertJsonPath('data.duplicate', true)->assertJsonPath('data.customer.id', $existing->id)->assertJsonPath('data.customer.name', 'Asha Patel');
+            ->assertOk()->assertJsonPath('data.duplicate', true)->assertJsonPath('data.customer.id', $existing->id)->assertJsonPath('data.customer.name', 'Asha Patel')
+            ->assertJsonPath('data.warning', fn ($w) => str_contains((string) $w, 'Asha Patel'));
         $this->assertSame($before, $this->customers());
     }
 

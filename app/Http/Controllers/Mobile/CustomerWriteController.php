@@ -16,7 +16,7 @@ class CustomerWriteController
         $data = $request->validate(CustomerWrites::rules(), [], CustomerWrites::attributes());
         // A mobile already used in THIS shop answers with that customer, as the web's New Loan dialog does.
         if ($existing = $writes->reuse($data)) {
-            return $this->profile($request, $existing, ['duplicate' => true, 'message' => $writes->otherName($existing, $data) ?? 'A customer with this mobile already exists in your shop.']);
+            return $this->profile($request, $existing, ['duplicate' => true, 'warning' => $warning = $writes->otherName($existing, $data), 'message' => $warning ?? 'A customer with this mobile already exists in your shop.']);
         }
 
         return $this->profile($request, $writes->create($data), ['duplicate' => false]);
