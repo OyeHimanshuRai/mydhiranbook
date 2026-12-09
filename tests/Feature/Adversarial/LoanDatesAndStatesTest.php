@@ -244,6 +244,8 @@ class LoanDatesAndStatesTest extends TestCase
         }
         if ($l->forfeitureStage() === 'ready') {
             $k[] = 'forfeit_ready';
+        } elseif ($l->forfeitureStage() === 'notice_sent') {
+            $k[] = 'forfeit_waiting';
         } elseif (! $l->forfeiture_notice_sent_at) {
             $left = $this->days(today(), $l->maturity_date->copy()->addDays((int) $l->grace_period_days));
             if ($left < 0) {
