@@ -1,4 +1,4 @@
-const FALLBACK = 'Are you sure you want to continue?';
+const FALLBACK = 'Please check the details, then confirm to continue. Some actions cannot be undone.';
 
 // The message of an inline `onsubmit="return confirm('…')"`, for the app's confirmation dialog.
 // It was written as a JavaScript string literal (can\'t, or a name passed through addslashes), so its

@@ -452,7 +452,7 @@ function openConfirmDialog(message) {
     const cancelButton = dialog.querySelector('[data-confirm-cancel="true"]');
 
     confirmDialogFocusReturn = document.activeElement;
-    messageEl.textContent = message || 'Are you sure you want to continue?';
+    messageEl.textContent = message || 'Please check the details, then confirm to continue. Some actions cannot be undone.';
 
     dialog.classList.remove('hidden');
     dialog.classList.add('flex');
@@ -465,6 +465,9 @@ function openConfirmDialog(message) {
         confirmDialogResolve = resolve;
     });
 }
+
+// For page scripts that must ask before dropping typed work (Remove item on the loan forms): resolves true or false.
+window.confirmDialog = openConfirmDialog;
 
 // Normalize-only pass: lift inline `onsubmit="confirm(...)"` into a
 // `data-confirm-message` attribute and strip the inline handler so the native
@@ -1181,7 +1184,7 @@ document.addEventListener('submit', async (event) => {
 
     event.preventDefault();
     const confirmed = await openConfirmDialog(
-        form.dataset.confirmMessage || 'Are you sure you want to continue?'
+        form.dataset.confirmMessage || 'Please check the details, then confirm to continue. Some actions cannot be undone.'
     );
     if (!confirmed) return;
     // A form that is no longer valid would be stopped by the browser before its submit event, leaving the one-shot

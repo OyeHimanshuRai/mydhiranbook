@@ -212,7 +212,7 @@
 
                                 <template x-if="item.metal_type !== 'other' && item.value_mode !== 'appraised'">
                                     <div class="fm-field fm-w-md">
-                                        <label class="fm-label" :for="'it-rate-' + index" x-text="item.metal_type === 'silver' ? 'Silver rate per gram (999)' : 'Gold rate per gram (24K)'">Gold rate per gram (24K)</label>
+                                        <label class="fm-label" :for="'it-rate-' + index" x-text="item.metal_type === 'silver' ? 'Silver rate per gram (999), from today\'s rate above' : 'Gold rate per gram (24K), from today\'s rate above'">Gold rate per gram (24K), from today's rate above</label>
                                         <div class="fm-affix">
                                             <span class="fm-unit fm-unit--pre">{{ $sym }}</span>
                                             <input type="number" inputmode="decimal" step="0.01" min="0" :id="'it-rate-' + index" :name="'items['+index+'][rate_per_gram_at_pledge]'" x-model.number="item.rate_per_gram_at_pledge"
@@ -348,9 +348,9 @@
                     </div>
                     <div class="fm-row">
                         <div class="fm-field fm-w-unit">
-                            <label for="interest_rate_monthly" class="fm-label">Interest rate</label>
+                            <label for="interest_rate_monthly" class="fm-label">Interest rate <x-req /></label>
                             <div class="fm-affix">
-                                <input type="number" inputmode="decimal" step="0.01" name="interest_rate_monthly" id="interest_rate_monthly"
+                                <input type="number" inputmode="decimal" step="0.01" name="interest_rate_monthly" id="interest_rate_monthly" required aria-required="true"
                                        x-model.number="interest_rate_monthly"
                                        value="{{ old('interest_rate_monthly', $defaults['interest_rate_monthly'] ?? '') }}"
                                        placeholder="e.g. 1.5" class="fm-control" @focus="$event.target.select()"
@@ -362,9 +362,9 @@
                             @enderror
                         </div>
                         <div class="fm-field fm-w-unit">
-                            <label for="penalty_rate_monthly" class="fm-label">Penalty rate</label>
+                            <label for="penalty_rate_monthly" class="fm-label">Penalty rate <x-req /></label>
                             <div class="fm-affix">
-                                <input type="number" inputmode="decimal" step="0.01" name="penalty_rate_monthly" id="penalty_rate_monthly"
+                                <input type="number" inputmode="decimal" step="0.01" name="penalty_rate_monthly" id="penalty_rate_monthly" required aria-required="true"
                                        x-model.number="penalty_rate_monthly"
                                        value="{{ old('penalty_rate_monthly', $defaults['penalty_rate_monthly'] ?? '') }}"
                                        placeholder="e.g. 2.0" class="fm-control" @focus="$event.target.select()"
@@ -388,9 +388,9 @@
                             @enderror
                         </div>
                         <div class="fm-field fm-w-sm">
-                            <label for="tenure_months" class="fm-label">Tenure</label>
+                            <label for="tenure_months" class="fm-label">Tenure <x-req /></label>
                             <div class="fm-affix">
-                                <input type="number" inputmode="numeric" name="tenure_months" id="tenure_months"
+                                <input type="number" inputmode="numeric" name="tenure_months" id="tenure_months" required aria-required="true"
                                        x-model.number="tenure_months"
                                        value="{{ old('tenure_months', $defaults['tenure_months'] ?? 6) }}"
                                        placeholder="6" class="fm-control" min="1" step="1" @focus="$event.target.select()"
@@ -438,6 +438,7 @@
                             <div class="fm-affix">
                                 <span class="fm-unit fm-unit--pre">{{ $sym }}</span>
                                 <input type="number" inputmode="decimal" step="0.01" name="silver_rate_on_date" id="silver_rate_on_date"
+                                       x-model.number="silverRateOnDate" @input="applySilverRate()"
                                        value="{{ old('silver_rate_on_date') }}"
                                        placeholder="Reference rate" class="fm-control" @focus="$event.target.select()"
                                        @error('silver_rate_on_date') aria-invalid="true" aria-describedby="err-silver_rate_on_date" @enderror>
@@ -546,6 +547,7 @@
                         </div>
                         @endif
                     </dl>
+                    <p class="fm-limit is-problem" role="status" x-cloak x-show="!submitting && previewState !== 'loading' && !limitReady" x-text="principalHint || 'Choose a borrower, add at least one item and enter a principal within the limit.'"></p>
                     <div class="fm-aside-acts">
                         <a href="{{ route('dhiran.loans') }}" class="btn btn-secondary">Cancel</a>
                         <button type="submit" class="btn btn-primary" :disabled="submitting || (previewState !== 'loading' && !limitReady)" :aria-busy="submitting.toString()">
@@ -563,6 +565,7 @@
                     <div><dt>Max loan</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(maxPrincipal)"></dd></div>
                     <div><dt>Items total</dt><dd class="dh-money" x-text="'{{ $sym }}' + money(totalMarketValue)"></dd></div>
                 </dl>
+                <p class="fm-limit is-problem" role="status" x-cloak x-show="!submitting && previewState !== 'loading' && !limitReady" x-text="principalHint || 'Choose a borrower, add at least one item and enter a principal within the limit.'"></p>
                 <div class="fm-bar-acts">
                     <a href="{{ route('dhiran.loans') }}" class="btn btn-secondary">Cancel</a>
                     <button type="submit" class="btn btn-primary" :disabled="submitting || (previewState !== 'loading' && !limitReady)" :aria-busy="submitting.toString()">
@@ -748,6 +751,8 @@
                 goldRateOnDate: {{ old('gold_rate_on_date', 0) }},
                 lastGoldRate: {{ old('previous_gold_rate', old('gold_rate_on_date', 0)) }},
                 applyGoldRatePending: {{ old('apply_gold_rate') ? 'true' : 'false' }},
+                silverRateOnDate: {{ old('silver_rate_on_date') ? old('silver_rate_on_date') : "''" }},
+                lastSilverRate: {{ old('silver_rate_on_date', 0) ?: 0 }},
                 principal_amount: {{ old('principal_amount', 0) }},
                 interest_rate_monthly: {{ old('interest_rate_monthly', $defaults['interest_rate_monthly'] ?? 1.5) }},
                 interest_type: '{{ old('interest_type', $defaults['interest_type'] ?? 'flat') }}',
@@ -1121,15 +1126,29 @@
                 },
 
                 // An item the clerk has typed into is never dropped by a stray tap: ask first.
-                confirmRemove(index) {
+                async confirmRemove(index) {
                     const i = this.items[index];
                     const typed = (i.description || '').trim() || i.gross_weight > 0 || i.market_value > 0 || i.photos.length || i.photoPending;
-                    if (!typed || window.confirm('Remove item ' + (index + 1) + '?')) this.removeItem(index);
+                    // the app's own dialog (focus trap, Esc); the native box is only the fallback if the script is missing
+                    const ask = window.confirmDialog || ((m) => Promise.resolve(window.confirm(m)));
+                    if (!typed || await ask('Remove item ' + (index + 1) + (i.description ? ' (' + i.description.trim() + ')' : '') + ' from this loan? What you typed for it, and its photos, are dropped.')) this.removeItem(index);
                 },
 
                 // "Gold rate today" fills each gold item's rate that is empty or still the previous rate; a rate typed per item is kept.
                 applyGoldRate() {
                     this.applyGoldRatePending = true;
+                    this.schedulePreview();
+                },
+
+                // "Silver rate today" does the same for silver items: one rate per metal, filled into every silver item that has none or still shows the previous one.
+                applySilverRate() {
+                    const rate = Number(this.silverRateOnDate) || 0;
+                    this.items.forEach(item => {
+                        if (item.metal_type !== 'silver' || item.value_mode === 'appraised') return;
+                        const own = Number(item.rate_per_gram_at_pledge) || 0;
+                        if (!own || own === this.lastSilverRate) item.rate_per_gram_at_pledge = rate;
+                    });
+                    this.lastSilverRate = rate;
                     this.schedulePreview();
                 },
 
