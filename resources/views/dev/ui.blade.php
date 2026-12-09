@@ -96,6 +96,16 @@
         <x-ui.filter-select name="show" label="Loan state" selected="active" :options="[['', 'All', 26], ['active', 'Active loan', 19], ['paid', 'Fully paid', 2], ['none', 'No loan yet', 5]]" />
     </form>
 </x-ui.card>
+<x-ui.card title="Checkbox, radio, file, tabs, toggle" id="more-controls">
+    <div class="kc-stack">
+        <x-ui.check name="demo_a" value="1">I have checked the amounts</x-ui.check>
+        <x-ui.check type="radio" name="demo_r" value="a">Cash</x-ui.check>
+        <x-ui.file-input name="demo_file" accept=".pdf,.jpg" aria-label="Choose a file" style="max-width:26rem" />
+        <x-ui.tablist label="Demo tabs"><x-ui.tab selected>Staff</x-ui.tab><x-ui.tab>Roles</x-ui.tab></x-ui.tablist>
+        <x-ui.toggle-group label="Demo toggle"><button type="button" aria-pressed="true">Day</button><button type="button" aria-pressed="false">Month</button></x-ui.toggle-group>
+        <div class="kc-btn-group"><x-ui.button variant="dark">Dark</x-ui.button><x-ui.button variant="success">Success</x-ui.button></div>
+    </div>
+</x-ui.card>
 <x-ui.card title="Focus" id="focus">
     <p class="kc-muted">Click or tab into each: a navy 1px border and a soft glow, no outline. The red one is invalid. Buttons keep their ring for keyboard only.</p>
     <div class="kc-btn-group">
