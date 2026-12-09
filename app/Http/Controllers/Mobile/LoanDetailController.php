@@ -72,6 +72,7 @@ class LoanDetailController
                 'late' => $installment['days'] < 0,
                 'collectable' => $installment['days'] <= 7 && in_array('pay_interest', $actions, true), // the web enables the button from 7 days before
             ] + self::money(['amount' => $installment['amount']]) : null,
+            'terms' => ['interest' => $loan->interestBasis(), 'penalty' => $loan->penaltyBasis()],
             'actions' => $actions,
             'disabled_actions' => (object) array_filter($states), // action => why it is off now
             'activity' => $user->can('dhiran.audit') ? $this->activity($loan) : null, // null = not allowed to read it (an empty list = nothing logged)

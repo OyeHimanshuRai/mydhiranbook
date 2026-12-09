@@ -167,6 +167,7 @@ class MobilePaymentsTest extends TestCase
         $prev = $this->act('GET', "/loans/{$loan->id}/pre-close-preview")->assertOk();
         $this->assertTrue($prev->json('data.allowed'));
         $this->assertNull($prev->json('data.reason'));
+        $this->assertSame('0.00', $prev->json('data.unused_advance'));
         $collect = $prev->json('data.collect');
         $this->assertGreaterThanOrEqual(50500.0, (float) $collect, 'principal plus interest due');
 

@@ -50,11 +50,14 @@ class LoanPaymentController
         $active = $loan->status === 'active';
         $allowed = $active && $loan->canPreClose();
         if ($active) { $this->service->accrueInterest($loan); $loan->refresh(); } // up to today, as preCloseLoan does before it takes the money
+        $unused = $active ? $this->service->unusedAdvance($loan) : 0.0;
         $collect = $active ? round((float) $loan->outstanding_principal + $this->service->renewalDue($loan), 2) : 0.0;
 
         return MobileApi::ok([
             'collect' => number_format($collect, 2, '.', ''), 'collect_formatted' => IndianNumber::rupee($collect, 2),
             'through_date' => today()->toDateString(), 'allowed' => $allowed,
+            'unused_advance' => number_format($unused, 2, '.', ''), 'unused_advance_formatted' => IndianNumber::rupee($unused, 2),
+            'unused_advance_note' => $unused > 0 ? \App\Models\Dhiran\DhiranLoan::ADVANCE_KEPT : null,
             'reason' => $allowed ? null : ($active ? 'Loan cannot be pre-closed during the lock period.' : 'Only an active loan can be pre-closed.'),
         ]);
     }

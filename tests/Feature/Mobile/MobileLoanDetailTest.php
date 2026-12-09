@@ -59,6 +59,16 @@ class MobileLoanDetailTest extends TestCase
         return $this->withHeaders(['Authorization' => "Bearer $token"])->getJson('/api/mobile/v1/loans/' . ($loan instanceof DhiranLoan ? $loan->id : $loan));
     }
 
+    public function test_the_loan_carries_its_interest_and_penalty_terms_in_words(): void
+    {
+        $loan = $this->loan($this->shop);
+
+        $terms = $this->detail('owner@x.test', $loan)->assertOk()->json('data.terms');
+
+        $this->assertStringContainsString('monthly rate ÷ 30', $terms['interest']);
+        $this->assertArrayHasKey('penalty', $terms);
+    }
+
     private function payment(DhiranLoan $loan, string $date, string $type, float $amount): void
     {
         TenantContext::runFor($loan->shop_id, fn () => DhiranPayment::record([
@@ -74,7 +84,7 @@ class MobileLoanDetailTest extends TestCase
         $loan = $this->loan($this->shop);
         $r = $this->detail('owner@x.test', $loan)->assertOk()->assertJsonPath('errors', []);
         $d = $r->json('data');
-        $this->assertSame(['loan', 'customer', 'money', 'items', 'payments', 'evidence', 'installment', 'actions', 'disabled_actions', 'activity'], array_keys($d));
+        $this->assertSame(['loan', 'customer', 'money', 'items', 'payments', 'evidence', 'installment', 'terms', 'actions', 'disabled_actions', 'activity'], array_keys($d));
         $this->assertSame($loan->id, $d['loan']['id']);
         $this->assertSame($loan->loan_number, $d['loan']['number']);
         $this->assertSame('Active', $d['loan']['status_label']);

@@ -115,6 +115,10 @@
         </dl>
         @endif
 
+        <section class="rc-sec">
+            <div class="rc-terms">{{ $loan->interestBasis() }}@if($loan->penaltyBasis()) {{ $loan->penaltyBasis() }}@endif @if((int) $loan->advance_interest_months > 0){{ \App\Models\Dhiran\DhiranLoan::ADVANCE_KEPT }}@endif</div>
+        </section>
+
         @if($show('terms') && $terms)
         <section class="rc-sec">
             <h2 class="rc-sec-title">Terms &amp; Conditions</h2>

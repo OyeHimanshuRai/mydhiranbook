@@ -293,6 +293,8 @@
                     <div><dt>Tenure</dt><dd>{{ $loan->tenure_months }} months</dd></div>
                     <div><dt>Interest Rate</dt><dd>{{ $loan->interest_rate_monthly }}% / month</dd></div>
                     <div><dt>Interest Type</dt><dd>{{ ucfirst($loan->interest_type) }}</dd></div>
+                    <div class="is-span"><dt>How interest is charged</dt><dd>{{ $loan->interestBasis() }}</dd></div>
+                    @if($loan->penaltyBasis())<div class="is-span"><dt>How penalty is charged</dt><dd>{{ $loan->penaltyBasis() }}</dd></div>@endif
                     <div><dt>Interest counted to</dt><dd>{{ $through }}</dd></div>
                     <div><dt>LTV %</dt><dd>{{ number_format($loan->ltv_percent ?? 0, 1) }}%</dd></div>
                     @if((int) $loan->min_lock_months > 0)
@@ -559,9 +561,10 @@
     </x-dhiran.sheet>
 
     {{-- Closing takes the principal plus interest and penalty due, at least the minimum interest (as preCloseLoan). --}}
-    @php $closeTakes = $isActive ? (float) $loan->outstanding_principal + $service->renewalDue($loan) : 0; @endphp
+    @php $closeTakes = $isActive ? (float) $loan->outstanding_principal + $service->renewalDue($loan) : 0; $unusedAdvance = $isActive ? $service->unusedAdvance($loan) : 0; @endphp
     <x-dhiran.sheet id="precloseModal" title="Pre-Close Loan" :sub="$loan->loan_number . ' · ' . ($loan->customer->name ?? '')" :action="route('dhiran.pre-close', $loan)" submit="Pre-Close Loan" variant="danger" busy="Closing…">
         <p class="dd-takes is-danger">This will close the loan and release all pledged items. To close, collect <strong>{{ $rupee($closeTakes) }}</strong>: the principal, plus interest and penalty due (at least the minimum interest), up to {{ $through }}. Interest for any days since is added.</p>
+        @if($unusedAdvance > 0)<p class="dd-hint">Interest paid in advance and not yet used (about {{ $rupee($unusedAdvance) }}) is not refunded: it stays with the shop.</p>@endif
         <x-dhiran.pay-method id="pc-method" autofocus />
     </x-dhiran.sheet>
 

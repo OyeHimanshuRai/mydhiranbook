@@ -143,6 +143,8 @@
                     @if($show('amount_total'))<div class="ledger-row ledger-total"><span>Total Collected</span><strong>{{ number_format($totalCollected, 2) }}</strong></div>@endif
                 </section>@endif
 
+                @if((float) $loan->interest_prepaid > 0)<p class="ledger-note">{{ \App\Models\Dhiran\DhiranLoan::ADVANCE_KEPT }} Not used: {{ number_format((float) $loan->interest_prepaid, 2) }}.</p>@endif
+
                 @if($settings->closure_certificate_text && $show('footer_text'))
                     <div class="cert-footer-text">
                         {!! nl2br(e($settings->closure_certificate_text)) !!}

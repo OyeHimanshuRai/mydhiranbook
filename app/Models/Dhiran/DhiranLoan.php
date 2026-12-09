@@ -281,6 +281,30 @@ class DhiranLoan extends Model
         return null;
     }
 
+    /** How interest is worked out, in words (printed on the receipt, shown on the loan and in the phone app). Flat and daily are the same sum. */
+    public function interestBasis(): string
+    {
+        $text = 'Interest is charged for each day at the monthly rate ÷ 30, on the principal still owed. A 31-day month therefore costs slightly more than the quoted rate, and a 28-day month slightly less.';
+
+        return $this->interest_type === 'compound'
+            ? $text . ' Interest left unpaid at each month end is added to the amount that earns interest.'
+            : $text;
+    }
+
+    /** When and how penalty is charged, in words; null when this loan charges none. */
+    public function penaltyBasis(): ?string
+    {
+        if ((float) $this->penalty_rate_monthly <= 0) {
+            return null;
+        }
+        $rate = rtrim(rtrim(number_format((float) $this->penalty_rate_monthly, 2, '.', ''), '0'), '.');
+
+        return "Penalty starts only after the grace period ({$this->grace_period_days} days after the maturity date). Each day after that it is charged at {$rate}% a month ÷ 30 on the principal still owed, on top of the interest.";
+    }
+
+    /** What happens to interest paid in advance and not used when the loan closes (owner 2026-12-09). */
+    public const ADVANCE_KEPT = 'Interest paid in advance and not used is not refunded when the loan is closed.';
+
     public function forfeitureNoticeSent(): bool
     {
         return $this->forfeiture_notice_sent_at !== null;

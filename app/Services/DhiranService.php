@@ -754,6 +754,19 @@ class DhiranService
         return max(0.0, round((float) $loan->outstanding_interest + (float) $loan->interest_remainder + $earnedSinceAccrual + $ahead - (float) $loan->interest_prepaid, 2));
     }
 
+    /** Interest paid in advance that the days so far have not used (a read: nothing is booked). It stays with the shop when the loan closes. */
+    public function unusedAdvance(DhiranLoan $loan): float
+    {
+        $left = (float) $loan->interest_prepaid;
+        if ($left <= 0 || $loan->status !== 'active') {
+            return max(0.0, round($left, 2));
+        }
+        $from = Carbon::parse($loan->interest_accrued_through ?? $loan->loan_date);
+        $used = today()->gt($from) ? $this->interestSince($loan, $from, today())[0] : 0.0;
+
+        return max(0.0, round($left - $used, 2));
+    }
+
     /** The amount to collect for the next installment (up to date: accrues first). 0 for a loan that is not paid in advance. */
     public function installmentAmount(DhiranLoan $loan): float
     {
