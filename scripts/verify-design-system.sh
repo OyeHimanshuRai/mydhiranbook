@@ -35,11 +35,12 @@ fi
 
 for t in php node npm; do have "$t" || { echo "Missing tool: $t. Install it and run again." >&2; exit 2; }; done
 
-# PHP tests need the app database (see .env / phpunit.xml). If artisan cannot start, say so instead of failing the whole run.
-if [ -f vendor/autoload.php ]; then
-  run "php artisan test" php artisan test
+# PHP tests: scripts/test runs vendor/bin/phpunit against the dhiran_test database only (RuntimeGuard refuses any other database or role).
+# It needs the local Postgres to be running (see .runtime/postgres). Without it the step is skipped, never faked.
+if [ -f vendor/autoload.php ] && [ -x scripts/test ] && [ -S ".runtime/postgres/socket/.s.PGSQL.55439" ]; then
+  run "PHP tests (scripts/test)" scripts/test
 else
-  step_skip "php artisan test" "vendor/ missing: run composer install"
+  step_skip "PHP tests (scripts/test)" "needs vendor/ and the local Postgres running (pg_ctl start on .runtime/postgres/data)"
 fi
 
 run "npm run build (into a temp folder, public/build untouched)" npm run build -- --outDir "$BUILD_TMP/build" --emptyOutDir
