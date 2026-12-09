@@ -315,11 +315,10 @@
                         <label for="principal_amount" class="fm-label">Principal amount <x-req /></label>
                         <div class="fm-affix fm-affix--lead fm-w-lg" :class="{ 'is-invalid': principalProblem }">
                                 <span class="fm-unit fm-unit--pre">{{ $sym }}</span>
-                                <input type="number" inputmode="decimal" step="0.01" name="principal_amount" id="principal_amount"
+                                <x-ui.input type="number" inputmode="decimal" step="0.01" name="principal_amount" id="principal_amount" :invalid="false" data-no-shake="1"
                                        x-model.number="principal_amount"
-                                       value="{{ old('principal_amount') }}"
                                        placeholder="0.00" class="fm-control" required aria-required="true" @focus="$event.target.select()"
-                                       :aria-invalid="principalProblem ? 'true' : 'false'" aria-describedby="principal-limit @error('principal_amount') err-principal_amount @enderror">
+                                       ::aria-invalid="principalProblem ? 'true' : 'false'" :aria-describedby="'principal-limit'.($errors->has('principal_amount') ? ' err-principal_amount' : '')" />
                             </div>
                             <p id="principal-limit" class="fm-limit" data-principal-limit :class="principalProblem && 'is-problem'" x-text="principalHint" aria-live="polite"></p>
                             @error('principal_amount')

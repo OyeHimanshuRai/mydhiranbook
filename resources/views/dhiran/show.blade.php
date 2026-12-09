@@ -126,8 +126,8 @@
                     <p>This loan is closed. Once the borrower has the pledged items back, record it here.</p>
                     <form method="POST" action="{{ route('dhiran.handover', $loan) }}" data-turbo-frame="_top">
                         @csrf <x-dhiran.once />
-                        <label><input type="checkbox" name="confirm" value="1" required> I have handed all pledged items to the borrower</label>
-                        <button type="submit" class="btn btn-success">Record handover</button>
+                        <x-ui.check name="confirm" value="1" required>I have handed all pledged items to the borrower</x-ui.check>
+                        <x-ui.button legacy variant="success" type="submit">Record handover</x-ui.button>
                     </form>
                 </section>
             @endif
@@ -147,7 +147,7 @@
                                         <form method="POST" action="{{ route('dhiran.sale.surplus', [$loan, $sale]) }}" data-turbo-frame="_top">
                                             @csrf <x-dhiran.once />
                                             <x-dhiran.pay-method id="surplus-method-{{ $sale->id }}" label="Paid by" />
-                                            <label><input type="checkbox" name="confirm" value="1" required> I have paid {{ $rupee($sale->surplus) }} to the borrower</label>
+                                            <x-ui.check name="confirm" value="1" required>I have paid {{ $rupee($sale->surplus) }} to the borrower</x-ui.check>
                                             <x-ui.button legacy variant="secondary" type="submit">Record payment</x-ui.button>
                                         </form>
                                     @endif
@@ -200,21 +200,21 @@
                 @if($isPending && $canCreate)
                     <div class="dd-act-main">
                         @if($evidence['ok'] ?? false)
-                            <button type="button" class="btn btn-success" onclick="document.getElementById('activateModal').showModal()">Activate Loan</button>
+                            <x-ui.button legacy variant="success" onclick="document.getElementById('activateModal').showModal()">Activate Loan</x-ui.button>
                         @else
-                            <button type="button" class="btn" disabled>Activate Loan</button>
+                            <x-ui.button legacy variant="secondary" disabled>Activate Loan</x-ui.button>
                         @endif
                     </div>
                     @unless($evidence['ok'] ?? false)
                         <p class="dd-reason">Upload both required documents in the Evidence &amp; Documents section below to enable activation.</p>
                     @endunless
-                    @if($canCancel)<button type="button" class="btn btn-danger" onclick="document.getElementById('cancelLoanModal').showModal()">Cancel loan</button>@endif
+                    @if($canCancel)<x-ui.button legacy variant="danger" onclick="document.getElementById('cancelLoanModal').showModal()">Cancel loan</x-ui.button>@endif
                 @endif
 
                 @if($canPay)
                     <div class="dd-act-main">
-                        <button type="button" class="btn btn-primary" @if(isset($off['pay_interest'])) disabled title="{{ $off['pay_interest'] }}" @else onclick="document.getElementById('payInterestModal').showModal()" @endif><x-icon name="dollar-sign" size="16" />Pay Interest</button>
-                        <button type="button" class="btn btn-dark" @if(isset($off['repay'])) disabled title="{{ $off['repay'] }}" @else onclick="document.getElementById('repayModal').showModal()" @endif><x-icon name="square-check-big" size="16" />Repay</button>
+                        <x-ui.button legacy variant="primary" :disabled="isset($off['pay_interest'])" :title="$off['pay_interest'] ?? null" :onclick="isset($off['pay_interest']) ? null : 'document.getElementById(\'payInterestModal\').showModal()'"><x-icon name="dollar-sign" size="16" />Pay Interest</x-ui.button>
+                        <x-ui.button legacy variant="dark" :disabled="isset($off['repay'])" :title="$off['repay'] ?? null" :onclick="isset($off['repay']) ? null : 'document.getElementById(\'repayModal\').showModal()'"><x-icon name="square-check-big" size="16" />Repay</x-ui.button>
                     </div>
                     @foreach(array_intersect_key($off, ['pay_interest' => 1, 'repay' => 1]) as $why)<p class="dd-reason">{{ $why }}</p>@endforeach
                     <ul class="dd-act-help">
@@ -244,7 +244,7 @@
                         @if($canPay || $noticeDue || $canExecute || $canRemove)
                             <p class="dd-group">Close out</p>
                             @if($canPay)
-                                <button type="button" class="btn btn-danger" @if(isset($off['pre_close'])) disabled title="{{ $off['pre_close'] }}" @else onclick="document.getElementById('precloseModal').showModal()" @endif><x-icon name="circle-x" size="16" />Pre-Close</button>
+                                <x-ui.button legacy variant="danger" :disabled="isset($off['pre_close'])" :title="$off['pre_close'] ?? null" :onclick="isset($off['pre_close']) ? null : 'document.getElementById(\'precloseModal\').showModal()'"><x-icon name="circle-x" size="16" />Pre-Close</x-ui.button>
                                 @isset($off['pre_close'])<p class="dd-reason">{{ $off['pre_close'] }}</p>@else<p class="dd-reason">Close the loan: pay everything due and return all the items.</p>@endisset
                             @endif
                             @if($noticeDue)
@@ -408,12 +408,12 @@
                 </div>
                 <div>
                     <label for="ev-file">File <small>(JPG/PNG/PDF, max 8 MB)</small></label>
-                    <input id="ev-file" type="file" name="file" required accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" class="dh-file-input"
-                           @change="const f = $event.target.files[0]; if (preview) URL.revokeObjectURL(preview); preview = f && f.type.startsWith('image/') ? URL.createObjectURL(f) : ''; name = f ? f.name : ''">
+                    <x-ui.file-input id="ev-file" name="file" required accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" class="dh-file-input"
+                           @change="const f = $event.target.files[0]; if (preview) URL.revokeObjectURL(preview); preview = f && f.type.startsWith('image/') ? URL.createObjectURL(f) : ''; name = f ? f.name : ''" />
                     <template x-if="preview"><img :src="preview" alt="Preview of the chosen file" class="dd-ev-preview"></template>
                     <p class="dd-hint" x-show="name && !preview" x-text="name + ' (PDF, no preview)'" x-cloak></p>
                 </div>
-                <button type="submit" class="btn btn-dark" data-turbo-submits-with="Uploading…">Upload</button>
+                <x-ui.button legacy variant="dark" type="submit" data-turbo-submits-with="Uploading…">Upload</x-ui.button>
             </form>
             @endcan
         </section>
@@ -514,7 +514,7 @@
                 <div><dt>Pledged value at pledge</dt><dd><span class="dh-money">{{ $rupee($loan->items->where('status', 'pledged')->sum('market_value')) }}</span></dd></div>
             </dl>
             <p class="dd-takes is-danger">This permanently forfeits all pledged items and writes off the outstanding balance. It cannot be undone.</p>
-            <label><input type="checkbox" name="confirm" value="1" required> I understand the items are forfeited for good</label>
+            <x-ui.check name="confirm" value="1" required>I understand the items are forfeited for good</x-ui.check>
             <div>
                 <label for="forfeit-number">Type the loan number <strong>{{ $loan->loan_number }}</strong> to confirm <x-req /></label>
                 <x-ui.input id="forfeit-number" type="text" name="confirm_loan_number" :old="false" :invalid="false" required aria-required="true" autocomplete="off" autocapitalize="characters" spellcheck="false" class="dh-form-control dd-input" />
