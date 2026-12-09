@@ -141,9 +141,9 @@
                     </p>
                     @can('staff.manage')
                         @if($atLimit)
-                            <button type="button" class="btn btn-secondary" disabled aria-describedby="st-limit-help"><x-icon name="plus" size="16" /> {{ __('Add Staff') }}</button>
+                            <x-ui.button legacy disabled aria-describedby="st-limit-help"><x-icon name="plus" size="16" /> {{ __('Add Staff') }}</x-ui.button>
                         @else
-                            <a href="{{ route('staff.create') }}" class="btn btn-primary" data-turbo-frame="_top"><x-icon name="plus" size="16" /> {{ __('Add Staff') }}</a>
+                            <x-ui.button legacy variant="primary" :href="route('staff.create')" data-turbo-frame="_top"><x-icon name="plus" size="16" /> {{ __('Add Staff') }}</x-ui.button>
                         @endif
                     @endcan
                 </div>
@@ -162,7 +162,7 @@
             @if($staff->isEmpty())
                 <div class="st-empty">
                     <p>{{ __('No staff members yet') }}</p>
-                    @if(!$atLimit)<a href="{{ route('staff.create') }}" class="btn btn-primary" data-turbo-frame="_top">+ {{ __('Add Staff') }}</a>@endif
+                    @if(!$atLimit)<x-ui.button legacy variant="primary" :href="route('staff.create')" data-turbo-frame="_top">+ {{ __('Add Staff') }}</x-ui.button>@endif
                 </div>
             @else
                 <ul class="st-rows">
@@ -196,14 +196,14 @@
                                             <form method="POST" action="{{ route('staff.reactivate', $member) }}" data-turbo-frame="_top"
                                                   data-confirm-message="{{ __('Recover :name?', ['name' => $member->name ?? $member->mobile_number]) }}">
                                                 @csrf @method('PATCH')
-                                                <button type="submit" class="btn btn-secondary"><x-icon name="rotate-ccw" size="16" /> {{ __('Recover') }}</button>
+                                                <x-ui.button legacy type="submit"><x-icon name="rotate-ccw" size="16" /> {{ __('Recover') }}</x-ui.button>
                                             </form>
                                         @else
                                             <x-dhiran.btn-collapse icon="square-pen" :label="__('Edit')" :href="route('staff.edit', $member)" data-turbo-frame="_top" :aria-label="__('Edit') . ' ' . $label" />
                                             <form method="POST" action="{{ route('staff.destroy', $member) }}" data-turbo-frame="_top"
                                                   data-confirm-message="{{ __('Remove :name? They can be recovered later.', ['name' => $member->name ?? $member->mobile_number]) }}">
                                                 @csrf @method('DELETE')
-                                                <button type="submit" class="btn btn-secondary st-danger" aria-label="{{ __('Remove') }} {{ $label }}"><x-icon name="trash-2" size="16" /> {{ __('Remove') }}</button>
+                                                <x-ui.button legacy type="submit" class="st-danger" aria-label="{{ __('Remove') }} {{ $label }}"><x-icon name="trash-2" size="16" /> {{ __('Remove') }}</x-ui.button>
                                             </form>
                                         @endif
                                     </div>

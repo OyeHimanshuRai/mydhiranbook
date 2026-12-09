@@ -91,8 +91,8 @@
     <div class="rs-bar">
         <p class="rs-status" role="status" :class="{ 'is-dirty': dirty }" x-text="message">No changes yet</p>
         <div class="rs-bar-actions">
-            <button type="button" class="btn btn-secondary rs-discard" hidden :hidden="!dirty" @click="discard()">Discard changes</button>
-            <button type="submit" class="btn btn-primary rs-save" disabled :disabled="saving || !dirty" :aria-busy="saving"><x-icon name="save" size="16" /> <span x-text="saving ? 'Saving…' : 'Save changes'">Save changes</span></button>
+            <x-ui.button legacy class="rs-discard" hidden ::hidden="!dirty" @click="discard()">Discard changes</x-ui.button>
+            <x-ui.button legacy variant="primary" type="submit" class="rs-save" disabled ::disabled="saving || !dirty" ::aria-busy="saving"><x-icon name="save" size="16" /> <span x-text="saving ? 'Saving…' : 'Save changes'">Save changes</span></x-ui.button>
         </div>
     </div>
 </form>
