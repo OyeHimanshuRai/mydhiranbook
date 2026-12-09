@@ -146,7 +146,7 @@
                 @if(session('success'))<meta name="flash-success" content="{{ session('success') }}">@endif
                 @if(session('warning'))<meta name="flash-warning" content="{{ session('warning') }}">@endif
                 @if(session('error'))<meta name="flash-error" content="{{ session('error') }}">
-                @elseif(isset($errors) && $errors->any() && ! old('_dialog'))<meta name="flash-error" content="{{ $errors->count() > 1 ? $errors->count() . ' things need fixing: ' . implode(' ', $errors->all()) : $errors->first() }}">@endif
+                @elseif(isset($errors) && $errors->any() && ! old('_dialog'))<meta name="flash-error" content="{{ $errors->count() > 1 ? $errors->count() . " things need fixing:\n" . implode("\n", $errors->all()) : $errors->first() }}">@endif
                 {{-- A refused money dialog (old('_dialog')) reopens with its own errors; every other form lists all its errors here. --}}
 
                 <div class="dh-content">{!! $slotMarkup !!}</div>
@@ -154,7 +154,7 @@
             </div>
         </main>
     </div>
-    <div id="global-toast" class="global-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <x-ui.toasts id="kc-toasts" />
     @if((bool) auth()->user()?->shop_id)<x-dhiran.notice-card /><x-dhiran.palette />@endif
     @stack('scripts')
 </body>

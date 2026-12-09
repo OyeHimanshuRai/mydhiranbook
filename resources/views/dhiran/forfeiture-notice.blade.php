@@ -67,7 +67,7 @@
                 <div class="row">
                     <button type="submit" name="then" value="print" class="btn">Save and print</button>
                     <button type="submit" class="btn">Save</button>
-                    @if($edit)<button type="submit" name="reset" value="1" class="btn" formnovalidate onclick="return confirm('Go back to the system-generated notice? Your edited wording will be removed (it stays in the activity log).')">Use system text</button>@endif
+                    @if($edit)<button type="submit" name="reset" value="1" class="btn" formnovalidate data-confirm-message="Go back to the system-generated notice? Your edited wording will be removed (it stays in the activity log).">Use system text</button>@endif
                 </div>
             </form>
         @endif

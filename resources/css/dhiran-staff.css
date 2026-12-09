@@ -35,7 +35,6 @@ body.dh-app .settings-shell :is(input, select, textarea):focus {
 @container (max-width: 450px) {
 }
 
-body.dh-app:has(.settings-shell) #global-toast { white-space: pre-line; max-height: min(320px, 42dvh); overflow-y: auto; }
 
 body.dh-app .settings-shell [data-settings-tab="profile"] :is(input[type="text"], input[type="email"], input[type="password"]) {
     min-height: 44px;

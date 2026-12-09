@@ -64,10 +64,22 @@ const dirty = () => [...document.querySelectorAll(`#${FRAME} [x-data]`)].some((e
     try { const d = window.Alpine.$data(el); return d.dirty === true && !d.saving; } catch (e) { return false; }
 });
 let allowedUntil = 0; // one answer covers the click and the visit it starts
+const LEAVE_MESSAGE = 'Leave this page? Changes you have not saved will be lost.';
 const leave = (event) => {
     if (Date.now() < allowedUntil || !document.getElementById(FRAME) || !dirty()) return;
-    if (window.confirm('Leave this page? Changes you have not saved will be lost.')) allowedUntil = Date.now() + 600;
-    else event.preventDefault();
+    if (!window.confirmDialog) { // dialog not loaded: the browser's own box still protects the edits
+        if (window.confirm(LEAVE_MESSAGE)) allowedUntil = Date.now() + 600; else event.preventDefault();
+        return;
+    }
+    // The app dialog answers later, so stop the visit now and replay it once the person says leave.
+    event.preventDefault();
+    const target = event.target;
+    const url = event.detail && (event.detail.url || (event.detail.fetchOptions && event.detail.url));
+    window.confirmDialog(LEAVE_MESSAGE).then((ok) => {
+        if (!ok || !url) return;
+        allowedUntil = Date.now() + 600;
+        if (target && target.id === FRAME) target.src = String(url); else window.Turbo.visit(String(url));
+    });
 };
 // A pane link is a frame fetch (turbo:click cannot stop it); the address change that follows, and any full visit, are before-visit.
 document.addEventListener('turbo:before-fetch-request', (event) => { if (event.target.id === FRAME) leave(event); });

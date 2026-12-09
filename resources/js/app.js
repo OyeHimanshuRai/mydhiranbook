@@ -8,7 +8,7 @@ window.loadPhotoTools = () => (photoTools ??= import('./customer-photo').then((m
 import { loadWhen } from './lazy';
 import { createLiveSearch } from './live-search';
 window.createLiveSearch = createLiveSearch; // used by inline page scripts (New Loan borrower search)
-import { showFlashes, toastSettings } from './toast';
+import { showFlashes, createToaster } from './toast';
 import { initializeRowActionLabels } from './table-row-actions';
 import { initializeListWorkspaces } from './list-workspace';
 import { initMobileHeaderActionFabs, cleanupMobileHeaderActionFabs } from './mobile-header-actions';
@@ -17,7 +17,7 @@ import './settings-pane';
 import { createServerPreview } from './server-preview';
 window.createServerPreview = createServerPreview;
 import { initializeReportExports } from './report-export';
-import { initializeSettingsWorkspace, placeSettingsToast } from './settings-workspace';
+import { initializeSettingsWorkspace } from './settings-workspace';
 import { initializeSettingsUnsavedChanges } from './settings-unsaved';
 import { configureDialogDatePicker } from './date-picker-dialog';
 import { extractConfirmMessage } from './confirm-message';
@@ -31,162 +31,13 @@ initializeReportExports();
 initializeSettingsWorkspace();
 initializeSettingsUnsavedChanges();
 
-let toastTimer = null;
-let toastDuration = 4000;
-let toastSettleTimers = [];
-
-// The width at which the toast's phone rule in app.css applies.
-const toastPhone = window.matchMedia('(max-width: 768px)');
-
-function hideToast(toast) {
-    window.clearTimeout(toastTimer);
-    toastTimer = null;
-    toast.classList.remove('is-visible');
-    toast.textContent = ''; // stays in the page as an empty live region, so a screen reader hears the next message
-    document.documentElement.style.removeProperty('--toast-space');
-}
-
-// Is a modal, a sheet, a drawer or a dialog over the page? Each is fixed in place over the
-// middle of the screen, and nothing of the page itself is.
-function overlayIsOpen(toast) {
-    let el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
-    for (; el && el !== document.body; el = el.parentElement) {
-        if (el !== toast && getComputedStyle(el).position === 'fixed') return true;
-    }
-    return false;
-}
-
-// The highest place for the toast, from `top` down, where it lies over no control and no
-// validation message; null when there is none. Only what is on top counts: what a backdrop
-// dims cannot be used anyway.
-function clearToastTop(toast, top) {
-    const { left, right, height } = toast.getBoundingClientRect();
-    const taken = [];
-
-    toast.style.pointerEvents = 'none'; // so the toast is never what is "on top" while looking
-    document.querySelectorAll('a[href], button, input, select, textarea, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"]), [data-field-error], [role="alert"], .text-red-600, .text-red-500').forEach((el) => {
-        const box = el.getBoundingClientRect();
-        if (toast.contains(el) || !box.width || !box.height || box.right <= left || box.left >= right) return;
-        // A backdrop that closes its modal on a tap fills the screen: it cannot be kept clear of.
-        if (box.width >= window.innerWidth && box.height >= window.innerHeight) return;
-
-        const onTop = document.elementFromPoint((Math.max(box.left, left) + Math.min(box.right, right)) / 2, box.top + box.height / 2);
-        if (onTop && el.contains(onTop)) taken.push(box);
-    });
-    toast.style.pointerEvents = '';
-
-    for (let y = top; y <= window.innerHeight - height - 8; y += 8) {
-        if (!taken.some((box) => box.bottom > y && box.top < y + height)) return y;
-    }
-    return null;
-}
-
-// On phones the toast lies over nothing (.global-toast in app.css); above 768px it keeps
-// its corner and none of this applies. False when there is no place for it at the moment.
-function placeToast(toast) {
-    const root = document.documentElement;
-    if (placeSettingsToast(document, toast)) return true;
-    if (!toastPhone.matches) {
-        root.style.removeProperty('--toast-space');
-        return true;
-    }
-
-    const page = document.getElementById('main-content');
-    let top = (page ? Math.max(page.getBoundingClientRect().top, 0) : 0) + 8;
-
-    if (page && !overlayIsOpen(toast)) {
-        // The page is in view: the toast floats over its top edge (position: fixed in app.css)
-        // and the page does not move. Transient feedback never changes layout.
-        root.style.removeProperty('--toast-space');
-    } else {
-        // Something lies over the page: there is nothing to move out of the way, so a clear
-        // place is looked for. (A layout with no page area to move shows it at the top.)
-        root.style.removeProperty('--toast-space');
-        const clear = clearToastTop(toast, top);
-        if (clear === null) return false;
-        top = clear ?? top;
-    }
-
-    toast.style.setProperty('--toast-top', `${top}px`);
-    return true;
-}
-
-// Shows the toast where placeToast() puts it. With no clear place (a long message over a
-// panel that fills a small screen with controls) it waits out of sight and is retried
-// after interaction or a viewport change. Its display time starts when it can be seen.
-function presentToast(toast) {
-    if (!placeToast(toast)) {
-        // ponytail: pause expiry too; otherwise opening a panel loses an already-visible message.
-        window.clearTimeout(toastTimer);
-        toastTimer = null;
-        toast.classList.remove('is-visible');
-        return;
-    }
-
-    toast.classList.add('is-visible');
-    if (!toastTimer) {
-        toastTimer = window.setTimeout(() => hideToast(toast), toastDuration);
-    }
-}
-
-window.showToast = function(message, durationOrTone = 4000, duration) {
-    const toast = document.getElementById('global-toast');
-    if (!toast) {
-        console.warn('Cannot show toast: #global-toast element not found.');
-        return;
-    }
-
-    const settings = toastSettings(durationOrTone, duration);
-    toastDuration = settings.duration;
-    window.clearTimeout(toastTimer);
-    toastTimer = null;
-
-    if (settings.tone) {
-        toast.dataset.tone = settings.tone;
-    } else {
-        delete toast.dataset.tone;
-    }
-    toast.textContent = message;
-    presentToast(toast);
-    settleToast();
-};
-
-// What is on the screen can change under a toast that shows or waits: a sheet opens, a
-// dialog closes, a panel slides in as the page loads. So it is placed again a moment after
-// it appears and after anything the user does: once when that has had time to show, and
-// once more when whatever slides or fades has finished.
-function settleToast() {
-    // Coalesce scroll/resize bursts; no work is queued when there is no message.
-    toastSettleTimers.forEach((timer) => window.clearTimeout(timer));
-    toastSettleTimers = [];
-    if (!document.getElementById('global-toast')?.textContent) return;
-
-    toastSettleTimers = [120, 500].map((delay) => window.setTimeout(() => {
-        const toast = document.getElementById('global-toast');
-        if (toast && toast.textContent) presentToast(toast);
-    }, delay));
-}
-
-['click', 'keyup'].forEach((type) => document.addEventListener(type, settleToast, true));
-document.addEventListener('scroll', settleToast, { capture: true, passive: true });
-window.addEventListener('resize', settleToast);
-
-// A toast can always be dismissed: tap/click it, or press Escape.
-document.addEventListener('click', (event) => {
-    const toast = document.getElementById('global-toast');
-    if (toast && toast.classList.contains('is-visible') && toast.contains(event.target)) hideToast(toast);
-});
-document.addEventListener('keydown', (event) => {
-    const toast = document.getElementById('global-toast');
-    if (event.key === 'Escape' && toast && toast.classList.contains('is-visible')) hideToast(toast);
-});
-
-// Turbo keeps a copy of the page for Back/Forward. A toast still showing would be kept
-// in it and come back for good: the timer that hides it belongs to the page that was left.
-document.addEventListener('turbo:before-cache', () => {
-    const toast = document.getElementById('global-toast');
-    if (toast) hideToast(toast);
-});
+// Toasts: the stack in toast.js renders into the always-present live region (#kc-toasts in the layout). showToast keeps every existing call working;
+// window.toast.show({ message, tone, undo, commit }) is the full API.
+const toaster = createToaster(document);
+window.toast = toaster;
+window.showToast = toaster.legacy;
+// A toast still showing would be kept in Turbo's page cache and come back for good, so the stack is emptied (queued commits run) before the page is cached.
+document.addEventListener('turbo:before-cache', () => toaster.clear());
 
 const originalFetch = window.fetch;
 window.fetch = function(input, init) {
@@ -1174,7 +1025,9 @@ document.addEventListener('submit', async (event) => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement)) return;
     if (form.hasAttribute('data-ajax-delete')) return;      // owns its own flow
-    if (!form.hasAttribute('data-confirm-message')) return; // not a confirm form
+    // A form carries its message, or one submit button does (the button's own message wins).
+    const submitterMessage = event.submitter?.dataset?.confirmMessage;
+    if (!form.hasAttribute('data-confirm-message') && !submitterMessage) return; // not a confirm form
 
     // Second pass, after the user confirmed: let this submit through once.
     if (form === confirmClearedForm) {
@@ -1183,8 +1036,9 @@ document.addEventListener('submit', async (event) => {
     }
 
     event.preventDefault();
+    const submitter = event.submitter;
     const confirmed = await openConfirmDialog(
-        form.dataset.confirmMessage || 'Please check the details, then confirm to continue. Some actions cannot be undone.'
+        submitterMessage || form.dataset.confirmMessage || 'Please check the details, then confirm to continue. Some actions cannot be undone.'
     );
     if (!confirmed) return;
     // A form that is no longer valid would be stopped by the browser before its submit event, leaving the one-shot
@@ -1195,7 +1049,7 @@ document.addEventListener('submit', async (event) => {
     }
     confirmClearedForm = form;
     if (typeof form.requestSubmit === 'function') {
-        form.requestSubmit();
+        form.requestSubmit(submitter && submitter.form === form ? submitter : undefined);
     } else {
         form.submit();
     }

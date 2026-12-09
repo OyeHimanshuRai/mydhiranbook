@@ -258,9 +258,25 @@
 .kc-banner-body { margin: 0; font-size: var(--fs-sm); color: var(--kh-text-2); }
 .kc-banner-text { flex: 1; min-width: 0; }
 
-.kc-toasts { position: fixed; inset-inline: 0; bottom: calc(var(--sp-4) + env(safe-area-inset-bottom, 0px)); z-index: 90; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); pointer-events: none; padding-inline: var(--sp-3); }
-@media (min-width: 768px) { .kc-toasts { align-items: flex-end; inset-inline-end: var(--sp-5); inset-inline-start: auto; } }
-.kc-toast { pointer-events: auto; display: flex; align-items: flex-start; gap: var(--sp-3); box-sizing: border-box; width: min(100%, 26rem); padding: var(--sp-3) var(--sp-4); border-radius: var(--kh-radius-card); background: var(--kh-panel); border-inline-start: 4px solid var(--_tone); box-shadow: var(--elev-2); color: var(--kh-text); font-size: var(--ctl-fs); animation: kc-toast-in var(--dur-2) var(--ease-spring) 1; --_tone: var(--kh-info); }
+/* The toast region is a manual popover (top layer, so it sits above an open dialog). Phones: top of the screen, because the bottom edge belongs to the
+   Cancel / Save row of sheets and to the sticky save bar; desktop: bottom right. Newest is last (bottom of the stack). */
+.kc-toasts {
+    position: fixed; inset: auto; top: calc(var(--sp-2) + env(safe-area-inset-top, 0px)); inset-inline: 0; width: auto; height: auto; max-height: none; margin: 0; padding: 0 var(--sp-3);
+    border: 0; background: transparent; overflow: visible; z-index: 90; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); pointer-events: none;
+}
+.kc-toasts:not(:popover-open) { display: flex; }
+@media (min-width: 768px) { .kc-toasts { top: auto; bottom: var(--sp-5); inset-inline-start: auto; inset-inline-end: var(--sp-5); align-items: flex-end; padding: 0; } }
+.kc-toast { pointer-events: auto; position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: var(--sp-3); box-sizing: border-box; width: min(100%, 26rem); padding: var(--sp-3) var(--sp-4); border-radius: var(--kh-radius-card); background: var(--kh-panel); border-inline-start: 4px solid var(--_tone); box-shadow: var(--elev-2); color: var(--kh-text); font-size: var(--ctl-fs); animation: kc-toast-in var(--dur-2) var(--ease-spring) 1; --_tone: var(--kh-info); transition: transform var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out); }
+.kc-toast:not(:last-child) { transform: scale(.96); opacity: .85; }
+.kc-toast-body { white-space: pre-line; overflow-wrap: anywhere; max-height: 40dvh; overflow-y: auto; }
+.kc-toast-x, .kc-toast-undo { flex: none; position: relative; border: 0; background: transparent; color: var(--kh-ink); cursor: pointer; font: 600 var(--ctl-fs-sm)/1.15 var(--kh-font); }
+.kc-toast-x { width: var(--ctl-sm); height: var(--ctl-sm); margin: calc(var(--sp-2) * -1) calc(var(--sp-2) * -1) 0 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: var(--kh-text-3); }
+.kc-toast-x::before, .kc-toast-undo::before { content: ""; position: absolute; inset: calc((var(--ctl-sm) - var(--ctl-hit)) / 2); }
+.kc-toast-x:hover { background: var(--kh-ink-soft); }
+.kc-toast-undo { min-height: var(--ctl-sm); padding: 0 var(--sp-2); border-radius: var(--kh-radius); }
+.kc-toast-undo:hover { background: var(--kh-ink-soft); }
+.kc-toast-bar { position: absolute; inset-inline: 0; bottom: 0; height: 2px; background: var(--_tone); opacity: .5; transform-origin: left; animation: kc-toast-bar linear 1 forwards; }
+.kc-toast:hover .kc-toast-bar, .kc-toast:focus-within .kc-toast-bar { animation-play-state: paused; }
 .kc-toast > svg { flex: none; width: var(--icon-md); height: var(--icon-md); color: var(--_tone); }
 .kc-toast--ok { --_tone: var(--kh-ok); } .kc-toast--err { --_tone: var(--kh-err); } .kc-toast--warn { --_tone: var(--kh-warn-text); }
 .kc-toast-body { flex: 1; min-width: 0; }
@@ -296,11 +312,12 @@
 @keyframes kc-pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes kc-toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes kc-sheet-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes kc-toast-bar { to { transform: scaleX(0); } }
 @keyframes kc-shimmer { to { transform: translateX(100%); } }
 @keyframes kc-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 /* Entrance stagger: only elements marked data-motion="stagger" (set on a fresh visit by motion.js); index comes from --i, capped at 8. */
 [data-motion="stagger"] > * { animation: kc-rise var(--dur-3) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger-step)); }
 @media (prefers-reduced-motion: reduce) {
-    .kc-skel::after, .kc-toast, .kc-sheet[open], .kc-menu-panel, .kc-empty > svg, .kc-error, .kc-input, [data-motion="stagger"] > * { animation: none !important; }
+    .kc-skel::after, .kc-toast, .kc-toast-bar, .kc-sheet[open], .kc-menu-panel, .kc-empty > svg, .kc-error, .kc-input, [data-motion="stagger"] > * { animation: none !important; }
     .kc-tab::after, .kc-card--link { transition: none !important; }
 }
