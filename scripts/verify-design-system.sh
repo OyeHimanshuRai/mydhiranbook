@@ -48,6 +48,7 @@ run "JS tests (toast, motion, confirm gate, size ratchet)" node --test tests/js/
 
 if [ -f vendor/autoload.php ]; then
   run "Blade lint (no database)" php scripts/blade-lint.php
+  run "Control render cases (no database)" php scripts/render-controls.php
 else
   step_skip "Blade lint" "vendor/ missing"
 fi
