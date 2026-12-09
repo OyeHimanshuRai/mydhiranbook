@@ -17,6 +17,9 @@ use Illuminate\Validation\Rule;
 
 class DhiranController extends Controller implements \Illuminate\Routing\Controllers\HasMiddleware
 {
+    /** Every money dialog makes the clerk choose how the money moved; there is no silent default. */
+    private const METHOD_RULE = 'required|in:cash,upi,card,bank_transfer';
+
     /** Every form that moves money or changes a loan takes effect once (see DhiranSubmitOnce). */
     public static function middleware(): array
     {
@@ -508,11 +511,11 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
 
         $data = $request->validate([
             'amount'         => 'required|numeric|min:0.01|decimal:0,2',
-            'payment_method' => 'nullable|in:cash,upi,card,bank_transfer',
+            'payment_method' => self::METHOD_RULE,
         ]);
 
         try {
-            $this->dhiranService->recordInterestPayment($loan, (float) $data['amount'], $data['payment_method'] ?? 'cash');
+            $this->dhiranService->recordInterestPayment($loan, (float) $data['amount'], $data['payment_method']);
         } catch (\LogicException $e) {
             return redirect()->route('dhiran.show', $loan)
                 ->with('error', $e->getMessage());
@@ -526,10 +529,10 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
     {
         abort_unless((int) $loan->shop_id === (int) auth()->user()->shop_id, 404);
 
-        $data = $request->validate(['payment_method' => 'nullable|in:cash,upi,card,bank_transfer']);
+        $data = $request->validate(['payment_method' => self::METHOD_RULE]);
 
         try {
-            $payment = $this->dhiranService->payInstallment($loan, $data['payment_method'] ?? 'cash');
+            $payment = $this->dhiranService->payInstallment($loan, $data['payment_method']);
         } catch (\LogicException $e) {
             return redirect()->route('dhiran.show', $loan)->with('error', $e->getMessage());
         }
@@ -544,11 +547,11 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
 
         $data = $request->validate([
             'amount'         => 'required|numeric|min:0.01|decimal:0,2',
-            'payment_method' => 'nullable|in:cash,upi,card,bank_transfer',
+            'payment_method' => self::METHOD_RULE,
         ]);
 
         try {
-            $this->dhiranService->recordPayment($loan, (float) $data['amount'], $data['payment_method'] ?? 'cash');
+            $this->dhiranService->recordPayment($loan, (float) $data['amount'], $data['payment_method']);
         } catch (\LogicException $e) {
             return redirect()->route('dhiran.show', $loan)
                 ->with('error', $e->getMessage());
@@ -565,7 +568,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $data = $request->validate([
             'item_id'         => ['required', 'integer', Rule::exists('dhiran_loan_items', 'id')->where('dhiran_loan_id', $loan->id)],
             'payment_amount'  => 'required|numeric|min:0',
-            'payment_method'  => 'nullable|in:cash,upi,card,bank_transfer',
+            'payment_method'  => self::METHOD_RULE,
             'condition_note'  => 'nullable|string|max:500',
         ]);
 
@@ -576,7 +579,7 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
                 $loan,
                 $item,
                 (float) $data['payment_amount'],
-                $data['payment_method'] ?? 'cash',
+                $data['payment_method'],
                 $data['condition_note'] ?? ''
             );
         } catch (\LogicException $e) {
@@ -593,11 +596,11 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         abort_unless((int) $loan->shop_id === (int) auth()->user()->shop_id, 404);
 
         $data = $request->validate([
-            'payment_method' => 'nullable|in:cash,upi,card,bank_transfer',
+            'payment_method' => self::METHOD_RULE,
         ]);
 
         try {
-            $this->dhiranService->preCloseLoan($loan, $data['payment_method'] ?? 'cash');
+            $this->dhiranService->preCloseLoan($loan, $data['payment_method']);
         } catch (\LogicException $e) {
             return redirect()->route('dhiran.show', $loan)
                 ->with('error', $e->getMessage());
@@ -614,7 +617,8 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
         $data = $request->validate([
             'tenure_months'         => 'nullable|integer|min:1|max:60',
             'interest_rate_monthly' => ['nullable', ...LoanRates::RULES],
-            'payment_method'        => 'nullable|in:cash,upi,card,bank_transfer',
+            // Money is only taken when something is due; the form shows the method then, so it is required then.
+            'payment_method'        => [Rule::requiredIf(fn () => $this->dhiranService->renewalDue($loan) > 0), 'nullable', 'in:cash,upi,card,bank_transfer'],
         ]);
 
         try {
@@ -680,10 +684,10 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
     public function cancel(Request $request, DhiranLoan $loan)
     {
         abort_unless((int) $loan->shop_id === (int) auth()->user()->shop_id, 404);
-        $data = $request->validate(['reason' => 'nullable|string|max:255']);
+        $data = $request->validate(['reason' => 'required|string|max:255']);
 
         try {
-            $this->dhiranService->cancelPendingLoan($loan, trim((string) ($data['reason'] ?? '')));
+            $this->dhiranService->cancelPendingLoan($loan, trim($data['reason']));
         } catch (\LogicException $e) {
             return redirect()->route('dhiran.show', $loan)->with('error', $e->getMessage());
         }
@@ -807,6 +811,11 @@ class DhiranController extends Controller implements \Illuminate\Routing\Control
     public function forfeit(Request $request, DhiranLoan $loan)
     {
         abort_unless((int) $loan->shop_id === (int) auth()->user()->shop_id, 404);
+        // A deliberate step: the clerk ticks the box and types the loan number, as the screen asks. A stray click cannot forfeit a loan.
+        $request->validate([
+            'confirm' => 'accepted',
+            'confirm_loan_number' => ['required', 'string', fn ($a, $v, $fail) => strcasecmp(trim((string) $v), $loan->loan_number) === 0 || $fail('Type the loan number exactly to forfeit this loan.')],
+        ]);
 
         try {
             $this->dhiranService->executeForfeit($loan);

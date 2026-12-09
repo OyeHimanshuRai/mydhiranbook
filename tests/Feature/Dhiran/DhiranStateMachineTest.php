@@ -292,9 +292,10 @@ class DhiranStateMachineTest extends TestCase
         $this->in(fn ($svc) => $svc->preCloseLoan($loan->refresh(), 'cash'));
 
         $forms = [
-            'pay-interest' => ['amount' => 100], 'repay' => ['amount' => 100], 'pre-close' => [], 'renew' => [],
-            'close' => [], 'send-notice' => [], 'forfeit' => [],
-            'release-item' => ['item_id' => $this->in(fn () => $loan->items()->value('id')), 'payment_amount' => 0],
+            'pay-interest' => ['amount' => 100, 'payment_method' => 'cash'], 'repay' => ['amount' => 100, 'payment_method' => 'cash'],
+            'pre-close' => ['payment_method' => 'cash'], 'renew' => ['payment_method' => 'cash'],
+            'close' => [], 'send-notice' => [], 'forfeit' => ['confirm' => 1, 'confirm_loan_number' => $loan->loan_number],
+            'release-item' => ['item_id' => $this->in(fn () => $loan->items()->value('id')), 'payment_amount' => 0, 'payment_method' => 'cash'],
         ];
         foreach ($forms as $action => $data) {
             $this->in(fn () => $this->post("http://127.0.0.1:8787/dhiran/loans/{$loan->id}/{$action}", $data + ['idempotency_key' => "stale-{$action}"]))

@@ -32,13 +32,13 @@ class DhiranSaleController extends Controller
         $this->own($loan, $item->dhiran_loan_id);
         $data = $request->validate([
             'sale_value' => 'required|numeric|min:0.01|max:999999999.99|decimal:0,2',
-            'payment_method' => 'nullable|in:cash,upi,card,bank_transfer',
+            'payment_method' => 'required|in:cash,upi,card,bank_transfer',
             'confirm' => 'accepted',
             'password' => ['required', 'current_password'],
         ]);
 
         try {
-            $this->service->sellForfeitedItem($item, (float) $data['sale_value'], $data['payment_method'] ?? 'cash');
+            $this->service->sellForfeitedItem($item, (float) $data['sale_value'], $data['payment_method']);
         } catch (\LogicException $e) {
             return redirect()->route('dhiran.show', $loan)->with('error', $e->getMessage());
         }
@@ -49,10 +49,10 @@ class DhiranSaleController extends Controller
     public function surplus(Request $request, DhiranLoan $loan, DhiranItemSale $sale)
     {
         $this->own($loan, $sale->dhiran_loan_id);
-        $data = $request->validate(['confirm' => 'accepted', 'payment_method' => 'nullable|in:cash,upi,card,bank_transfer']);
+        $data = $request->validate(['confirm' => 'accepted', 'payment_method' => 'required|in:cash,upi,card,bank_transfer']);
 
         try {
-            $this->service->paySaleSurplus($sale, $data['payment_method'] ?? 'cash');
+            $this->service->paySaleSurplus($sale, $data['payment_method']);
         } catch (\LogicException $e) {
             return redirect()->route('dhiran.show', $loan)->with('error', $e->getMessage());
         }

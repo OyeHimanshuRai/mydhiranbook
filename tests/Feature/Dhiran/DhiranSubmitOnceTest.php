@@ -132,4 +132,33 @@ class DhiranSubmitOnceTest extends TestCase
         $this->send("/dhiran/loans/{$loan->id}/renew", ['payment_method' => 'card', 'idempotency_key' => 'form-key-0006'])->assertSessionHasNoErrors();
         $this->assertSame('renewed', $loan->refresh()->status);
     }
+
+    // UI audit: no money dialog picks a method for the clerk, forfeiture needs a typed loan number, cancelling needs a reason.
+    public function test_every_money_dialog_makes_the_clerk_choose_the_payment_method(): void
+    {
+        $loan = $this->loan();
+        $forms = ['pay-interest' => ['amount' => 100], 'repay' => ['amount' => 100], 'pay-installment' => [], 'pre-close' => []];
+        foreach ($forms as $action => $data) {
+            $this->send("/dhiran/loans/{$loan->id}/{$action}", $data + ['idempotency_key' => "nomethod-{$action}"])->assertSessionHasErrors('payment_method');
+        }
+        $item = TenantContext::runFor($this->shop->id, fn () => $loan->items()->value('id'));
+        $this->send("/dhiran/loans/{$loan->id}/release-item", ['item_id' => $item, 'payment_amount' => 0, 'idempotency_key' => 'nomethod-rel'])->assertSessionHasErrors('payment_method');
+        $this->assertSame(0, $this->paymentsIn($loan));
+    }
+
+    public function test_forfeiting_needs_the_box_ticked_and_the_loan_number_typed(): void
+    {
+        $loan = $this->loan();
+        $this->send("/dhiran/loans/{$loan->id}/forfeit", ['idempotency_key' => 'forf-key-0001'])->assertSessionHasErrors(['confirm', 'confirm_loan_number']);
+        $this->send("/dhiran/loans/{$loan->id}/forfeit", ['confirm' => 1, 'confirm_loan_number' => 'DH-WRONG', 'idempotency_key' => 'forf-key-0002'])->assertSessionHasErrors('confirm_loan_number');
+        $this->assertSame('active', $loan->refresh()->status);
+    }
+
+    public function test_cancelling_a_loan_needs_a_reason(): void
+    {
+        $loan = $this->loan();
+        $loan->forceFill(['status' => 'pending_evidence'])->save();
+        $this->send("/dhiran/loans/{$loan->id}/cancel", ['reason' => '  ', 'idempotency_key' => 'cancel-noreason'])->assertSessionHasErrors('reason');
+        $this->assertSame('pending_evidence', $loan->refresh()->status);
+    }
 }

@@ -33,9 +33,9 @@
         </div>
         <div class="page-actions">
             <x-dhiran.btn-collapse icon="arrow-left" label="All Loans" :href="route('dhiran.loans')" />
-            <x-dhiran.btn-collapse icon="printer" label="Pledge Receipt" :href="route('dhiran.receipt', $loan)" target="_blank" data-dh-mobile-pin="true" data-turbo-prefetch="false" />
+            <x-dhiran.btn-collapse icon="printer" label="Pledge Receipt" :href="route('dhiran.receipt', $loan)" target="_blank" rel="noopener noreferrer" data-dh-mobile-pin="true" data-turbo-prefetch="false" />
             @if($loan->items->where('status', 'pledged')->isNotEmpty())
-                <x-dhiran.btn-collapse icon="package" label="Item Tag" :href="route('dhiran.tag', $loan)" target="_blank" data-turbo-prefetch="false" />
+                <x-dhiran.btn-collapse icon="package" label="Item Tag" :href="route('dhiran.tag', $loan)" target="_blank" rel="noopener noreferrer" data-turbo-prefetch="false" />
             @endif
         </div>
     </x-dhiran.page-header>
@@ -119,6 +119,7 @@
                     <p class="dd-reason">Paid in advance: each installment pays the month that starts on its due date{{ $late ? '. The late days are included in the amount' : '' }}.</p>
                     @if($canPay ?? false)
                         <button type="button" class="btn btn-primary btn-sm" @disabled($installment['days'] > 7) onclick="document.getElementById('installmentModal').showModal()"><x-icon name="dollar-sign" size="16" />Collect installment</button>
+                        <p class="dd-reason">The fixed monthly amount for a loan paid in advance. For any other interest payment use Pay Interest.</p>
                     @endif
                 </section>
             @endif
@@ -148,6 +149,7 @@
                                     @if(! $sale->surplus_paid_at && $user->can('dhiran.sell'))
                                         <form method="POST" action="{{ route('dhiran.sale.surplus', [$loan, $sale]) }}" data-turbo-frame="_top">
                                             @csrf <x-dhiran.once />
+                                            <x-dhiran.pay-method id="surplus-method-{{ $sale->id }}" label="Paid by" />
                                             <label><input type="checkbox" name="confirm" value="1" required> I have paid {{ $rupee($sale->surplus) }} to the borrower</label>
                                             <button type="submit" class="btn btn-secondary btn-sm">Record payment</button>
                                         </form>
@@ -201,11 +203,7 @@
                 @if($isPending && $canCreate)
                     <div class="dd-act-main">
                         @if($evidence['ok'] ?? false)
-                            <form method="POST" action="{{ route('dhiran.activate-loan', $loan) }}" data-turbo-frame="_top"
-                                  onsubmit="return confirm('Activate this loan? Interest will start accruing.');">
-                                @csrf
-                                <button type="submit" class="btn btn-success btn-sm" data-turbo-submits-with="Activating…">Activate Loan</button>
-                            </form>
+                            <button type="button" class="btn btn-success btn-sm" onclick="document.getElementById('activateModal').showModal()">Activate Loan</button>
                         @else
                             <button type="button" class="btn btn-sm" disabled>Activate Loan</button>
                         @endif
@@ -222,6 +220,10 @@
                         <button type="button" class="btn btn-dark btn-sm" @if(isset($off['repay'])) disabled title="{{ $off['repay'] }}" @else onclick="document.getElementById('repayModal').showModal()" @endif><x-icon name="square-check-big" size="16" />Repay</button>
                     </div>
                     @foreach(array_intersect_key($off, ['pay_interest' => 1, 'repay' => 1]) as $why)<p class="dd-reason">{{ $why }}</p>@endforeach
+                    <ul class="dd-act-help">
+                        <li><strong>Pay Interest</strong>: any amount toward penalty and interest; the principal stays as it is.</li>
+                        <li><strong>Repay</strong>: a part-payment or the full balance; penalty is cleared first, then interest, then principal.</li>
+                    </ul>
                 @endif
 
                 @if($hasMore)
@@ -235,6 +237,7 @@
                             <p class="dd-group">Release and renew</p>
                             @if($canRelease)
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('releaseItemModal').showModal()"><x-icon name="package-open" size="16" />Release Item</button>
+                                <p class="dd-reason">Give one pledged item back and pay its share of the loan. The loan stays open for the other items.</p>
                             @endif
                             @if($canRenew)
                                 <button type="button" class="btn btn-secondary btn-sm" @if(isset($off['renew'])) disabled title="{{ $off['renew'] }}" @else onclick="document.getElementById('renewModal').showModal()" @endif><x-icon name="rotate-cw" size="16" />Renew</button>
@@ -245,7 +248,7 @@
                             <p class="dd-group">Close out</p>
                             @if($canPay)
                                 <button type="button" class="btn btn-danger btn-sm" @if(isset($off['pre_close'])) disabled title="{{ $off['pre_close'] }}" @else onclick="document.getElementById('precloseModal').showModal()" @endif><x-icon name="circle-x" size="16" />Pre-Close</button>
-                                @isset($off['pre_close'])<p class="dd-reason">{{ $off['pre_close'] }}</p>@endisset
+                                @isset($off['pre_close'])<p class="dd-reason">{{ $off['pre_close'] }}</p>@else<p class="dd-reason">Close the loan: pay everything due and return all the items.</p>@endisset
                             @endif
                             @if($noticeDue)
                                 <form method="POST" action="{{ route('dhiran.send-notice', $loan) }}" data-turbo-frame="_top">
@@ -255,11 +258,7 @@
                             @endif
                             {{-- Execute Forfeit: only after the notice is sent AND the notice period has elapsed (mirrors the service guard). Serious terminal action: explicit confirm. --}}
                             @if($canExecute)
-                                <form method="POST" action="{{ route('dhiran.forfeit', $loan) }}" data-turbo-frame="_top"
-                                      onsubmit="return confirm('Execute forfeiture for {{ $loan->loan_number }}? Dues {{ $rupee($loan->total_outstanding) }}, pledged value at pledge {{ $rupee($loan->items->where('status', 'pledged')->sum('market_value')) }}. This permanently forfeits all pledged items and writes off the outstanding balance. This cannot be undone.');">
-                                    @csrf <x-dhiran.once />
-                                    <button type="submit" class="btn btn-danger btn-sm"><x-icon name="trash-2" size="16" />Execute Forfeit</button>
-                                </form>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="document.getElementById('forfeitModal').showModal()"><x-icon name="trash-2" size="16" />Execute Forfeit</button>
                             @endif
                             @if($canRemove)
                                 <button type="button" class="btn btn-danger btn-sm" onclick="document.getElementById('cancelLoanModal').showModal()">Remove old loan (entered by mistake)</button>
@@ -273,11 +272,11 @@
                     <div class="dd-docs">
                         {{-- Print Forfeiture Notice: visible once the notice is sent (and stays after forfeiture, where it is legally useful). --}}
                         @if($loan->forfeitureNoticeSent())
-                            <a href="{{ route('dhiran.forfeiture-notice', $loan) }}" target="_blank" class="btn btn-secondary btn-sm"><x-icon name="file" size="16" />Print Forfeiture Notice</a>
+                            <a href="{{ route('dhiran.forfeiture-notice', $loan) }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm"><x-icon name="file" size="16" />Print Forfeiture Notice</a>
                         @endif
                         {{-- Print Closure Certificate: only for closed loans. --}}
                         @if($loan->status === 'closed')
-                            <a href="{{ route('dhiran.closure-certificate', $loan) }}" target="_blank" class="btn btn-secondary btn-sm"><x-icon name="circle-check" size="16" />Print Closure Certificate</a>
+                            <a href="{{ route('dhiran.closure-certificate', $loan) }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm"><x-icon name="circle-check" size="16" />Print Closure Certificate</a>
                         @endif
                     </div>
                 @endif
@@ -448,7 +447,7 @@
                             <td data-label="Interest" class="num"><span class="dh-money">{{ $rupee($payment->interest_component ?? 0) }}</span></td>
                             <td data-label="Penalty" class="num"><span class="dh-money">{{ $rupee($payment->penalty_component ?? 0) }}</span></td>
                             <td data-label="Method"><span class="dd-method">{{ \App\Models\Dhiran\DhiranPayment::methodLabel($payment->payment_method) }}</span></td>
-                            <td data-cell="act" data-label="Receipt"><a href="{{ route('dhiran.payment-receipt', [$loan, $payment]) }}" target="_blank" class="dd-tlink" data-turbo-prefetch="false">Payment Receipt</a>@if($reversible?->id === $payment->id) <button type="button" class="dd-tlink" onclick="document.getElementById('reverseModal').showModal()">Reverse</button>@endif</td>
+                            <td data-cell="act" data-label="Receipt"><a href="{{ route('dhiran.payment-receipt', [$loan, $payment]) }}" target="_blank" rel="noopener noreferrer" class="dd-tlink" data-turbo-prefetch="false">Payment Receipt</a>@if($reversible?->id === $payment->id) <button type="button" class="dd-tlink" onclick="document.getElementById('reverseModal').showModal()">Reverse</button>@endif</td>
                         </tr>
                     @empty
                         <tr><td colspan="9" class="is-empty">No payments recorded yet</td></tr>
@@ -489,8 +488,31 @@
                 @endif
             </p>
             <div>
-                <label for="cancel-reason">Reason</label>
-                <input id="cancel-reason" type="text" name="reason" maxlength="255" autofocus class="dh-form-control dd-input" placeholder="e.g. Borrower changed mind">
+                <label for="cancel-reason">Reason <x-req /></label>
+                <input id="cancel-reason" type="text" name="reason" maxlength="255" required aria-required="true" autofocus class="dh-form-control dd-input" placeholder="e.g. Borrower changed mind">
+            </div>
+        </x-dhiran.sheet>
+    @endif
+
+    {{-- Activation starts interest: a dialog with the consequence stated, not a bare browser confirm --}}
+    @if($isPending && $canCreate && ($evidence['ok'] ?? false))
+        <x-dhiran.sheet id="activateModal" title="Activate loan {{ $loan->loan_number }}?" :sub="$loan->customer->name ?? null" :action="route('dhiran.activate-loan', $loan)" submit="Activate loan" variant="success" busy="Activating…">
+            <p class="dd-takes">Interest starts counting from today. Check that the pledged items and the borrower's ID proof match the evidence uploaded below.</p>
+        </x-dhiran.sheet>
+    @endif
+
+    {{-- Forfeiture is the one action here that cannot be taken back: tick the box and type the loan number (the server checks both) --}}
+    @if($canExecute)
+        <x-dhiran.sheet id="forfeitModal" title="Execute forfeiture?" :sub="$loan->loan_number . ' · ' . ($loan->customer->name ?? '')" :action="route('dhiran.forfeit', $loan)" submit="Execute Forfeit" cancel="Keep loan" variant="danger" busy="Forfeiting…">
+            <dl class="dd-readback">
+                <div><dt>Dues</dt><dd><span class="dh-money">{{ $rupee($loan->total_outstanding) }}</span></dd></div>
+                <div><dt>Pledged value at pledge</dt><dd><span class="dh-money">{{ $rupee($loan->items->where('status', 'pledged')->sum('market_value')) }}</span></dd></div>
+            </dl>
+            <p class="dd-takes is-danger">This permanently forfeits all pledged items and writes off the outstanding balance. It cannot be undone.</p>
+            <label><input type="checkbox" name="confirm" value="1" required> I understand the items are forfeited for good</label>
+            <div>
+                <label for="forfeit-number">Type the loan number <strong>{{ $loan->loan_number }}</strong> to confirm <x-req /></label>
+                <input id="forfeit-number" type="text" name="confirm_loan_number" required aria-required="true" autocomplete="off" autocapitalize="characters" spellcheck="false" class="dh-form-control dd-input">
             </div>
         </x-dhiran.sheet>
     @endif
@@ -503,7 +525,7 @@
             @foreach($readback as [$k, $v])<div><dt>{{ $k }}</dt><dd><span class="dh-money">{{ $rupee($v) }}</span></dd></div>@endforeach
             <div class="is-total"><dt>Total Outstanding</dt><dd><span class="dh-money">{{ $rupee($loan->total_outstanding ?? 0) }}</span></dd></div>
         </dl>
-        <x-dhiran.amount id="pi-amount" name="amount" label="Amount" autofocus />
+        <x-dhiran.amount-assist id="pi-amount" name="amount" mode="interest" :penalty="$loan->outstanding_penalty ?? 0" :interest="$loan->outstanding_interest ?? 0" autofocus />
         <x-dhiran.pay-method id="pi-method" />
     </x-dhiran.sheet>
 
@@ -533,26 +555,30 @@
             @foreach($readback as [$k, $v])<div><dt>{{ $k }}</dt><dd><span class="dh-money">{{ $rupee($v) }}</span></dd></div>@endforeach
             <div class="is-total"><dt>Total Outstanding</dt><dd><span class="dh-money">{{ $rupee($loan->total_outstanding ?? 0) }}</span></dd></div>
         </dl>
-        <x-dhiran.amount id="rp-amount" name="amount" label="Amount" autofocus />
+        <x-dhiran.amount-assist id="rp-amount" name="amount" mode="repay" :penalty="$loan->outstanding_penalty ?? 0" :interest="$loan->outstanding_interest ?? 0" :principal="$loan->outstanding_principal ?? $loan->principal_amount" autofocus />
         <x-dhiran.pay-method id="rp-method" />
     </x-dhiran.sheet>
 
     <x-dhiran.sheet id="releaseItemModal" title="Release Pledged Item" :sub="$loan->loan_number" :action="route('dhiran.release-item', $loan)" submit="Release Item" busy="Releasing…">
+        <div x-data="{ min: '' }" class="dd-fields">
         <div>
             <label for="rel-item">Select Item <x-req /></label>
-            <select id="rel-item" name="item_id" required aria-required="true" autofocus class="dh-form-control dh-native-select dd-input">
+            <select id="rel-item" name="item_id" required aria-required="true" autofocus class="dh-form-control dh-native-select dd-input"
+                    @change="min = $event.target.selectedOptions[0].dataset.min || ''; $nextTick(() => { $refs.relAmount.value = min })">
                 <option value="">Choose item...</option>
                 @foreach($loan->items ?? [] as $item)
                     @if(($item->status ?? 'pledged') === 'pledged')
                         @php $releaseMin = rescue(fn () => $service->releaseMinimum($loan, $item), null, false); @endphp
-                        <option value="{{ $item->id }}">{{ $item->description }} ({{ number_format($item->gross_weight, 3) }}g){{ $releaseMin !== null ? ' — pay at least ' . $rupee($releaseMin) : '' }}</option>
+                        <option value="{{ $item->id }}" @if($releaseMin !== null) data-min="{{ number_format($releaseMin, 2, '.', '') }}" @endif>{{ $item->description }} ({{ number_format($item->gross_weight, 3) }}g){{ $releaseMin !== null ? ' — pay at least ' . $rupee($releaseMin) : '' }}</option>
                     @endif
                 @endforeach
             </select>
             <p class="dd-hint">The amount covers interest and penalty due up to {{ $through }}, plus the item's share of the principal. Interest for any days since is added when you release.</p>
         </div>
         {{-- DhiranService::releaseMinimum: interest and penalty due plus the item's share of the principal among the items still pledged. --}}
-        <x-dhiran.amount id="rel-amount" name="payment_amount" label="Amount" min="0" />
+        <x-dhiran.amount id="rel-amount" name="payment_amount" label="Amount" min="0" x-ref="relAmount" ::placeholder="min ? min : '0.00'" />
+        <p class="dd-hint" x-show="min" x-cloak>At least <strong x-text="'₹' + Number(min).toLocaleString('en-IN', { minimumFractionDigits: 2 })"></strong> to release this item. You can pay more.</p>
+        </div>
         <x-dhiran.pay-method id="rel-method" />
         <div>
             <label for="rel-note">Condition Note</label>

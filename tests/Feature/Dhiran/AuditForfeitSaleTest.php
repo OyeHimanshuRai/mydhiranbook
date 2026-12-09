@@ -83,7 +83,7 @@ class AuditForfeitSaleTest extends TestCase
     {
         $loan = $this->forfeited();
 
-        $this->in(fn () => $this->post($this->url($loan), ['sale_value' => 150000, 'confirm' => 1, 'password' => 'Owner-pass-1']))->assertSessionHas('success');
+        $this->in(fn () => $this->post($this->url($loan), ['sale_value' => 150000, 'confirm' => 1, 'password' => 'Owner-pass-1', 'payment_method' => 'cash']))->assertSessionHas('success');
 
         $sale = DhiranItemSale::withoutGlobalScopes()->firstOrFail();
         $this->assertGreaterThan(100000, (float) $sale->dues_recovered);
@@ -93,8 +93,8 @@ class AuditForfeitSaleTest extends TestCase
         $this->refused(fn ($s) => $s->sellForfeitedItem($this->item($loan), 1), 'already sold');
 
         $pay = self::HOST . "/dhiran/loans/{$loan->id}/sales/{$sale->id}/surplus";
-        $this->in(fn () => $this->post($pay, ['confirm' => 1]))->assertSessionHas('success');
-        $this->in(fn () => $this->post($pay, ['confirm' => 1]))->assertSessionHas('error');
+        $this->in(fn () => $this->post($pay, ['confirm' => 1, 'payment_method' => 'cash']))->assertSessionHas('success');
+        $this->in(fn () => $this->post($pay, ['confirm' => 1, 'payment_method' => 'cash']))->assertSessionHas('error');
         $this->assertEquals((float) $sale->surplus, $this->cash($loan, 'surplus_refund'));
     }
 

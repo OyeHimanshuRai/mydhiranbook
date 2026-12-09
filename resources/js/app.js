@@ -42,8 +42,7 @@ function hideToast(toast) {
     window.clearTimeout(toastTimer);
     toastTimer = null;
     toast.classList.remove('is-visible');
-    toast.setAttribute('aria-hidden', 'true');
-    toast.textContent = '';
+    toast.textContent = ''; // stays in the page as an empty live region, so a screen reader hears the next message
     document.documentElement.style.removeProperty('--toast-space');
 }
 
@@ -148,7 +147,6 @@ window.showToast = function(message, durationOrTone = 4000, duration) {
         delete toast.dataset.tone;
     }
     toast.textContent = message;
-    toast.setAttribute('aria-hidden', 'false');
     presentToast(toast);
     settleToast();
 };

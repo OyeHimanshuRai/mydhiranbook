@@ -283,7 +283,7 @@ class DhiranLifecycleUiTest extends TestCase
         $loan = $this->makeLoan($shop);
 
         $html = $this->renderShow($shop, $owner, $loan->id);
-        $release = substr($html, strpos($html, 'id="releaseItemModal"'), 3000);
+        $release = substr($html, strpos($html, 'id="releaseItemModal"'), 6000);
         foreach (['name="item_id"', 'name="payment_amount"', 'name="payment_method"', 'name="condition_note"'] as $field) {
             $this->assertStringContainsString($field, $release);
         }

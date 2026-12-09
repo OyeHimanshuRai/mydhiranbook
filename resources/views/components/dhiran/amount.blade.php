@@ -5,6 +5,6 @@
     <div class="dd-money">
         <span aria-hidden="true">₹</span>
         <input type="number" step="0.01" @if($min !== null) min="{{ $min }}" @endif inputmode="decimal" autocomplete="off" id="{{ $id }}" name="{{ $name }}" required aria-required="true" placeholder="0.00"
-               class="dh-form-control dd-input" @if($autofocus) autofocus @endif>
+               class="dh-form-control dd-input" @if($autofocus) autofocus @endif {{ $attributes }}>
     </div>
 </div>

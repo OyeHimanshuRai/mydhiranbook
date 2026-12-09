@@ -194,7 +194,7 @@ class DhiranBroughtForwardTest extends TestCase
         $this->send($this->form(['paper_loan_number' => 'P-780']));
         $paid = DhiranLoan::withoutGlobalScopes()->where('loan_number', 'P-780')->sole();
         $this->in(fn () => app(DhiranService::class)->recordPayment($paid, 1000, 'cash'));
-        $this->in(fn () => $this->post(self::HOST . "/dhiran/loans/{$paid->id}/cancel", ['idempotency_key' => 'bf-cancel-2']))->assertSessionHas('error');
+        $this->in(fn () => $this->post(self::HOST . "/dhiran/loans/{$paid->id}/cancel", ['reason' => 'entered twice', 'idempotency_key' => 'bf-cancel-2']))->assertSessionHas('error');
         $this->assertSame('active', $paid->refresh()->status, 'a loan with payments is settled the normal way');
     }
 

@@ -53,7 +53,7 @@ class AuditActionsTest extends TestCase
     {
         $loan = $this->loan(['principal_amount' => 100]);
 
-        $this->in(fn () => $this->post(self::HOST . "/dhiran/loans/{$loan->id}/repay", ['amount' => '0.50', 'idempotency_key' => 'audit-half-rupee-1']))
+        $this->in(fn () => $this->post(self::HOST . "/dhiran/loans/{$loan->id}/repay", ['amount' => '0.50', 'payment_method' => 'cash', 'idempotency_key' => 'audit-half-rupee-1']))
             ->assertSessionHasNoErrors()->assertSessionHas('success');
         $this->assertEquals(99.50, (float) $this->reload($loan)->outstanding_principal);
     }

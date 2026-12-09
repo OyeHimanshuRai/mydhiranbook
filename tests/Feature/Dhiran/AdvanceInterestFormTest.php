@@ -185,13 +185,13 @@ class AdvanceInterestFormTest extends TestCase
         $this->activate($l);
 
         // two weeks early: refused with a plain reason, nothing recorded
-        $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$l->id}/pay-installment", ['idempotency_key' => 'inst-key-0001']))->assertSessionHas('error');
+        $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$l->id}/pay-installment", ['payment_method' => 'cash', 'idempotency_key' => 'inst-key-0001']))->assertSessionHas('error');
         $this->assertSame(1, (int) $l->fresh()->interest_periods_paid);
 
         \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-24 10:00', 'Asia/Kolkata'));
-        $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$l->id}/pay-installment", ['idempotency_key' => 'inst-key-0002']))->assertSessionHas('success');
+        $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$l->id}/pay-installment", ['payment_method' => 'cash', 'idempotency_key' => 'inst-key-0002']))->assertSessionHas('success');
         // the same form sent twice is recorded once
-        $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$l->id}/pay-installment", ['idempotency_key' => 'inst-key-0002']));
+        $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$l->id}/pay-installment", ['payment_method' => 'cash', 'idempotency_key' => 'inst-key-0002']));
         $this->assertSame(2, (int) $l->fresh()->interest_periods_paid);
         $this->assertSame(2, \Illuminate\Support\Facades\DB::table('dhiran_payments')->where('dhiran_loan_id', $l->id)->where('type', 'advance_interest')->count());
     }
@@ -208,7 +208,7 @@ class AdvanceInterestFormTest extends TestCase
         \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-24 10:00', 'Asia/Kolkata'));
 
         TenantContext::runFor($this->shop->id, fn () => $this->actingAs($viewer)
-            ->post(self::HOST . "/dhiran/loans/{$l->id}/pay-installment", ['idempotency_key' => 'inst-key-0003']))->assertForbidden();
+            ->post(self::HOST . "/dhiran/loans/{$l->id}/pay-installment", ['payment_method' => 'cash', 'idempotency_key' => 'inst-key-0003']))->assertForbidden();
     }
 
     public function test_the_ticket_still_shows_the_loan_day_advance_after_a_later_installment(): void
@@ -216,7 +216,7 @@ class AdvanceInterestFormTest extends TestCase
         $l = $this->advanceLoan();
         $this->activate($l);
         \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-24 10:00', 'Asia/Kolkata'));
-        $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$l->id}/pay-installment", ['idempotency_key' => 'inst-key-0004']))->assertSessionHas('success');
+        $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$l->id}/pay-installment", ['payment_method' => 'cash', 'idempotency_key' => 'inst-key-0004']))->assertSessionHas('success');
 
         $html = $this->as(fn ($t) => $t->get(self::HOST . "/dhiran/loans/{$l->id}/receipt"))->getContent();
         $this->assertStringContainsString('Advance Interest (1 month)', $html);
@@ -248,7 +248,7 @@ class AdvanceInterestFormTest extends TestCase
         $l = $this->advanceLoan();
         $this->activate($l);
         \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-24 10:00', 'Asia/Kolkata'));
-        $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$l->id}/pay-installment", ['idempotency_key' => 'inst-key-0009']))->assertSessionHas('success');
+        $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$l->id}/pay-installment", ['payment_method' => 'cash', 'idempotency_key' => 'inst-key-0009']))->assertSessionHas('success');
 
         $page = $this->as(fn ($t) => $t->get(self::HOST . "/dhiran/loans/{$l->id}"))->getContent();
         $this->assertStringContainsString('Pledge Receipt', $page, 'the loan receipt');

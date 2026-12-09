@@ -154,7 +154,7 @@ class ServerPreviewTest extends TestCase
         $short = $this->as(fn ($t) => $t->postJson($url, ['interest_rate_monthly' => 3, 'tenure_months' => 1]))->assertOk()->json('amount');
         $this->assertGreaterThan($short, $long, 'a 1-month tenure takes one month of advance, not three');
         $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$loan->id}/renew", [
-            'interest_rate_monthly' => 3, 'tenure_months' => 1, 'idempotency_key' => 'preview-renew-0002',
+            'interest_rate_monthly' => 3, 'tenure_months' => 1, 'payment_method' => 'cash', 'idempotency_key' => 'preview-renew-0002',
         ]))->assertSessionHasNoErrors();
         $new = DhiranLoan::withoutGlobalScopes()->orderByDesc('id')->firstOrFail();
         $this->assertEquals($short, (float) $new->interest_prepaid, 'the figure shown is the figure charged');
@@ -171,7 +171,7 @@ class ServerPreviewTest extends TestCase
             ->assertOk()->json();
         $this->assertEquals(2900, $p['amount']);
         $this->as(fn ($t) => $t->post(self::HOST . "/dhiran/loans/{$loan->id}/renew", [
-            'interest_rate_monthly' => 3, 'tenure_months' => 6, 'idempotency_key' => 'preview-renew-0001',
+            'interest_rate_monthly' => 3, 'tenure_months' => 6, 'payment_method' => 'cash', 'idempotency_key' => 'preview-renew-0001',
         ]))->assertSessionHasNoErrors();
         $new = DhiranLoan::withoutGlobalScopes()->orderByDesc('id')->firstOrFail();
         $this->assertEquals($p['amount'], (float) $new->interest_prepaid);
