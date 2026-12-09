@@ -11,7 +11,7 @@ class NoticeController
 {
     /** Notice key => the GET /loans query that lists exactly the counted loans (the same filter keys the web link uses). */
     private const LOANS_QUERY = [
-        'forfeit_ready' => ['forfeit' => 'ready'], 'forfeit_notice' => ['forfeit' => 'notice'], 'forfeit_soon' => ['forfeit' => 'soon'],
+        'forfeit_ready' => ['forfeit' => 'ready'], 'forfeit_notice' => ['forfeit' => 'notice'], 'forfeit_soon' => ['forfeit' => 'soon'], 'forfeit_waiting' => ['forfeit' => 'waiting'], 'interest_unpaid' => ['interest' => 'unpaid'],
         'inst_late' => ['installment' => 'late'], 'inst_w1' => ['installment' => 'w1'], 'inst_w2' => ['installment' => 'w2'], 'inst_w3' => ['installment' => 'w3'],
         'pending' => ['status' => 'pending_evidence'],
         'mat_w1' => ['maturity' => 'w1'], 'mat_w2' => ['maturity' => 'w2'], 'mat_w3' => ['maturity' => 'w3'],

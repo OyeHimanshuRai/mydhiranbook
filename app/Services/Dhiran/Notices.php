@@ -18,6 +18,8 @@ final class Notices
     private const ROWS = [
         'forfeit_ready'  => ['danger', 'The notice deadline has passed. Review each loan, then forfeit it.', ['forfeit' => 'ready']],
         'forfeit_notice' => ['danger', 'Grace is over. Print the notice and send it to the customer.', ['forfeit' => 'notice']],
+        'forfeit_waiting' => ['info', 'The notice is out. Wait for its deadline, then review each loan.', ['forfeit' => 'waiting']],
+        'interest_unpaid' => ['warn', 'A month or more of interest is owed. Ask the customer to pay it.', ['interest' => 'unpaid']],
         'inst_late'      => ['danger', 'The month is already running. Collect the installment.', ['installment' => 'late']],
         'pending'        => ['warn', 'Add the missing photos or documents to activate the loan.', ['status' => 'pending_evidence']],
         'inst_w1'        => ['warn', 'Remind the customer to pay this month\'s interest.', ['installment' => 'w1']],
@@ -61,6 +63,8 @@ final class Notices
             'inst_w1' => "Interest due in $a days",
             'inst_w2' => 'Interest due in '.($a + 1)."–$b days",
             'inst_w3' => 'Interest due in '.($b + 1)."–$c days",
+            'forfeit_waiting' => 'Notice sent, waiting',
+            'interest_unpaid' => 'Interest unpaid for a month or more',
             'forfeit_soon' => "Forfeiture within {$o['forfeit_days']} days",
             'mat_w1' => "Matures in $a days",
             'mat_w2' => 'Matures in '.($a + 1)."–$b days",
@@ -87,6 +91,8 @@ final class Notices
             'inst_w1' => "with interest due in $a days",
             'inst_w2' => 'with interest due in '.($a + 1)."–$b days",
             'inst_w3' => 'with interest due in '.($b + 1)."–$c days",
+            'forfeit_waiting' => $n === 1 ? 'with a forfeiture notice sent, waiting for its deadline' : 'with forfeiture notices sent, waiting for their deadlines',
+            'interest_unpaid' => 'with a month or more of interest unpaid',
             'forfeit_soon' => "near forfeiture (within {$o['forfeit_days']} days)",
             'mat_w1' => "reaching maturity in $a days",
             'mat_w2' => 'reaching maturity in '.($a + 1)."–$b days",
@@ -102,7 +108,8 @@ final class Notices
         return [
             'installment' => ['late' => 'Interest installment late', 'w1' => 'Interest due in '.$o['days'][0].' days', 'w2' => 'Interest due in '.($o['days'][0] + 1).'–'.$o['days'][1].' days', 'w3' => 'Interest due in '.($o['days'][1] + 1).'–'.$o['days'][2].' days'],
             'maturity' => ['w1' => 'Matures in '.$o['days'][0].' days', 'w2' => 'Matures in '.($o['days'][0] + 1).'–'.$o['days'][1].' days', 'w3' => 'Matures in '.($o['days'][1] + 1).'–'.$o['days'][2].' days'],
-            'forfeit' => ['soon' => 'Forfeiture within '.$o['forfeit_days'].' days', 'notice' => 'Forfeiture notice due', 'ready' => 'Ready to forfeit'],
+            'forfeit' => ['soon' => 'Forfeiture within '.$o['forfeit_days'].' days', 'notice' => 'Forfeiture notice due', 'waiting' => 'Notice sent, waiting', 'ready' => 'Ready to forfeit'],
+            'interest' => ['unpaid' => 'Interest unpaid for a month or more'],
         ];
     }
 
@@ -119,8 +126,13 @@ final class Notices
         $point = "(dhiran_loans.maturity_date::date + COALESCE(dhiran_loans.grace_period_days, 0))"; // the last day before a notice may go out
         $plain = "$active AND dhiran_loans.forfeiture_notice_sent_at IS NULL AND dhiran_loans.maturity_date IS NOT NULL";
 
+        // the printed deadline, or the notice date plus the shop's notice days for notices sent before the deadline was stored
+        $deadline = "COALESCE(dhiran_loans.forfeiture_deadline, dhiran_loans.forfeiture_notice_sent_at::date + COALESCE((SELECT st.forfeiture_notice_days FROM dhiran_settings st WHERE st.shop_id = dhiran_loans.shop_id LIMIT 1), 0))";
+
         return match ($key) {
             'pending'        => ["dhiran_loans.status = 'pending_evidence'", []],
+            'interest_unpaid' => ["$active AND COALESCE(dhiran_loans.advance_interest_months, 0) = 0 AND dhiran_loans.outstanding_principal > 0 AND dhiran_loans.interest_rate_monthly > 0 AND dhiran_loans.outstanding_interest >= dhiran_loans.outstanding_principal * dhiran_loans.interest_rate_monthly / 100", []],
+            'forfeit_waiting' => ["$active AND dhiran_loans.forfeiture_notice_sent_at IS NOT NULL AND $deadline > ?::date", [$today]],
             'inst_late'      => ["$installment AND $nextDue < ?::date", [$today]],
             'inst_w1'        => ["$installment AND $nextDue BETWEEN ?::date AND ?::date + ?::integer", [$today, $today, $o['days'][0]]],
             'inst_w2'        => ["$installment AND $nextDue BETWEEN ?::date + ?::integer AND ?::date + ?::integer", [$today, $o['days'][0] + 1, $today, $o['days'][1]]],
@@ -130,13 +142,13 @@ final class Notices
             'mat_w3'         => ["$active AND dhiran_loans.maturity_date::date BETWEEN ?::date + ?::integer AND ?::date + ?::integer", [$today, $o['days'][1] + 1, $today, $o['days'][2]]],
             'forfeit_soon'   => ["$plain AND $point BETWEEN ?::date AND ?::date + ?::integer", [$today, $today, $o['forfeit_days']]],
             'forfeit_notice' => ["$plain AND $point < ?::date", [$today]],
-            'forfeit_ready'  => ["$active AND dhiran_loans.forfeiture_notice_sent_at IS NOT NULL AND COALESCE(dhiran_loans.forfeiture_deadline, dhiran_loans.forfeiture_notice_sent_at::date + COALESCE((SELECT st.forfeiture_notice_days FROM dhiran_settings st WHERE st.shop_id = dhiran_loans.shop_id LIMIT 1), 0)) <= ?::date", [$today]],
+            'forfeit_ready'  => ["$active AND dhiran_loans.forfeiture_notice_sent_at IS NOT NULL AND $deadline <= ?::date", [$today]],
         };
     }
 
     private const BAND_KEY = ['late' => 'inst_late', 'w1' => 'inst_w1', 'w2' => 'inst_w2', 'w3' => 'inst_w3'];
     private const MATURITY_KEY = ['w1' => 'mat_w1', 'w2' => 'mat_w2', 'w3' => 'mat_w3'];
-    private const STAGE_KEY = ['soon' => 'forfeit_soon', 'notice' => 'forfeit_notice', 'ready' => 'forfeit_ready'];
+    private const STAGE_KEY = ['soon' => 'forfeit_soon', 'notice' => 'forfeit_notice', 'waiting' => 'forfeit_waiting', 'ready' => 'forfeit_ready'];
 
     /** Loans-list filter ?installment=late|w1|w2|w3 (windows are the shop's own day settings). */
     public static function installmentWhere(Builder $q, string $band, int $shopId): Builder
@@ -158,6 +170,14 @@ final class Notices
     public static function forfeitWhere(Builder $q, string $stage, int $shopId): Builder
     {
         [$sql, $bind] = self::condition(self::STAGE_KEY[$stage], self::options($shopId));
+
+        return $q->whereRaw($sql, $bind);
+    }
+
+    /** Loans-list filter ?interest=unpaid */
+    public static function interestWhere(Builder $q, int $shopId): Builder
+    {
+        [$sql, $bind] = self::condition('interest_unpaid', self::options($shopId));
 
         return $q->whereRaw($sql, $bind);
     }

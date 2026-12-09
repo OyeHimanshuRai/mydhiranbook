@@ -89,9 +89,9 @@ class NoticesTest extends TestCase
         $this->loan(['maturity_date' => '2026-06-30', 'grace_period_days' => 5]);                     // forfeiture point 5 Jul: within 30 days
         $this->loan(['maturity_date' => '2026-06-01', 'grace_period_days' => 5]);                     // point 6 Jun: notice due
         $this->loan(['maturity_date' => '2026-05-01', 'grace_period_days' => 0, 'forfeiture_notice_sent_at' => '2026-05-20 10:00:00', 'forfeiture_deadline' => '2026-06-15']); // deadline today: ready
-        $this->loan(['maturity_date' => '2026-05-01', 'grace_period_days' => 0, 'forfeiture_notice_sent_at' => '2026-06-10 10:00:00', 'forfeiture_deadline' => '2026-07-10']); // notice out, waiting: nothing to do
+        $this->loan(['maturity_date' => '2026-05-01', 'grace_period_days' => 0, 'forfeiture_notice_sent_at' => '2026-06-10 10:00:00', 'forfeiture_deadline' => '2026-07-10']); // notice out, waiting: its own quiet row
         $this->loan(['maturity_date' => '2026-09-30']);                                                // far away
-        $this->assertSame(['forfeit_ready' => 1, 'forfeit_notice' => 1, 'forfeit_soon' => 1, 'mat_w3' => 1], $this->counts()); // the 30 Jun loan also matures in 15 days
+        $this->assertSame(['forfeit_ready' => 1, 'forfeit_notice' => 1, 'forfeit_waiting' => 1, 'forfeit_soon' => 1, 'mat_w3' => 1], $this->counts()); // the 30 Jun loan also matures in 15 days
     }
 
     public function test_loans_reaching_maturity_are_counted_in_the_same_windows_and_link_to_them(): void

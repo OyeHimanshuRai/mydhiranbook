@@ -385,6 +385,6 @@ class DhiranLoan extends Model
     {
         return $query->where('status', 'active')
             ->whereNotNull('maturity_date')
-            ->whereRaw('maturity_date + COALESCE(grace_period_days, 0) * INTERVAL \'1 day\' < CURRENT_DATE');
+            ->whereRaw('maturity_date + COALESCE(grace_period_days, 0) * INTERVAL \'1 day\' < ?::date', [today()->toDateString()]); // the shop's day, not the database clock's
     }
 }
