@@ -318,7 +318,7 @@
         {{-- Pledged Items --}}
         <section class="dd-card dd-tablecard" aria-labelledby="dd-items-h">
             <div class="dd-head"><h2 id="dd-items-h" class="dd-h">Pledged Items</h2></div>
-            <table class="dd-table dd-t-rec">
+            <x-dhiran.detail-table kind="rec">
                 <thead>
                     <tr>
                         <th scope="col" class="dh-sno-th">#</th>
@@ -368,7 +368,7 @@
                         </tr>
                     @endforelse
                 </tbody>
-            </table>
+            </x-dhiran.detail-table>
         </section>
 
         {{-- Evidence & Documents (private, shop-scoped attachments) --}}
@@ -421,7 +421,7 @@
         {{-- Payment History --}}
         <section class="dd-card dd-tablecard" aria-labelledby="dd-pay-h">
             <div class="dd-head"><h2 id="dd-pay-h" class="dd-h">Payment History</h2></div>
-            <table class="dd-table dd-t-pay">
+            <x-dhiran.detail-table kind="pay">
                 <thead>
                     <tr>
                         <th scope="col" class="dh-sno-th">#</th>
@@ -458,7 +458,7 @@
                         <tr><td colspan="9" class="is-empty">No payments recorded yet</td></tr>
                     @endforelse
                 </tbody>
-            </table>
+            </x-dhiran.detail-table>
         </section>
 
         {{-- Activity log: the loan's own private record of everything that happened to it (only for people the owner allows) --}}

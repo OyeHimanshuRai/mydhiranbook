@@ -91,7 +91,7 @@
             @elseif($loanList->isEmpty())
                 <div class="dd-empty"><p>No {{ strtolower(\App\Services\Dhiran\DhiranListFilters::STATUSES[$loanStatus] ?? '') }} loans for this customer.</p></div>
             @else
-                <table class="dd-table dd-t-rec">
+                <x-dhiran.detail-table kind="rec">
                     <thead>
                         <tr>
                             <th scope="col" class="dh-sno-th">#</th>
@@ -118,7 +118,7 @@
                             </tr>
                         @endforeach
                     </tbody>
-                </table>
+                </x-dhiran.detail-table>
                 <x-dhiran.pager :paginator="$loanList" noun="loans" :sizes="[]" />
             @endif
         </section>
@@ -155,7 +155,7 @@
             @if($payments->isEmpty())
                 <div class="dd-empty"><p>No payments match these filters.</p></div>
             @else
-                <table class="dd-table dd-t-pay">
+                <x-dhiran.detail-table kind="pay">
                     <thead>
                         <tr>
                             <th scope="col" class="dh-sno-th">#</th>
@@ -184,7 +184,7 @@
                             </tr>
                         @endforeach
                     </tbody>
-                </table>
+                </x-dhiran.detail-table>
                 <x-dhiran.pager :paginator="$payments" noun="payments" :sizes="[]" />
             @endif
         </section>
@@ -194,7 +194,7 @@
         @if($allItems->isNotEmpty())
         <section id="items" data-profile-section class="dd-card dd-tablecard dd-section" aria-labelledby="dd-items-h">
             <div class="dd-head"><h2 id="dd-items-h" class="dd-h">Pledged items</h2></div>
-            <table class="dd-table dd-t-rec">
+            <x-dhiran.detail-table kind="rec">
                 <thead>
                     <tr>
                         <th scope="col" class="dh-sno-th">#</th>
@@ -225,7 +225,7 @@
                         </tr>
                     @endforeach
                 </tbody>
-            </table>
+            </x-dhiran.detail-table>
         </section>
         @endif
 
