@@ -14,10 +14,11 @@ const root = resolve(new URL('../..', import.meta.url).pathname);
 const argUrl = process.argv.includes('--url') ? process.argv[process.argv.indexOf('--url') + 1] : null;
 let target = argUrl;
 if (!target) {
-    const manifestPath = join(root, 'public/build/manifest.json');
-    if (!existsSync(manifestPath)) { console.error('Run `npm run build` first (public/build/manifest.json missing).'); process.exit(2); }
+    const buildDir = process.env.BUILD_DIR || join(root, 'public/build'); // verify-design-system.sh builds into a temp folder
+    const manifestPath = join(buildDir, 'manifest.json');
+    if (!existsSync(manifestPath)) { console.error('Run `npm run build` first (manifest.json missing in ' + buildDir + ').'); process.exit(2); }
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-    const css = ['resources/css/app.css', 'resources/css/dhiran.css'].map((k) => pathToFileURL(join(root, 'public/build', manifest[k].file)).href);
+    const css = ['resources/css/app.css', 'resources/css/dhiran.css'].map((k) => pathToFileURL(join(buildDir, manifest[k].file)).href);
     const out = join(tmpdir(), 'dhiran-ui-showcase.html');
     execFileSync('php', [join(root, 'scripts/render-ui.php'), out, ...css], { stdio: 'inherit' });
     target = pathToFileURL(out).href;
