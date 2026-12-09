@@ -71,19 +71,25 @@ function init() {
         const io = new IntersectionObserver((hits) => hits.forEach((h) => { if (h.isIntersecting) { io.unobserve(h.target); countUp(h.target); } }), { threshold: 0.4 });
         scope.querySelectorAll('[data-count]').forEach((el) => io.observe(el));
     };
+    // A counter only borrows the figure's text for 600 ms; anything that interrupts it puts the server's exact text straight back.
+    const counting = new Map();
+    const restoreCounters = () => { counting.forEach((text, el) => { el.textContent = text; }); counting.clear(); };
     function countUp(el) {
         const text = el.textContent;
         const c = parseCount(text);
-        if (!c) return;
+        if (!c || counting.has(el)) return;
+        counting.set(el, text);
         const t0 = performance.now();
-        const span = 600; // --dur-counter
         const step = (now) => {
-            const t = Math.min((now - t0) / span, 1);
-            el.textContent = t < 1 ? formatCount(c.n * easeOut(t), c.dec) : text; // the last frame restores the exact text from the server
-            if (t < 1) requestAnimationFrame(step);
+            if (!counting.has(el)) return; // restored by an interruption
+            const t = Math.min((now - t0) / 600, 1); // 600 = --dur-counter
+            if (t < 1 && el.isConnected && !document.hidden) { el.textContent = formatCount(c.n * easeOut(t), c.dec); requestAnimationFrame(step); return; }
+            el.textContent = text; // last frame, or a hidden/removed page: the exact text from the server
+            counting.delete(el);
         };
         requestAnimationFrame(step);
     }
+    ['turbo:before-cache', 'turbo:before-render', 'visibilitychange', 'pagehide', 'beforeprint'].forEach((n) => (n === 'visibilitychange' ? document : window).addEventListener(n, restoreCounters));
     entrance(document, location.pathname);
     // Turbo swaps in newBody itself, so what is observed here is what ends up on screen.
     document.addEventListener('turbo:before-render', (e) => { if (!e.detail.isPreview) entrance(e.detail.newBody, location.pathname); });
@@ -190,7 +196,9 @@ function init() {
         if (!sheet) return;
         const d = sheet;
         sheet = null;
-        const close = e.type === 'pointerup' && shouldClose(sdy, e.timeStamp - st) && !typed(d);
+        // Same road as Esc: a page can veto a cancel; a sheet that is mid-submit or holds typed work never closes by swipe.
+        const busy = d.querySelector('[aria-busy="true"], form[data-turbo-submitting], [data-turbo-submits-with][disabled]');
+        const close = e.type === 'pointerup' && shouldClose(sdy, e.timeStamp - st) && !busy && !typed(d) && d.dispatchEvent(new Event('cancel', { cancelable: true }));
         d.style.transition = `transform var(--dur-2) var(--ease-out)`;
         d.style.transform = close ? 'translateY(100%)' : '';
         const done = () => { d.style.transition = ''; d.style.transform = ''; if (close && d.open) d.close(); };
