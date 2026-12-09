@@ -37,7 +37,7 @@
 
         {{-- Report cards: each goes to its own report page and keeps the date range chosen above. --}}
         @php $range = array_filter(request()->only(['from', 'to'])); @endphp
-        <div class="dr-report-grid">
+        <div class="dr-report-grid" data-stagger>
             <a href="{{ route('dhiran.reports.active', $range) }}" class="dr-report-card">
                 <div class="dr-report-icon"><x-icon name="badge-check" /></div>
                 <div class="dr-report-title">Active Loans Report</div>

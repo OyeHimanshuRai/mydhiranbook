@@ -20,7 +20,7 @@
         </x-slot:actions>
     </x-dhiran.page-header>
 
-    <div class="content-inner kc-stack">
+    <div class="content-inner kc-stack" data-stagger>
 
         {{-- Status banners --}}
         @if($item->status === 'released')

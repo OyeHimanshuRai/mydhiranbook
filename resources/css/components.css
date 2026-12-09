@@ -346,7 +346,7 @@
 @keyframes kc-shimmer { to { transform: translateX(100%); } }
 @keyframes kc-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 /* Entrance stagger: only elements marked data-motion="stagger" (set on a fresh visit by motion.js); index comes from --i, capped at 8. */
-[data-motion="stagger"] > * { animation: kc-rise var(--dur-3) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger-step)); }
+[data-motion="stagger"] > * { animation: kc-rise var(--dur-3) var(--ease-out) backwards;   /* backwards, not both: after the entrance the element's own transform (hover lift) applies again */ animation-delay: calc(min(var(--i, 0), 8) * var(--stagger-step)); }
 /* motion.js: ripple (a clipped layer inside the button), sliding tab indicator (transform only), pull-to-refresh pill, sheet drag handle. */
 .kc-ripple { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .kc-ripple > i { position: absolute; border-radius: 50%; background: currentColor; opacity: .16; transform: scale(0); animation: kc-ripple var(--dur-hero) var(--ease-out) 1 forwards; }
