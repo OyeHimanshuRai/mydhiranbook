@@ -232,6 +232,8 @@ Use the Blade components in `resources/views/components/ui/` (`x-ui.button`, `fi
 The legacy class names (`.btn*`, `.dh-form-control`, `.fm-control`, `.dset-*`, `.dh-fbar-open`) are aliases of the same rules. A bare `.btn-sm` is still the normal size outside table rows (old pages used it for ordinary actions); only `td .btn-sm`, `.kc-btn--sm` and `.kc-size-sm` are a real small.
 `/dev/ui` (local, debug on) shows every component, size, variant and state. `tests/js/ui-size.check.mjs` fails when any control size (height, min-height, padding, font-size) is written outside `components.css` and `khata-tokens.css`; the baseline is 0 (the public site, landing, admin, document and legacy form sizes were all moved into `components.css`). The scanner ignores `padding: 0` resets, the box of a checkbox or radio, and the layout boxes around pagers and chip rows.
 
+Dhiran pages use the same pieces through thin wrappers: `<x-dhiran.page-header title subtitle><x-slot:actions>` (the header band keeps the menu toggle, notice bell and phone action folding; pages never write the title markup themselves), `<x-dhiran.table label>` (card, scroll region and the `dh-stack` table that stacks into cards by container width; `<x-slot:footer>` holds the pager) and `<x-dhiran.empty>` (renders `x-ui.empty`). A page that needs a new list table, header or empty state uses these, not hand-written markup.
+
 Monospace text (loan and ticket codes, `.kc-mono`) uses the system stack `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`; it is the only font outside the body family and there is no web font for it.
 
 ### Feedback and motion
