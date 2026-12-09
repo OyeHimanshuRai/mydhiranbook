@@ -17,7 +17,7 @@
                 @csrf <x-dhiran.once />
                 <input type="hidden" name="sale_value" value="{{ $value }}">
                 <x-dhiran.pay-method id="sale-method" label="Received by" />
-                <label><input type="checkbox" name="confirm" value="1" required> I am selling this item for {{ $rupee($value) }}</label>
+                <x-ui.check name="confirm" value="1" required>I am selling this item for {{ $rupee($value) }}</x-ui.check>
                 <div>
                     <label for="sale-password">Your password <x-req /></label>
                     <input id="sale-password" type="password" name="password" required aria-required="true" autocomplete="current-password" class="dh-form-control dd-input">

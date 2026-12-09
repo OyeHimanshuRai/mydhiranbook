@@ -30,7 +30,7 @@
                     </x-ui.select>
                 </div>
                 <div class="dh-filter-actions">
-                    <button type="submit" class="btn btn-dark">Generate Report</button>
+                    <x-ui.button legacy variant="dark" type="submit">Generate Report</x-ui.button>
                 </div>
             </form>
         </div>

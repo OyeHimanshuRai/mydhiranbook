@@ -255,9 +255,9 @@
                 </div>
                 <div>
                     <label for="cd-file">File <small>(JPG/PNG/PDF, max 8 MB)</small></label>
-                    <input id="cd-file" type="file" name="file" required accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" class="dh-file-input">
+                    <x-ui.file-input id="cd-file" name="file" required accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" />
                 </div>
-                <button type="submit" class="btn btn-dark" data-turbo-submits-with="Uploading…">Upload</button>
+                <x-ui.button legacy variant="dark" type="submit" data-turbo-submits-with="Uploading…">Upload</x-ui.button>
             </form>
             @endcan
         </section>

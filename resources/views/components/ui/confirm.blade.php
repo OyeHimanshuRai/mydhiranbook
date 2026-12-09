@@ -11,7 +11,7 @@
                 <x-ui.textarea name="reason" :id="$id.'-reason'" required />
             </x-ui.field>
             @if($level >= 3)
-                <label class="kc-check"><input type="checkbox" x-model="ok"> I have checked this</label>
+                <x-ui.check x-model="ok">I have checked this</x-ui.check>
             @endif
         </div>
     </form>

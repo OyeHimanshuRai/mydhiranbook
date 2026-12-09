@@ -49,7 +49,7 @@
                 <h3 class="text-base font-semibold" x-text="title"></h3>
                 <div class="flex items-center gap-2">
                     <a :href="src" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Open in new tab</a>
-                    <button type="button" class="btn btn-dark" @click="$refs.viewer.close()">Close</button>
+                    <x-ui.button legacy variant="dark" @click="$refs.viewer.close()">Close</x-ui.button>
                 </div>
             </div>
             <div class="dh-evidence-viewer-body"><img :src="src" :alt="title"></div>

@@ -9,10 +9,10 @@
         <x-slot:meta><x-dhiran.status :value="$item->status ?? 'pledged'" /></x-slot:meta>
         <x-slot:actions>
             @if($loan)
-                <a href="{{ route('dhiran.show', $loan) }}" class="btn btn-dark">
+                <x-ui.button legacy variant="dark" :href="route('dhiran.show', $loan)">
                     <x-icon name="arrow-left" size="14" class="mr-1" />
                     Back to Loan
-                </a>
+                </x-ui.button>
             @endif
             @if($borrower)
                 <x-ui.button legacy variant="secondary" :href="route('dhiran.borrowers.show', $borrower)">Back to Customer</x-ui.button>
@@ -76,9 +76,9 @@
                             </div>
                             <div>
                                 <label class="kc-label">File <span class="kc-muted">(JPG/PNG/PDF, max 8 MB)</span></label>
-                                <input type="file" name="file" accept=".jpg,.jpeg,.png,.pdf" class="dh-file-input">
+                                <x-ui.file-input name="file" accept=".jpg,.jpeg,.png,.pdf" />
                             </div>
-                            <button type="submit" class="btn btn-dark">Upload</button>
+                            <x-ui.button legacy variant="dark" type="submit">Upload</x-ui.button>
                         </form>
                     @endcan
                 </div>
