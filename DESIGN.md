@@ -224,6 +224,14 @@ Radius by role: **6px** fields, selects and alerts; **8px** buttons, chips and t
 
 ## Components
 
+### Control scale and the component library (one source of size)
+Every button, input, select, search bar, tab, chip and pager has one of three sizes, written ONLY in `resources/css/components.css` (tokens in `khata-tokens.css`):
+`sm` 32px (desktop only; 44px on phone and tablet; hit area always 44), `md` 44px phone and tablet / 40px from 1024px (the default for everything), `lg` 48px (one main call to action on auth, onboarding, landing, a sticky save bar).
+Text is 16px / 600 on buttons and 16px / 400 on inputs (14px on `sm`), padding 16 on buttons and 12 on inputs, radius 8 on buttons and 6 on inputs. The 44 to 40 switch is one media query in `khata-tokens.css`; nothing else may set a control height, font-size or padding.
+Use the Blade components in `resources/views/components/ui/` (`x-ui.button`, `field`, `input`, `select`, `textarea`, `search`, `chip`, `tabs`, `card`, `badge`, `table`, `page-header`, `banner`, `toast`, `empty`, `skeleton`, `sheet`, `confirm`) with `size="sm|md|lg"` and `variant="primary|secondary|danger|ghost"`. A page never adds its own size classes.
+The legacy class names (`.btn*`, `.dh-form-control`, `.fm-control`, `.dset-*`, `.dh-fbar-search`, `.dh-fbar-open`) are aliases of the same rules. A bare `.btn-sm` is still the normal size outside table rows (old pages used it for ordinary actions); only `td .btn-sm`, `.kc-btn--sm` and `.kc-size-sm` are a real small.
+`/dev/ui` (local, debug on) shows every component, size, variant and state. `tests/js/ui-size.check.mjs` fails when control sizes are set outside `components.css` more often than `tests/js/ui-size.baseline.json` allows; lower the baseline as legacy rules are removed (`UPDATE_BASELINE=1 node --test tests/js/ui-size.check.mjs`). `tests/js/ui-size-audit.mjs` measures the rendered showcase at 360, 768 and 1280.
+
 ### Buttons
 - **Shape:** 8px radius, 1.5px border, 44px high (40px desktop), 600 at body size, no letter-spacing, 1px hairline shadow.
 - **Primary:** Blue-Black Ink fill, white text; hover Pressed Ink, active Deep Ink. `btn-dark`, `btn-success` map to the same fill. One per view.

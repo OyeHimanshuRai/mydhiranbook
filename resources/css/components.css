@@ -12,9 +12,10 @@
     --_icon: var(--icon-md);
 }
 .kc-size-lg, .kc-btn--lg { --_h: var(--ctl-lg); --_px: var(--ctl-px-lg); --_icon: var(--icon-lg); }
-/* sm: 44 on phone and tablet (a finger needs it), a real 32 on desktop; the hit area is 44 either way (::before) */
-.kc-size-sm, .btn-sm, .btn-xs, .kc-btn--sm, .dh-fbar-open--sm { --_px: var(--ctl-px-sm); --_fs: var(--ctl-fs-sm); --_icon: var(--icon-sm); }
-@media (min-width: 1024px) { .kc-size-sm, .btn-sm, .btn-xs, .kc-btn--sm, .dh-fbar-open--sm { --_h: var(--ctl-sm); } }
+/* sm: a real small only inside table rows (td .btn-sm), .kc-btn--sm and .kc-size-sm. A bare .btn-sm elsewhere is still the legacy name of the normal button
+   (page actions, sheet footers, save bars used it as plain md) and stays md until its page is migrated to x-ui.button. 44 on phone and tablet (a finger needs it), a real 32 on desktop; the hit area is 44 either way (::before) */
+.kc-size-sm, td .btn-sm, td .btn-xs, .kc-btn--sm, .dh-fbar-open--sm { --_px: var(--ctl-px-sm); --_fs: var(--ctl-fs-sm); --_icon: var(--icon-sm); }
+@media (min-width: 1024px) { .kc-size-sm, td .btn-sm, td .btn-xs, .kc-btn--sm, .dh-fbar-open--sm { --_h: var(--ctl-sm); } }
 
 /* ==== Buttons: variants change colour only; size is a separate modifier ==== */
 .kc-btn, .btn, .dh-fbar-open {
@@ -29,7 +30,7 @@
 .kc-btn:active:not([disabled]):not([aria-disabled="true"]), .btn:active:not([disabled]):not([aria-disabled="true"]) { background: var(--kh-ink-line); transform: scale(.98); transition-duration: var(--dur-instant); }
 .kc-btn:focus-visible, .btn:focus-visible { outline: 2px solid var(--kh-focus); outline-offset: 2px; }
 /* the 44px hit area of a small control: invisible, outside the box, never overlapping the neighbour by more than the gap */
-.kc-btn--sm::before, .btn-sm::before, .btn-xs::before { content: ""; position: absolute; inset-block: calc((var(--_h) - var(--ctl-hit)) / 2); inset-inline: 0; }
+.kc-btn--sm::before, td .btn-sm::before, td .btn-xs::before { content: ""; position: absolute; inset-block: calc((var(--_h) - var(--ctl-hit)) / 2); inset-inline: 0; }
 
 .kc-btn--primary, .btn-primary, .btn-dark, .btn-success { background: var(--kh-ink); border-color: var(--kh-ink); color: var(--kh-on-cloth); }
 .kc-btn--primary:hover, .btn-primary:hover, .btn-dark:hover, .btn-success:hover { background: var(--kh-ink-2); border-color: var(--kh-ink-2); color: var(--kh-on-cloth); }

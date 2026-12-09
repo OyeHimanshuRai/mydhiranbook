@@ -3,7 +3,7 @@
      the form's current filters; the URL follows, so refresh, back and Export keep the search. Without that frame or
      Turbo, the form is submitted normally. The site-wide 400 ms auto-submit (app.js) leaves this box alone. --}}
 @props(['value' => '', 'placeholder' => 'Search', 'label' => 'Search'])
-<div class="dh-fbar-search" data-dhiran-search
+<div class="kc-search" data-dhiran-search
      x-data="{
          q: @js((string) $value),
          go() {
@@ -17,10 +17,10 @@
              window.Turbo.visit(url.toString(), { frame: 'dh-results', action: 'replace' });
          },
      }">
-    <x-icon name="search" size="16" />
+    <x-icon name="search" size="20" />
     <input type="search" name="search" x-model="q" value="{{ $value }}" placeholder="{{ $placeholder }}" aria-label="{{ $label }}"
            autocomplete="off" enterkeyhint="search" @input.debounce.300ms="(q.trim().length !== 1) && go()" @keydown.enter.prevent="go()">
-    <button type="button" class="dh-fbar-clear" x-show="q" x-cloak @click="q = ''; $nextTick(() => { go(); $el.parentElement.querySelector('input').focus() })" aria-label="Clear search">
-        <x-icon name="x" size="14" />
+    <button type="button" class="kc-search-clear" x-show="q" x-cloak @click="q = ''; $nextTick(() => { go(); $el.parentElement.querySelector('input').focus() })" aria-label="Clear search">
+        <x-icon name="x" size="16" />
     </button>
 </div>

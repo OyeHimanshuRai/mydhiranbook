@@ -55,7 +55,7 @@
 
 <x-ui.card title="Chips, tabs, badges">
     <div class="kc-stack">
-        <div class="kc-chips"><x-ui.chip :pressed="true" data-ui="sm">Active</x-ui.chip><x-ui.chip :pressed="false" data-ui="sm">Closed</x-ui.chip><x-ui.chip href="#" data-ui="sm">Overdue</x-ui.chip></div>
+        <div class="kc-chips"><x-ui.chip :pressed="true" data-ui="chip">Active</x-ui.chip><x-ui.chip :pressed="false" data-ui="chip">Closed</x-ui.chip><x-ui.chip href="#" data-ui="chip">Overdue</x-ui.chip></div>
         <x-ui.tabs :items="[['label' => 'Loans', 'href' => '#', 'on' => true], ['label' => 'Customers', 'href' => '#'], ['label' => 'Notices', 'href' => '#']]" />
         <div class="kc-cluster"><x-ui.badge tone="ok">Active</x-ui.badge><x-ui.badge tone="warn">Due soon</x-ui.badge><x-ui.badge tone="err">Overdue</x-ui.badge><x-ui.badge tone="info">Renewed</x-ui.badge><x-ui.badge>Closed</x-ui.badge></div>
     </div>
