@@ -326,10 +326,13 @@ class RequiredMarkersTest extends TestCase
         foreach (['payInterestModal', 'repayModal', 'releaseItemModal'] as $id) {
             $this->assertStringNotContainsString(self::LEGEND, $dialog($id), "no legend in $id");
         }
-        foreach (['precloseModal', 'renewModal'] as $id) {
-            $this->assertStringNotContainsString('ui-req', $dialog($id), 'nothing in it is required by the server');
-            $this->assertDoesNotMatchRegularExpression('~\s:?(aria-)?required\b~', $dialog($id), "$id adds no rule of its own");
-        }
+        // The payment method is required by the server in the closing dialog (no silent cash), so it carries the star.
+        $this->assertMatchesRegularExpression('~<label for="pc-method">Payment Method <span class="ui-req" aria-hidden="true">\*</span></label>~', $dialog('precloseModal'));
+        $this->assertMatchesRegularExpression('~id="pc-method"[^>]*aria-required="true"~', $dialog('precloseModal'));
+        // Renew: its own fields stay optional; only the method (asked when interest is due) may be required.
+        $renew = preg_replace('~<div>\s*<label for="rn-method">.*?</select>\s*</div>~s', '', $dialog('renewModal'));
+        $this->assertStringNotContainsString('ui-req', $renew, 'nothing else in the renew dialog is required by the server');
+        $this->assertDoesNotMatchRegularExpression('~\s:?(aria-)?required\b~', $renew, 'renewModal adds no rule of its own');
         $this->assertDoesNotMatchRegularExpression('~\s:?(aria-)?required\b~', $this->tagOf($html, 'rn-tenure'));
     }
 

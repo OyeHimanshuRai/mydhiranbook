@@ -291,7 +291,7 @@ class DhiranLifecycleUiTest extends TestCase
         $item = TenantContext::runFor($shop->id, fn () => $this->fresh($loan->id)->items()->first());
         TenantContext::runFor($shop->id, fn () => $this->actingAs($owner)
             ->from("http://127.0.0.1:8787/dhiran/loans/{$loan->id}")
-            ->post("http://127.0.0.1:8787/dhiran/loans/{$loan->id}/release-item", ['item_id' => $item->id, 'idempotency_key' => 'test-release-1'])
+            ->post("http://127.0.0.1:8787/dhiran/loans/{$loan->id}/release-item", ['item_id' => $item->id, 'payment_method' => 'cash', 'idempotency_key' => 'test-release-1'])
             ->assertSessionHasErrors('payment_amount'));
 
         $shown = TenantContext::runFor($shop->id, fn () => $this->actingAs($owner)

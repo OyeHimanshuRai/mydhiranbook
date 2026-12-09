@@ -1017,7 +1017,7 @@ class LoanEngineTest extends TestCase
 
     private function http(string $path, array $data)
     {
-        return $this->t(fn () => $this->actingAs($this->owner)->post(self::HOST . $path, $data + ['idempotency_key' => Str::uuid()->toString()]));
+        return $this->t(fn () => $this->actingAs($this->owner)->post(self::HOST . $path, $data + ['payment_method' => 'cash', 'idempotency_key' => Str::uuid()->toString()]));
     }
 
     private function oldLoan(string $ticket): DhiranLoan
@@ -1175,8 +1175,8 @@ class LoanEngineTest extends TestCase
         $l = $this->loan();
         $this->at('2026-01-31');
         $key = 'shared-key-0001';
-        $this->t(fn () => $this->actingAs($this->owner)->post(self::HOST . "/dhiran/loans/{$l->id}/repay", ['amount' => '1000', 'idempotency_key' => $key]))->assertSessionHas('success');
-        $this->t(fn () => $this->actingAs($this->owner)->post(self::HOST . "/dhiran/loans/{$l->id}/pre-close", ['idempotency_key' => $key]))->assertSessionHas('error');
+        $this->t(fn () => $this->actingAs($this->owner)->post(self::HOST . "/dhiran/loans/{$l->id}/repay", ['amount' => '1000', 'payment_method' => 'cash', 'idempotency_key' => $key]))->assertSessionHas('success');
+        $this->t(fn () => $this->actingAs($this->owner)->post(self::HOST . "/dhiran/loans/{$l->id}/pre-close", ['payment_method' => 'cash', 'idempotency_key' => $key]))->assertSessionHas('error');
         $this->assertSame('active', $this->fresh($l)->status);
         $this->assertSame(1, $this->paymentsIn($l));
     }
@@ -1197,7 +1197,7 @@ class LoanEngineTest extends TestCase
     {
         $l = $this->loan();
         $this->at('2026-01-31');
-        $this->t(fn () => $this->actingAs($this->owner)->post(self::HOST . "/dhiran/loans/{$l->id}/repay", ['amount' => '1000', 'idempotency_key' => $key]))->assertSessionHasErrors('idempotency_key');
+        $this->t(fn () => $this->actingAs($this->owner)->post(self::HOST . "/dhiran/loans/{$l->id}/repay", ['amount' => '1000', 'payment_method' => 'cash', 'idempotency_key' => $key]))->assertSessionHasErrors('idempotency_key');
         $this->assertSame(0, $this->paymentsIn($l));
     }
 
@@ -1231,7 +1231,7 @@ class LoanEngineTest extends TestCase
     {
         $l = $this->dueForRenewal($this->loan());
         $this->at('2026-01-31');
-        $k = ['idempotency_key' => 'renew-key-0001'];
+        $k = ['payment_method' => 'cash', 'idempotency_key' => 'renew-key-0001'];
         $this->t(fn () => $this->actingAs($this->owner)->post(self::HOST . "/dhiran/loans/{$l->id}/renew", $k))->assertSessionHas('success');
         $this->t(fn () => $this->actingAs($this->owner)->post(self::HOST . "/dhiran/loans/{$l->id}/renew", $k))->assertSessionHas('success', 'Already recorded: this form was sent before.');
         $this->assertSame(1, DhiranLoan::withoutGlobalScopes()->where('renewed_from_id', $l->id)->count());
@@ -1292,7 +1292,7 @@ class LoanEngineTest extends TestCase
     {
         $l = $this->dueForRenewal($this->loan());
         $this->at('2026-01-31');
-        $k = ['idempotency_key' => 'lapsed-key-0001'];
+        $k = ['payment_method' => 'cash', 'idempotency_key' => 'lapsed-key-0001'];
         $this->lapse();
         $this->t(fn () => $this->actingAs($this->owner)->post(self::HOST . "/dhiran/loans/{$l->id}/renew", $k))->assertRedirect(route('dhiran.expired'));
         $this->assertSame(0, DB::table('idempotency_keys')->where('key', 'dhiran:lapsed-key-0001')->count());
