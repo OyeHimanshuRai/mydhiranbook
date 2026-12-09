@@ -55,6 +55,14 @@ class ErrorPagesTest extends TestCase
         $this->get('/_e/403-ended')->assertForbidden()->assertSee('Your access to MyDhiranBook has ended.')->assertDontSee('Access ended');
     }
 
+    public function test_signed_in_user_goes_to_the_loans_page_and_go_back_has_a_fallback(): void
+    {
+        $page = $this->actingAs($this->newOwner())->get('/_e/403')->getContent();
+        $this->assertStringContainsString('href="' . route('dhiran.loans') . '" class="ui-btn">Go to my dashboard', $page);
+        $this->assertStringNotContainsString('javascript:history.back()', $page);
+        $this->assertStringContainsString('href="' . route('dhiran.loans') . '" class="ui-btn ui-btn--ghost"', $page, 'Go back falls back to the Loans page when there is no history');
+    }
+
     public function test_guest_sees_sign_in_and_signed_in_user_sees_dashboard_link(): void
     {
         $this->get('/_e/403')->assertSee('Sign in')->assertDontSee('Go to my dashboard');
