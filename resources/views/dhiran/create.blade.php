@@ -747,7 +747,7 @@
                 goldRateOnDate: {{ old('gold_rate_on_date', 0) }},
                 lastGoldRate: {{ old('previous_gold_rate', old('gold_rate_on_date', 0)) }},
                 applyGoldRatePending: {{ old('apply_gold_rate') ? 'true' : 'false' }},
-                silverRateOnDate: {{ old('silver_rate_on_date') ? old('silver_rate_on_date') : "''" }},
+                silverRateOnDate: {{ Illuminate\Support\Js::from(old('silver_rate_on_date', '')) }},
                 lastSilverRate: {{ old('silver_rate_on_date', 0) ?: 0 }},
                 principal_amount: {{ old('principal_amount', 0) }},
                 interest_rate_monthly: {{ old('interest_rate_monthly', $defaults['interest_rate_monthly'] ?? 1.5) }},
