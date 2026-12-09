@@ -157,6 +157,7 @@ class MobileOldLoansTest extends TestCase
         $mine = TenantContext::runFor($this->shop->id, fn () => Customer::create(['first_name' => 'Known', 'last_name' => 'Person', 'mobile' => '9819990001']));
         $r = $this->act('POST', '/old-loans', $this->form())->assertOk();
         $this->assertSame($mine->id, $r->json('data.loan.customer.id'));
+        $this->assertStringContainsString('Known Person', (string) $r->json('data.warning')); // the form names someone else
         $this->assertSame(1, Customer::withoutGlobalScopes()->where('shop_id', $this->shop->id)->count());
     }
 

@@ -198,6 +198,8 @@ final class DhiranOldLoans
         }
 
         $out = [];
+        $holders = []; // mobile → the first borrower this file puts on it
+        $writes = app(CustomerWrites::class);
         foreach ($tickets as $ticket => $rows) {
             $data = $this->loanFromRows($ticket, $rows);
             $problems = [];
@@ -205,6 +207,15 @@ final class DhiranOldLoans
                 // An item's problem names its own row; the loan's problems name the ticket's first row.
                 $row = preg_match('/^items\.(\d+)\./', $key, $m) ? ($data['_item_rows'][$m[1]] ?? $rows[0][0]) : $rows[0][0];
                 $problems[] = "Row {$row}: {$message}";
+            }
+            // A number held by another name would put this loan on that person: skip it and say so.
+            $b = $data['borrower'] ?? [];
+            if (! $problems && filled($b['mobile'] ?? null)) {
+                $mobile = Customer::normalizeMobile($b['mobile']);
+                $holder = $writes->existing($b['mobile']) ?? ($holders[$mobile] ??= new Customer(['first_name' => $b['first_name'], 'last_name' => $b['last_name'] ?? null]));
+                if ($writes->otherName($holder, $b)) {
+                    $problems[] = "Row {$rows[0][0]}: this mobile number belongs to {$holder->name}. Use that name, or give this borrower their own number.";
+                }
             }
             $out[] = ['ticket' => $ticket, 'rows' => array_column($rows, 0), 'data' => $data, 'problems' => $problems];
         }

@@ -44,6 +44,8 @@ class OldLoanController
         if ($itemErrors = DhiranCollateral::errors($data['items'])) {
             throw ValidationException::withMessages($itemErrors);
         }
+        $writes = app(\App\Services\Dhiran\CustomerWrites::class);
+        $holder = empty($data['customer_id']) ? $writes->existing($data['borrower']['mobile']) : null;
         try {
             $loan = $this->oldLoans->bringIn($data, $shopId);
         } catch (\LogicException $e) {
@@ -51,6 +53,7 @@ class OldLoanController
         }
 
         // Same shape the idempotent replay answers (payment is null: no money moved at entry).
-        return MobileApi::ok(['replayed' => false, 'payment' => null, 'loan' => $this->detail->payload($loan->unsetRelations(), $request->user())]);
+        return MobileApi::ok(['replayed' => false, 'payment' => null, 'loan' => $this->detail->payload($loan->unsetRelations(), $request->user()),
+            'warning' => $holder ? $writes->otherName($holder, $data['borrower']) : null]);
     }
 }

@@ -85,4 +85,34 @@ class AuditCustomerTest extends TestCase
         $this->attach($loan, 'id_proof_front');
         $this->assertNull($reason());
     }
+
+    private function sheet(string ...$borrowers): array
+    {
+        [$head, $row] = explode("\n", \App\Services\Dhiran\DhiranOldLoans::template());
+        $path = tempnam(sys_get_temp_dir(), 'old');
+        file_put_contents($path, implode("\n", [$head, ...array_map(fn ($n, $i) => str_replace(['778', 'Asha Rao'], ["T$i", $n], $row), $borrowers, array_keys($borrowers))]));
+
+        return $this->in(fn () => app(\App\Services\Dhiran\DhiranOldLoans::class)->read($path, 'csv', $this->shop->id));
+    }
+
+    public function test_an_import_row_with_another_name_on_a_known_mobile_is_flagged(): void
+    {
+        $this->in(fn () => Customer::create(['first_name' => 'Ravi', 'mobile' => '9810000001']));
+        $this->assertStringContainsString('Ravi', implode(' ', $this->sheet('Asha Rao')[0]['problems']));
+        $this->assertSame([], $this->sheet('Ravi')[0]['problems']);
+    }
+
+    public function test_two_names_sharing_a_new_mobile_in_one_file_are_flagged(): void
+    {
+        $loans = $this->sheet('Asha Rao', 'Meena Rao');
+        $this->assertSame([], $loans[0]['problems']);
+        $this->assertStringContainsString('Asha Rao', implode(' ', $loans[1]['problems']));
+    }
+
+    public function test_renewing_a_loan_with_a_hallmark_id_still_works(): void
+    {
+        $loan = $this->loan([], ['huid' => 'AB12CD']);
+        self::dueForRenewal($loan);
+        $this->assertNotNull($this->in(fn (\App\Services\DhiranService $s) => $s->renewLoan($this->reload($loan), 12)));
+    }
 }
