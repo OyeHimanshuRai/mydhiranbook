@@ -348,11 +348,11 @@
 .dh-app .al-who { font-size: var(--fl-fs-cell); color: var(--dh-muted); white-space: nowrap; }
 .dh-app .al-loan { font: 600 var(--fl-fs-cell)/1 var(--kh-mono, monospace); }
 .dh-app .al-chip { font-weight: 700; letter-spacing: .03em; text-transform: uppercase; border-radius: 999px; border: 1px solid transparent; background: var(--dh-muted-surface); color: var(--dh-ink); }
-.dh-app .al-chip--money { background: var(--dh-success-soft, #e7f4ec); border-color: transparent; color: #17623a; }
-.dh-app .al-chip--item { background: #eef1f8; border-color: transparent; color: #243a6e; }
-.dh-app .al-chip--document { background: #f3eefb; border-color: transparent; color: #4a2c82; }
-.dh-app .al-chip--loan { background: #fdeceb; border-color: transparent; color: #8a1c1c; }
-.dh-app .al-chip--print { background: #f1f1f1; border-color: transparent; color: #444; }
+.dh-app .al-chip--money { background: var(--kh-ok-soft); border-color: transparent; color: var(--kh-ok); }
+.dh-app .al-chip--item { background: var(--kh-ink-soft); border-color: transparent; color: var(--kh-ink); }
+.dh-app .al-chip--document { background: var(--kh-info-soft); border-color: transparent; color: var(--kh-info); }
+.dh-app .al-chip--loan { background: var(--kh-err-soft); border-color: transparent; color: var(--kh-err); }
+.dh-app .al-chip--print { background: var(--kh-wash); border-color: transparent; color: var(--kh-text-2); }
 .dh-app .al-chip--system { background: var(--dh-muted-surface); color: var(--dh-muted); }
 .dh-app .al-item--system .al-text { color: var(--dh-muted); }
 .dh-app .al-details { margin: var(--sp-2) 0 var(--sp-1); padding: var(--sp-3); background: var(--dh-muted-surface); border: 0; border-radius: var(--kh-radius); display: grid; gap: var(--sp-1); }
