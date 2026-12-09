@@ -52,7 +52,7 @@
                                     @if($loan->forfeiture_notice_sent_at)
                                         {{ $loan->forfeiture_notice_sent_at->format('d M Y') }}
                                     @else
-                                        <span class="text-slate-400">Not sent</span>
+                                        <span class="text-[var(--dh-muted)]">Not sent</span>
                                     @endif
                                 </td>
                             </tr>

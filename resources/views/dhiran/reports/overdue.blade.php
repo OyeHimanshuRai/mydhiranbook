@@ -68,7 +68,7 @@
                                     @if($loan->forfeiture_notice_sent_at)
                                         <span class="dh-status dh-status--success">{{ $loan->forfeiture_notice_sent_at->format('d M Y') }}</span>
                                     @else
-                                        <span class="text-slate-400">No</span>
+                                        <span class="text-[var(--dh-muted)]">No</span>
                                     @endif
                                 </td>
                             </tr>

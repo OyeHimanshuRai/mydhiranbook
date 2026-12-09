@@ -8,7 +8,7 @@
     ];
 @endphp
 @if($attachments->isEmpty())
-    <p class="text-sm text-slate-400 mb-4">{{ $empty }}</p>
+    <p class="text-sm text-[var(--dh-muted)] mb-4">{{ $empty }}</p>
 @else
     @php $belongsTo = \App\Models\Dhiran\DhiranAttachment::ownerLabels($attachments); @endphp
     <div data-evidence-gallery x-data="{ src: '', title: '' }" class="mb-4">

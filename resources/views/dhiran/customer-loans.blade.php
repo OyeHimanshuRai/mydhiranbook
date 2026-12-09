@@ -26,7 +26,7 @@
                         <x-icon name="file-text" class="w-5 h-5" />
                     </div>
                     <div>
-                        <p class="text-[11px] uppercase tracking-[0.18em] text-slate-500">Total Loans</p>
+                        <p class="text-xs uppercase tracking-[0.18em] text-slate-500">Total Loans</p>
                         <p class="text-2xl font-semibold text-slate-900">{{ number_format($stats['total_loans'] ?? 0) }}</p>
                     </div>
                 </div>
@@ -37,7 +37,7 @@
                         <x-icon name="badge-check" class="w-5 h-5" />
                     </div>
                     <div>
-                        <p class="text-[11px] uppercase tracking-[0.18em] text-slate-500">Active Loans</p>
+                        <p class="text-xs uppercase tracking-[0.18em] text-slate-500">Active Loans</p>
                         <p class="text-2xl font-semibold text-slate-900">{{ number_format($stats['active_loans'] ?? 0) }}</p>
                     </div>
                 </div>
@@ -48,7 +48,7 @@
                         <x-icon name="circle-dollar-sign" class="w-5 h-5" />
                     </div>
                     <div>
-                        <p class="text-[11px] uppercase tracking-[0.18em] text-slate-500">Total Borrowed</p>
+                        <p class="text-xs uppercase tracking-[0.18em] text-slate-500">Total Borrowed</p>
                         <p class="text-2xl font-semibold text-slate-900"><span class="dh-money">{{ $currencySymbol ?? '₹' }}{{ \App\Support\IndianNumber::format($stats['total_borrowed'] ?? 0, 2) }}</span></p>
                     </div>
                 </div>
@@ -59,7 +59,7 @@
                         <x-icon name="calculator" class="w-5 h-5" />
                     </div>
                     <div>
-                        <p class="text-[11px] uppercase tracking-[0.18em] text-slate-500">Total Interest Paid</p>
+                        <p class="text-xs uppercase tracking-[0.18em] text-slate-500">Total Interest Paid</p>
                         <p class="text-2xl font-semibold text-slate-900"><span class="dh-money">{{ $currencySymbol ?? '₹' }}{{ \App\Support\IndianNumber::format($stats['total_interest_paid'] ?? 0, 2) }}</span></p>
                     </div>
                 </div>
