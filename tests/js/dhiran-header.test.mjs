@@ -57,7 +57,7 @@ test('cached navigation restores the one original heading before its subtitle', 
 
 test('mobile back navigation is hidden in the source, never offered in More; desktop retains it', () => {
     const { component } = rig();
-    const back = { textContent: 'All Loans', dataset: {}, classList: classes() };
+    const back = { textContent: 'All Loans', dataset: { dhMobileBack: 'true' }, classList: classes() };
     const receipt = { textContent: 'Pledge Receipt', dataset: { dhMobilePin: 'true' }, classList: classes() };
     const tag = { textContent: 'Item Tag', dataset: {}, classList: classes() };
     const sourceActions = [];

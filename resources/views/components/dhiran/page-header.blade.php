@@ -59,13 +59,13 @@
                 this.$el.classList.add('dh-title-in-strip');
             }
         },
+        // Which actions stay on the bar comes from data attributes the page sets (data-dh-mobile-pin, data-dh-mobile-back), never from the
+        // words on the button, so a translated label behaves the same.
         dhIsPinnedHeaderAction(el) {
-            const label = (el.textContent || '').trim().replace(/\s+/g, ' ').toLowerCase();
-            return el.dataset.dhMobilePin === 'true' || el.classList.contains('btn-primary') || label.startsWith('back') || label === 'dashboard' || label === 'all loans';
+            return el.dataset.dhMobilePin === 'true' || el.dataset.dhMobileBack === 'true' || el.classList.contains('btn-primary');
         },
         dhPreparePinnedHeaderAction(el) {
-            const label = (el.textContent || '').trim().replace(/\s+/g, ' ').toLowerCase();
-            if (label.startsWith('back')) {
+            if (el.dataset.dhMobileBack === 'true') {
                 el.dataset.dhMobileLabel = 'Back';
             } else {
                 delete el.dataset.dhMobileLabel;
@@ -78,11 +78,6 @@
             this.dhHeaderActionsOpen = false;
             this.dhHeaderSource.classList.remove('dh-has-pinned-actions');
             const mobile = window.matchMedia('(max-width: 767.98px)').matches;
-            this.dhHeaderOriginalActions.forEach((el) => {
-                const label = (el.textContent || '').trim().replace(/\s+/g, ' ').toLowerCase();
-                if (/^back\b/.test(label) || label === 'all loans') el.dataset.dhMobileBack = 'true';
-            });
-
             // Phones fold every secondary action into the More menu; tablets only when the page has more than three (never a wrapped toolbar).
             const fold = this.dhHeaderMedia.matches || (window.matchMedia('(max-width: 1023.98px)').matches && this.dhHeaderOriginalActions.length > 3);
             if (!fold) {
@@ -171,7 +166,7 @@
                 <button type="button" class="dh-header-mobile-fab-toggle"
                         x-on:click.stop="dhHeaderActionsOpen = !dhHeaderActionsOpen"
                         x-bind:aria-expanded="dhHeaderActionsOpen.toString()"
-                        aria-label="More actions">
+                        aria-label="More actions for this page" title="More actions for this page">
                     <svg x-show="!dhHeaderActionsOpen" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
                     <x-icon name="x" x-show="dhHeaderActionsOpen" x-cloak />
                 </button>
