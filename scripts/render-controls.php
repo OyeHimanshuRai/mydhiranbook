@@ -14,6 +14,7 @@ $cases = [
     'select passes model' => ['<x-ui.select name="m" x-model="v" @change="go()"><option>a</option></x-ui.select>', ['x-model="v"', '@change="go()"', 'class="kc-select"']],
     'button legacy classes' => ['<x-ui.button variant="primary" legacy type="submit">Go</x-ui.button>', ['kc-btn kc-btn--primary btn btn-primary', 'type="submit"']],
     'button plain' => ['<x-ui.button>Go</x-ui.button>', ['class="kc-btn kc-btn--secondary"', 'type="button"']],
+    'input attrs array' => ['<x-ui.input name="mobile" id="bc-mobile" :old="false" :attrs="[\'inputmode\' => \'numeric\', \'data-rule\' => \'mobile\']" />', ['inputmode="numeric"', 'data-rule="mobile"', 'id="bc-mobile"', 'kc-input']],
     'settings save button' => ['<x-ui.button legacy variant="primary" type="submit" class="rs-save" disabled ::disabled="saving || !dirty" ::aria-busy="saving"><span>Save</span></x-ui.button>', ['rs-save', 'btn btn-primary', ' disabled', ':disabled="saving || !dirty"', ':aria-busy="saving"', 'type="submit"']],
     'settings discard button' => ['<x-ui.button legacy class="rs-discard" hidden ::hidden="!dirty" @click="discard()">Discard</x-ui.button>', ['rs-discard', 'btn btn-secondary', ' hidden', ':hidden="!dirty"', '@click="discard()"', 'type="button"']],
     'staff disabled add' => ['<x-ui.button legacy disabled aria-describedby="st-limit-help">Add</x-ui.button>', ['aria-describedby="st-limit-help"', ' disabled', 'btn btn-secondary']],

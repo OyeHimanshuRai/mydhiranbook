@@ -10,13 +10,14 @@
 
     @php
         // [name, label, type, required, maxlength, extra attributes]
+        $masked = $editing && filled($customer->id_number) ? \App\Support\AadhaarMask::mask($customer->id_number) : null;
         $fields = [
-            ['first_name', 'First name', 'text', true, 255, 'autofocus'],
-            ['last_name', 'Last name', 'text', false, 255, ''],
-            ['mobile', 'Mobile number', 'tel', true, 10, 'inputmode="numeric" placeholder="10 digits" data-rule="mobile"'],
-            ['pan', 'PAN', 'text', false, 10, 'placeholder="ABCDE1234F" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase" data-rule="pan"'],
-            ['id_number', 'Aadhaar card', 'text', false, 50, $editing && filled($customer->id_number) ? 'inputmode="numeric" placeholder="Saved' . (\App\Support\AadhaarMask::mask($customer->id_number) ? ' (' . \App\Support\AadhaarMask::mask($customer->id_number) . ')' : '') . '. Leave blank to keep it."' : 'inputmode="numeric" placeholder="12 digits, e.g. 1234 5678 9012"'],
-            ['state_code', 'GST state code', 'text', false, 5, 'placeholder="e.g. 27" inputmode="numeric"'],
+            ['first_name', 'First name', 'text', true, 255, ['autofocus' => true]],
+            ['last_name', 'Last name', 'text', false, 255, []],
+            ['mobile', 'Mobile number', 'tel', true, 10, ['inputmode' => 'numeric', 'placeholder' => '10 digits', 'data-rule' => 'mobile']],
+            ['pan', 'PAN', 'text', false, 10, ['placeholder' => 'ABCDE1234F', 'autocapitalize' => 'characters', 'spellcheck' => 'false', 'style' => 'text-transform:uppercase', 'data-rule' => 'pan']],
+            ['id_number', 'Aadhaar card', 'text', false, 50, ['inputmode' => 'numeric', 'placeholder' => $editing && filled($customer->id_number) ? 'Saved' . ($masked ? ' (' . $masked . ')' : '') . '. Leave blank to keep it.' : '12 digits, e.g. 1234 5678 9012']],
+            ['state_code', 'GST state code', 'text', false, 5, ['placeholder' => 'e.g. 27', 'inputmode' => 'numeric']],
         ];
     @endphp
 
@@ -56,19 +57,18 @@
                         @foreach($fields as [$f, $label, $type, $req, $max, $extra])
                             <div class="fm-field">
                                 <label class="fm-label" for="bc-{{ $f }}">{{ $label }}@if($req) <x-req />@endif</label>
-                                <input type="{{ $type }}" id="bc-{{ $f }}" name="{{ $f }}" value="{{ old($f, $editing && $f !== 'id_number' ? $customer->{$f} : null) }}" @if($req) required aria-required="true" @endif maxlength="{{ $max }}" class="fm-control" autocomplete="off" {!! $extra !!}
-                                       @error($f) aria-invalid="true" aria-describedby="bc-err-{{ $f }}" @enderror>
+                                <x-ui.input :type="$type" :name="$f" :id="'bc-'.$f" :value="old($f, $editing && $f !== 'id_number' ? $customer->{$f} : null)" :old="false" :required="$req" :aria-required="$req ? 'true' : null" :maxlength="$max" class="fm-control" autocomplete="off" :attrs="$extra" :aria-describedby="$errors->has($f) ? 'bc-err-'.$f : null" />
                                 @error($f)<p class="fm-error" id="bc-err-{{ $f }}" role="alert"><x-icon name="circle-alert" size="16" />{{ $message }}</p>@enderror
                             </div>
                         @endforeach
                         <div class="fm-field fm-wide">
                             <label class="fm-label" for="bc-address">Address</label>
-                            <textarea id="bc-address" name="address" rows="3" maxlength="500" class="fm-control" @error('address') aria-invalid="true" aria-describedby="bc-err-address" @enderror>{{ old('address', $editing ? $customer->address : null) }}</textarea>
+                            <x-ui.textarea name="address" id="bc-address" rows="3" maxlength="500" class="fm-control" :aria-describedby="$errors->has('address') ? 'bc-err-address' : null">{{ old('address', $editing ? $customer->address : null) }}</x-ui.textarea>
                             @error('address')<p class="fm-error" id="bc-err-address" role="alert"><x-icon name="circle-alert" size="16" />{{ $message }}</p>@enderror
                         </div>
                         <div class="fm-field fm-wide">
                             <label class="fm-label" for="bc-notes">Notes</label>
-                            <textarea id="bc-notes" name="notes" rows="2" maxlength="1000" class="fm-control" @error('notes') aria-invalid="true" aria-describedby="bc-err-notes" @enderror>{{ old('notes', $editing ? $customer->notes : null) }}</textarea>
+                            <x-ui.textarea name="notes" id="bc-notes" rows="2" maxlength="1000" class="fm-control" :aria-describedby="$errors->has('notes') ? 'bc-err-notes' : null">{{ old('notes', $editing ? $customer->notes : null) }}</x-ui.textarea>
                             @error('notes')<p class="fm-error" id="bc-err-notes" role="alert"><x-icon name="circle-alert" size="16" />{{ $message }}</p>@enderror
                         </div>
                     </div>
@@ -78,8 +78,8 @@
             <div class="fm-bar" role="region" aria-label="Save this customer">
                 <p class="fm-bar-text">{{ $editing ? 'Every change is saved with who made it.' : 'You can start a loan for them right after.' }}</p>
                 <div class="fm-bar-acts">
-                    <a href="{{ $editing ? route('dhiran.borrowers.show', $customer) : route('dhiran.borrowers.index') }}" class="btn btn-secondary">Cancel</a>
-                    <button type="submit" class="btn btn-primary" :disabled="busy" :aria-busy="busy.toString()"><x-icon name="save" size="16" /> <span x-text="busy ? 'Saving…' : '{{ $editing ? 'Save changes' : 'Save customer' }}'">{{ $editing ? 'Save changes' : 'Save customer' }}</span></button>
+                    <x-ui.button legacy :href="$editing ? route('dhiran.borrowers.show', $customer) : route('dhiran.borrowers.index')">Cancel</x-ui.button>
+                    <x-ui.button legacy variant="primary" type="submit" ::disabled="busy" ::aria-busy="busy.toString()"><x-icon name="save" size="16" /> <span x-text="busy ? 'Saving…' : '{{ $editing ? 'Save changes' : 'Save customer' }}'">{{ $editing ? 'Save changes' : 'Save customer' }}</span></x-ui.button>
                 </div>
             </div>
         </form>
