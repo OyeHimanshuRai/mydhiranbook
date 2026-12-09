@@ -67,7 +67,6 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 }
 .dh-app textarea.fm-control { resize: vertical; line-height: 1.45; }
 .dh-app .fm-control:hover { border-color: var(--dh-muted); }
-.dh-app .fm-control:focus-visible { outline: 2px solid var(--dh-focus); outline-offset: 1px; border-color: var(--dh-focus); }
 .dh-app .fm-control::placeholder { color: var(--dh-subtle); }
 .dh-app .fm-control:disabled { background: var(--dh-muted-surface); color: var(--dh-muted); cursor: not-allowed; }
 .dh-app .fm-control[aria-invalid="true"], .dh-app .fm-control.is-invalid { border-color: var(--dh-danger); background: var(--dh-danger-soft); }
@@ -78,10 +77,8 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 /* A unit beside the number (₹, g, %, months): the label stays short and the number is read in context. */
 .dh-app .fm-affix { display: flex; align-items: stretch; min-width: 0; background: var(--dh-field); border: 1px solid var(--kh-field-edge); border-radius: var(--r-sm); overflow: hidden; }
 .dh-app .fm-affix:hover { border-color: var(--dh-muted); }
-.dh-app .fm-affix:focus-within { outline: 2px solid var(--dh-focus); outline-offset: 1px; border-color: var(--dh-focus); }
 .dh-app .fm-affix.is-invalid { border-color: var(--dh-danger); background: var(--dh-danger-soft); }
 .dh-app .fm-affix .fm-control { flex: 1 1 auto; border: 0; border-radius: 0; background: transparent; outline: 0; }
-.dh-app .fm-affix .fm-control:focus-visible { outline: 0; }
 .dh-app .fm-unit { flex: none; display: flex; align-items: center; padding: 0 var(--sp-3); font-size: var(--fl-fs-body); font-weight: 600; white-space: nowrap; color: var(--dh-ink-soft); background: var(--dh-muted-surface); }
 .dh-app .fm-unit--pre { border-right: 1px solid var(--ui-field-edge); }
 .dh-app .fm-unit--suf { border-left: 1px solid var(--ui-field-edge); }
@@ -218,7 +215,6 @@ html:has(.fm-bar), .dh-scroll:has(.fm-bar) { scroll-padding-bottom: 8rem; }
 .dh-app .fm-flow .fm-flow-name { min-width: 0; }
 .dh-app .fm-drop { position: relative; display: grid; place-items: center; gap: var(--sp-1); min-height: 9rem; padding: var(--sp-4); text-align: center; background: var(--dh-muted-surface); border: 1px solid var(--kh-btn-edge); border-radius: var(--r-md); color: var(--dh-ink-soft); }
 .dh-app .fm-drop:hover { border-color: var(--dh-muted); }
-.dh-app .fm-drop:focus-within { outline: 2px solid var(--dh-focus); outline-offset: 2px; border-color: var(--dh-focus); }
 .dh-app .fm-drop.is-invalid { border-color: var(--dh-danger); background: var(--dh-danger-soft); }
 .dh-app .fm-drop input[type="file"] { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .dh-app .fm-drop strong { font-size: var(--fl-fs-h3); color: var(--dh-ink); overflow-wrap: anywhere; }

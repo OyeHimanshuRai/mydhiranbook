@@ -84,16 +84,12 @@
 .kc-textarea[class], .dset-textarea[class], .dh-app textarea { min-height: calc(var(--_h, var(--ctl-md)) * 2); padding-block: var(--sp-2); }
 .kc-input[class]::placeholder, .kc-textarea[class]::placeholder, .dset-input[class]::placeholder, .dh-app :is(input, select, textarea)::placeholder { color: var(--kh-text-3); font-weight: 400; opacity: 1; }
 .kc-input[class]:hover:not(:disabled), .kc-select[class]:hover:not(:disabled), .kc-textarea[class]:hover:not(:disabled), .dh-app :is(input, select, textarea):hover:not(:disabled) { border-color: var(--kh-text-3); }
-.kc-input[class]:focus, .kc-select[class]:focus, .kc-textarea[class]:focus, .dset-input[class]:focus, .dset-textarea[class]:focus, .dh-form-control[class]:focus, .dh-app :is(input, select, textarea):focus {
-    outline: 2px solid var(--kh-focus); outline-offset: 2px; border-color: var(--kh-ink); box-shadow: none;
-}
 .kc-input[class]:disabled, .kc-select[class]:disabled, .kc-textarea[class]:disabled, .dh-app :is(input, select, textarea):disabled { background-color: var(--kh-wash); color: var(--kh-text-3); cursor: not-allowed; }
 .kc-input[class][aria-invalid="true"], .kc-select[class][aria-invalid="true"], .kc-textarea[class][aria-invalid="true"], .dh-app :is(input, select, textarea)[aria-invalid="true"], .dh-app .is-invalid :is(input, select, textarea) { border-color: var(--kh-err); }
 .kc-input[class][aria-invalid="true"] { animation: kc-shake var(--dur-3) var(--ease-out) 1; }
 .dh-app :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--kh-ink); }
 /* A field with a leading or trailing adornment (money prefix, unit): the wrapper draws the box, the control inside is bare. */
 .kc-affix { display: flex; align-items: center; min-height: var(--ctl-md); border: 1px solid var(--kh-field-edge); border-radius: var(--kh-radius); background: var(--kh-panel); overflow: hidden; }
-.kc-affix:focus-within { outline: 2px solid var(--kh-focus); outline-offset: 2px; border-color: var(--kh-ink); }
 .kc-affix > span { padding-inline: var(--ctl-px-input); color: var(--kh-text-3); background: var(--kh-wash); align-self: stretch; display: inline-flex; align-items: center; }
 .kc-affix > :is(input) { flex: 1; min-width: 0; border: 0 !important; outline: 0 !important; background: transparent; min-height: 0; align-self: stretch; }
 
@@ -115,7 +111,6 @@
     background: var(--kh-panel); border: 1px solid var(--kh-field-edge); border-radius: var(--kh-radius);
 }
 .kc-search:hover { border-color: var(--kh-text-3); }
-.kc-search:focus-within { border-color: var(--kh-ink); outline: 2px solid var(--kh-focus); outline-offset: 2px; }
 .kc-search > svg { flex: none; width: var(--icon-md); height: var(--icon-md); }
 .kc-search input {
     flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent !important; box-shadow: none !important; border-radius: 0;
@@ -383,3 +378,30 @@ html :is(.kc-btn, .btn, .ui-btn):active:not(:disabled):not([aria-disabled="true"
 .kc-fsel .kc-select[class] { width: 100%; }
 .dh-fbar-row:has(.kc-fsel) { flex-wrap: wrap; }
 @media (max-width: 767.98px) { .kc-fsel { flex: 1 1 100%; min-width: 0; } }
+
+/* ==== Focus: one look for every field. Clicking or tapping into a field (or a box that wraps one: search, money/unit fields, the photo drop zone) turns its
+   1px border navy and adds a soft 3px glow; no outline, no offset ring, so there is never a double line. An invalid field glows red instead. Dropdowns and
+   the drop zone glow stronger when reached by keyboard. Buttons and links keep their separate 2px offset ring, but only for keyboard focus.
+   Focus is never removed: the navy border and glow are the indicator (forced-colors mode gets a real outline). !important only here, so the many
+   page-level field rules that used to stack their own outlines cannot come back. ==== */
+:where(.kc-input, .kc-select, .kc-textarea, .dset-input, .dset-textarea, .dh-form-control, .dh-native-select, .fm-control, .st-control,
+    .ui-input input, .adm-search input, .adm-field :is(input, select, textarea),
+    .dh-app :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea)), :where(.kc-affix, .fm-affix, .st-affix, .kc-search, .fm-drop) { transition: border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out); }
+:where(.kc-input, .kc-select, .kc-textarea, .dset-input, .dset-textarea, .dh-form-control, .dh-native-select, .fm-control, .st-control,
+    .ui-input input, .adm-search input, .adm-field :is(input, select, textarea),
+    .dh-app :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea)):focus:not(:disabled), :where(.kc-affix, .fm-affix, .st-affix, .kc-search, .fm-drop):focus-within {
+    outline: 0 !important; border-color: var(--kh-ink) !important; box-shadow: var(--kh-focus-glow) !important;
+}
+:where(.kc-select, .dh-native-select, .dh-app select, .fm-drop):is(:focus-visible, :has(:focus-visible)):not(:disabled) { box-shadow: var(--kh-focus-glow-key) !important; }
+:where(.kc-input, .kc-select, .kc-textarea, .dset-input, .dset-textarea, .dh-form-control, .dh-native-select, .fm-control, .st-control,
+    .ui-input input, .adm-search input, .adm-field :is(input, select, textarea),
+    .dh-app :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea))[aria-invalid="true"]:focus:not(:disabled), :where(.kc-affix, .fm-affix, .st-affix, .kc-search, .fm-drop).is-invalid:focus-within {
+    border-color: var(--kh-err) !important; box-shadow: var(--kh-focus-glow-err) !important;
+}
+:is(.kc-affix, .fm-affix, .st-affix, .kc-search, .fm-drop) :is(input, select, textarea):focus { outline: 0 !important; box-shadow: none !important; }
+:where(a, button, summary, [role="button"]):focus:not(:focus-visible) { outline: none; }
+@media (forced-colors: active) {
+    :where(.kc-input, .kc-select, .kc-textarea, .dset-input, .dset-textarea, .dh-form-control, .dh-native-select, .fm-control, .st-control,
+    .ui-input input, .adm-search input, .adm-field :is(input, select, textarea),
+    .dh-app :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea)):focus, :where(.kc-affix, .fm-affix, .st-affix, .kc-search, .fm-drop):focus-within { outline: 2px solid Highlight !important; outline-offset: 1px; }
+}

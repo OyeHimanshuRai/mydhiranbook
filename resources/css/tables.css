@@ -103,8 +103,6 @@
 
 .jf-table a:focus-visible,
 .jf-table button:focus-visible,
-.jf-table select:focus-visible,
-.jf-table input:focus-visible,
 .jf-table summary:focus-visible {
     outline: 2px solid var(--jf-t-focus);
     outline-offset: 2px;

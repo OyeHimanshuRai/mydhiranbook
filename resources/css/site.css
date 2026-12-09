@@ -61,7 +61,6 @@
     background: var(--dh-field); color: var(--dh-ink); font: 400 var(--fs-base)/1.4 var(--font-body); transition: border-color .15s; }
 .ui-input input::placeholder { color: #75849a; }
 .ui-input input:hover { border-color: var(--kh-text-3); }
-.ui-input input:focus { outline: 2px solid var(--kh-focus); outline-offset: 2px; border-color: var(--kh-ink); }
 .ui-field.has-err input { border-color: var(--dh-danger); background: var(--dh-danger-soft); }
 .ui-hint { margin: var(--sp-2) 0 0 !important; font-size: var(--fs-xs); color: var(--dh-muted); }
 .ui-err { margin: var(--sp-2) 0 0 !important; font-size: var(--fs-sm); font-weight: 600; color: var(--dh-danger); }

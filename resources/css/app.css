@@ -970,13 +970,7 @@ select {
     background-size: 14px;
 }
 
-/* Consistent focus ring for all controls */
-select:focus,
-input[type='date']:focus {
-    outline: none;
-    border-color: var(--kh-ink);
-    box-shadow: 0 0 0 3px rgba(26, 42, 74, 0.12);
-}
+/* Field focus: one shared style in components.css ("Focus"). */
 
 /* Override Webkit date picker icon for consistent look */
 input[type='date']::-webkit-calendar-picker-indicator {

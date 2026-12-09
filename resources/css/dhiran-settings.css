@@ -41,7 +41,6 @@
     -webkit-appearance: none; appearance: none;
 }
 .dh-app .st-control:hover { border-color: var(--dh-muted); }
-.dh-app .st-control:focus-visible { outline: 2px solid var(--dh-focus); outline-offset: 1px; border-color: var(--dh-focus); }
 .dh-app .st-control::placeholder { color: var(--dh-subtle); }
 .dh-app .st-control:disabled { background: var(--dh-muted-surface); color: var(--dh-muted); cursor: not-allowed; }
 .dh-app .st-control.is-invalid, .dh-app .st-affix.is-invalid { border-color: var(--dh-danger); background: var(--dh-danger-soft); }
@@ -50,9 +49,7 @@
 /* Unit beside the number (₹, %, months, days): the label stays short and the number is read in context. */
 .dh-app .st-affix { display: flex; align-items: stretch; min-width: 0; background: var(--dh-field); border: 1px solid var(--kh-field-edge); border-radius: var(--r-sm); overflow: hidden; }
 .dh-app .st-affix:hover { border-color: var(--dh-muted); }
-.dh-app .st-affix:focus-within { outline: 2px solid var(--dh-focus); outline-offset: 1px; border-color: var(--dh-focus); }
 .dh-app .st-affix .st-control { flex: 1 1 auto; min-width: 0; border: 0; border-radius: 0; background: transparent; outline: 0; }
-.dh-app .st-affix .st-control:focus-visible { outline: 0; }
 .dh-app .st-unit {
     flex: none; display: flex; align-items: center; padding: 0 var(--sp-3); font-size: var(--fl-fs-body); font-weight: 600; white-space: nowrap;
     color: var(--dh-ink-soft); background: var(--dh-muted-surface);

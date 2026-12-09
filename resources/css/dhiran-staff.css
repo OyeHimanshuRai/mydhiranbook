@@ -10,7 +10,7 @@ body.dh-app .content-inner.settings-shell {
 }
 
 /* No persistent click halo; keyboard users retain a plain, themed indicator. */
-body.dh-app main .content-inner.settings-shell .settings-content :is(input, select, textarea, button, a):focus {
+body.dh-app main .content-inner.settings-shell .settings-content :is(button, a):focus {
     box-shadow: none !important;
 }
 
@@ -23,10 +23,6 @@ body.dh-app .settings-shell :is(button, a):focus-visible {
     outline-offset: -2px;
 }
 
-body.dh-app .settings-shell :is(input, select, textarea):focus {
-    outline: none !important;
-    border-color: var(--kh-ink) !important;
-}
 
 /* Tab-specific surfaces use the same treatment, without changing their forms. */
 

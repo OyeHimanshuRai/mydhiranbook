@@ -96,6 +96,16 @@
         <x-ui.filter-select name="show" label="Loan state" selected="active" :options="[['', 'All', 26], ['active', 'Active loan', 19], ['paid', 'Fully paid', 2], ['none', 'No loan yet', 5]]" />
     </form>
 </x-ui.card>
+<x-ui.card title="Focus" id="focus">
+    <p class="kc-muted">Click or tab into each: a navy 1px border and a soft glow, no outline. The red one is invalid. Buttons keep their ring for keyboard only.</p>
+    <div class="kc-btn-group">
+        <div class="kc-search" style="max-width:16rem"><x-icon name="search" size="20" /><input type="search" placeholder="Search" aria-label="Search focus demo"></div>
+        <x-ui.input name="focus_demo" placeholder="Text field" style="max-width:14rem" />
+        <x-ui.input name="focus_bad" placeholder="Invalid field" :invalid="true" style="max-width:14rem" />
+        <x-ui.select name="focus_sel" style="max-width:10rem"><option>Choose</option><option>One</option></x-ui.select>
+        <x-ui.button>Button</x-ui.button>
+    </div>
+</x-ui.card>
 <x-ui.card title="Scrollbars" id="scrollbars">
     <p class="kc-muted">One slim rounded bar everywhere; it darkens and thickens under the pointer. Phones keep their own.</p>
     <div class="dh-table-wrap" tabindex="0" role="region" aria-label="Wide scrolling table" style="max-height:9rem;overflow:auto;border:1px solid var(--kh-rule);border-radius:var(--kh-radius)">

@@ -72,7 +72,6 @@
 .adm-back { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: var(--sp-1); font-size: var(--fs-sm); font-weight: 600; }
 .adm-search { display: flex; gap: var(--sp-2); width: 100%; max-width: 380px; }
 .adm-search input { flex: 1; min-width: 0; border: 1px solid var(--kh-field-edge); border-radius: var(--kh-radius); background: var(--dh-field); color: var(--dh-ink); font: 400 var(--fs-base)/1.4 var(--font-body); }
-.adm-search input:focus { outline: 2px solid var(--kh-focus); outline-offset: 2px; border-color: var(--kh-ink); }
 
 /* ---- panels ---- */
 .adm-panel { background: var(--dh-card); border: 0; border-radius: var(--kh-radius-card); box-shadow: var(--dh-card-shadow); margin-bottom: var(--sp-5); min-width: 0; overflow: hidden; }
@@ -133,7 +132,6 @@
 .adm-field label, .adm-legend { display: block; margin-bottom: var(--sp-2); font-size: var(--fs-sm); font-weight: 600; color: var(--dh-ink); }
 .adm-field :is(input:not([type=checkbox]), select, textarea) { width: 100%; border: 1px solid var(--kh-field-edge); border-radius: var(--kh-radius); background: var(--dh-field); color: var(--dh-ink); font: 400 var(--fs-base)/1.4 var(--font-body); }
 .adm-field :is(input, select, textarea):hover { border-color: var(--kh-text-3); }
-.adm-field :is(input, select, textarea):focus { outline: 2px solid var(--kh-focus); outline-offset: 2px; border-color: var(--kh-ink); }
 .adm-field input::placeholder { color: #75849a; }
 .adm-field.has-err :is(input, select) { border-color: var(--dh-danger); background: var(--dh-danger-soft); }
 .adm-hint { margin: var(--sp-2) 0 0 !important; font-size: var(--fs-xs); color: var(--dh-muted); }

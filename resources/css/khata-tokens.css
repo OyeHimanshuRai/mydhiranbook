@@ -82,6 +82,9 @@
     --elev-1: 0 0 0 1px rgba(29, 34, 48, .035), 0 1px 3px rgba(29, 34, 48, .08);
     --elev-2: 0 0 0 1px rgba(29, 34, 48, .04), 0 6px 20px rgba(29, 34, 48, .14);
     --kh-lift: 0 12px 32px rgba(26, 17, 20, .22), 0 2px 6px rgba(26, 17, 20, .12);
+    --kh-focus-glow: 0 0 0 3px color-mix(in srgb, var(--kh-ink) 14%, transparent);      /* a field you clicked or tapped into */
+    --kh-focus-glow-key: 0 0 0 3px color-mix(in srgb, var(--kh-ink) 28%, transparent);  /* a dropdown or drop zone reached by keyboard */
+    --kh-focus-glow-err: 0 0 0 3px color-mix(in srgb, var(--kh-err) 18%, transparent);
     --kh-scroll-size: 10px;
     --kh-scroll-track: transparent;
     --kh-scroll-thumb: color-mix(in srgb, var(--kh-ink) 28%, transparent);
