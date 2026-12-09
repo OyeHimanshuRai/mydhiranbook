@@ -1125,13 +1125,20 @@
                     }
                 },
 
-                // An item the clerk has typed into is never dropped by a stray tap: ask first.
-                async confirmRemove(index) {
-                    const i = this.items[index];
-                    const typed = (i.description || '').trim() || i.gross_weight > 0 || i.market_value > 0 || i.photos.length || i.photoPending;
-                    // the app's own dialog (focus trap, Esc); the native box is only the fallback if the script is missing
-                    const ask = window.confirmDialog || ((m) => Promise.resolve(window.confirm(m)));
-                    if (!typed || await ask('Remove item ' + (index + 1) + (i.description ? ' (' + i.description.trim() + ')' : '') + ' from this loan? What you typed for it, and its photos, are dropped.')) this.removeItem(index);
+                // A removed item is not asked about: it goes at once and a toast offers Undo for a few seconds (nothing is posted either way,
+                // the form is still open). Its photo previews are released only when the Undo window ends.
+                confirmRemove(index) {
+                    if (this.items.length <= 1) return;
+                    const item = this.items[index];
+                    const typed = (item.description || '').trim() || item.gross_weight > 0 || item.market_value > 0 || item.photos.length || item.photoPending;
+                    if (!typed || !window.toast?.show) { this.removeItem(index); return; }
+                    this.items.splice(index, 1);
+                    this.schedulePreview();
+                    window.toast.show({
+                        message: 'Item ' + (index + 1) + (item.description ? ' (' + item.description.trim() + ')' : '') + ' removed',
+                        undo: () => { this.items.splice(Math.min(index, this.items.length), 0, item); this.schedulePreview(); },
+                        commit: () => item.photos.forEach(shot => URL.revokeObjectURL(shot.url)),
+                    });
                 },
 
                 // "Gold rate today" fills each gold item's rate that is empty or still the previous rate; a rate typed per item is kept.

@@ -74,7 +74,13 @@
                   purities: { gold: [24, 22, 20, 18, 14], silver: [999, 958, 925, 900, 800] },
                   add() { this.items.push({ description: '', metal_type: 'gold', purity: '22', gross_weight: '', stone_weight: '', rate_per_gram_at_pledge: '', market_value: '' }) },
                   remove(i) { if (this.items.length > 1) this.items.splice(i, 1) },
-                  async confirmRemove(i) { const t = this.items[i]; const ask = window.confirmDialog || ((m) => Promise.resolve(window.confirm(m))); if (!(t.description || '').trim() && !t.gross_weight && !t.market_value || await ask('Remove item ' + (i + 1) + ' from this loan? What you typed for it is dropped.')) this.remove(i) },
+                  confirmRemove(i) {
+                      const t = this.items[i];
+                      if (this.items.length <= 1) return;
+                      if (!(t.description || '').trim() && !t.gross_weight && !t.market_value || !window.toast?.show) return this.remove(i);
+                      this.items.splice(i, 1);
+                      window.toast.show({ message: 'Item ' + (i + 1) + ' removed', undo: () => this.items.splice(Math.min(i, this.items.length), 0, t) });
+                  },
               }">
             @csrf <x-dhiran.once />
 
