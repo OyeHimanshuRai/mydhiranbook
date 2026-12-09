@@ -90,6 +90,12 @@
         <x-ui.button variant="danger" data-ui="md" onclick="document.getElementById('demoConfirm').showModal()">Cancel loan…</x-ui.button>
     </div>
 </x-ui.card>
+<x-ui.card title="List filter dropdown" id="filter-select">
+    <form method="GET" action="#" class="dh-fbar-row" style="display:flex;gap:var(--sp-2);flex-wrap:wrap">
+        <div class="kc-search" style="flex:1 1 14rem"><x-icon name="search" size="20" /><input type="search" name="search" placeholder="Search" aria-label="Search"></div>
+        <x-ui.filter-select name="show" label="Loan state" selected="active" :options="[['', 'All', 26], ['active', 'Active loan', 19], ['paid', 'Fully paid', 2], ['none', 'No loan yet', 5]]" />
+    </form>
+</x-ui.card>
 <x-ui.card title="Scrollbars" id="scrollbars">
     <p class="kc-muted">One slim rounded bar everywhere; it darkens and thickens under the pointer. Phones keep their own.</p>
     <div class="dh-table-wrap" tabindex="0" role="region" aria-label="Wide scrolling table" style="max-height:9rem;overflow:auto;border:1px solid var(--kh-rule);border-radius:var(--kh-radius)">

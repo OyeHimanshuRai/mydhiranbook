@@ -17,24 +17,20 @@
         {{-- Search: live, outside the results frame so typing never leaves the box --}}
         <div class="dh-fbar">
             <form method="GET" action="{{ route('dhiran.borrowers.index') }}">
-                @if($show ?? null)<input type="hidden" name="show" value="{{ $show }}">@endif
                 <div class="dh-fbar-row">
                     <x-dhiran.search :value="request('search', '')" placeholder="Search name, mobile, or code" label="Search customers" />
+                    {{-- Where their loans stand (the counts do not depend on the search) --}}
+                    <x-ui.filter-select name="show" label="Loan state" :selected="$show ?? ''" :options="[
+                        ['', 'All', $tabCounts['all'] ?? 0],
+                        ['active', 'Active loan', $tabCounts['active'] ?? 0],
+                        ['paid', 'Fully paid', $tabCounts['paid'] ?? 0],
+                        ['none', 'No loan yet', $tabCounts['none'] ?? 0],
+                    ]" />
                 </div>
             </form>
         </div>
 
         <turbo-frame id="dh-results" target="_top">
-        {{-- Where their loans stand --}}
-        <nav class="dh-tabs" aria-label="Filter customers">
-            @foreach(['' => 'All', 'active' => 'Active loan', 'paid' => 'Fully paid', 'none' => 'No loan yet'] as $key => $tabLabel)
-                <a href="{{ route('dhiran.borrowers.index', array_filter(['show' => $key, 'search' => request('search')])) }}"
-                   @if(($show ?? '') === $key) aria-current="page" @endif class="dh-tab">
-                    {{ $tabLabel }} <span class="dh-tab-count">{{ $tabCounts[$key === '' ? 'all' : $key] ?? 0 }}</span>
-                </a>
-            @endforeach
-        </nav>
-
         @if(count($borrowers))
                 <x-dhiran.table label="Customer records" plain>
                             <thead>

@@ -376,3 +376,10 @@ html[data-motion-mode="reduced"] .kc-tabs[data-slide-on]::after { transition-dur
 
 /* Press feedback: every button sinks 1px while held (skipped when Motion is Off). */
 html :is(.kc-btn, .btn, .ui-btn):active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(1px); }
+
+/* List filter dropdown (x-ui.filter-select): same height as the search box beside it; on phones it takes its own row. */
+.kc-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.kc-fsel { flex: 0 0 auto; min-width: 12rem; }
+.kc-fsel .kc-select[class] { width: 100%; }
+.dh-fbar-row:has(.kc-fsel) { flex-wrap: wrap; }
+@media (max-width: 767.98px) { .kc-fsel { flex: 1 1 100%; min-width: 0; } }
