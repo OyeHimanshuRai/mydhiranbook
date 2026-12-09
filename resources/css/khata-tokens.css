@@ -64,8 +64,16 @@
     --kh-fs-label: 0.75rem;                   /* 12px ledger labels */
     --kh-label-track: 0.06em;
 
-    /* control sizes come from ui-fluid.css (44px touch, 40px desktop) */
-    --kh-ctl-h: var(--fl-ctl-h, 44px);
+    /* control sizes: the ONE scale (design system section 0). The 44 -> 40 switch happens only here, at 1024px. */
+    --ctl-sm: 32px;                          /* dense rows and toolbars; desktop look, hit area stays 44 */
+    --ctl-md: 44px;                          /* default: every button, input, select, search, tab, pager (phone and tablet) */
+    --ctl-lg: 48px;                          /* one main call to action: auth, onboarding, sticky save bar */
+    --ctl-hit: 44px;                         /* minimum tap target, always */
+    --ctl-px-sm: 12px; --ctl-px-md: 16px; --ctl-px-lg: 20px; --ctl-px-input: 12px;
+    --ctl-fs-sm: 0.875rem;                   /* 14: sm buttons and chips */
+    --ctl-fs: 1rem;                          /* 16: md and lg buttons, every input (16 stops the iOS focus zoom) */
+    --icon-sm: 16px; --icon-md: 20px; --icon-lg: 24px;
+    --kh-ctl-h: var(--ctl-md);
     --kh-pad: var(--fl-card-pad, 16px);
     --kh-gap: var(--fl-gap, 12px);
 
@@ -76,6 +84,14 @@
     --kh-lift: 0 12px 32px rgba(26, 17, 20, .22), 0 2px 6px rgba(26, 17, 20, .12);
     --kh-scroll-thumb: color-mix(in srgb, var(--kh-ink) 35%, transparent);
     --kh-scroll-thumb-hover: color-mix(in srgb, var(--kh-ink) 55%, transparent);
+}
+
+/* One switch: controls are 40px from 1024px up (breakpoints used everywhere: 640, 768, 1024; CSS variables cannot sit in a media query). */
+@media (min-width: 1024px) { :root { --ctl-md: 40px; } }
+
+/* Spacing scale (4px base) and the motion tokens below: the only values for margin, padding, gap and timing. */
+:root {
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
 }
 
 /* ==== Legacy names, remapped. Older rules and the other engineers' stylesheets keep working; nothing below is a yellow. ==== */
@@ -116,7 +132,15 @@ input, textarea, select { caret-color: var(--kh-ink); accent-color: var(--kh-ink
 .ui-req { margin-inline-start: 2px; color: var(--kh-err); font-size: 1em; font-weight: 600; }
 
 /* ==== Motion: restrained, decorative, never blocks. Only opacity, transform, colour, background, border, shadow animate. ==== */
-:root { --dur-1: 120ms; --dur-2: 180ms; --dur-3: 260ms; --ease-out: cubic-bezier(.2, .7, .2, 1); }
+:root {
+    --dur-instant: 80ms; --dur-1: 120ms; --dur-2: 180ms; --dur-3: 260ms; --dur-hero: 420ms; --dur-counter: 600ms;
+    --dur-fast: var(--dur-1); --dur-base: var(--dur-2); --dur-slow: var(--dur-3);
+    --ease-out: cubic-bezier(.2, .7, .2, 1);
+    --ease-in: cubic-bezier(.4, 0, 1, 1);                      /* exits only */
+    --ease-inout: cubic-bezier(.65, 0, .35, 1);                /* sliding indicators */
+    --ease-spring: linear(0, .22 6%, .62 14%, .92 24%, 1.06 34%, 1.08 40%, 1.03 52%, .99 66%, 1 82%, 1);   /* about 8% overshoot: sheets, switches, success pop */
+    --stagger-step: 30ms;                                      /* entrance stagger; at most 8 items, the rest appear together */
+}
 html { -webkit-tap-highlight-color: color-mix(in srgb, var(--kh-ink) 14%, transparent); }
 :where(a, button, input, select, textarea, summary, label, [role="tab"], [role="switch"], tbody tr) {
     transition: text-decoration-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),

@@ -49,17 +49,6 @@
             --dset-bg: var(--dh-raised);
             --dset-accent: var(--dh-accent);
         }
-        .dset-input {
-            width: 100%; padding: 10px 12px; font-size: var(--fs-sm); font-weight: 500;
-            border: 1px solid var(--dset-border); border-radius: var(--kh-radius);
-            background: var(--dset-bg); color: var(--dset-ink);
-            transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
-        }
-        .dset-input:focus {
-            outline: none; border-color: var(--dset-accent); background: var(--dh-card);
-            box-shadow: 0 0 0 3px color-mix(in srgb, var(--dh-focus) 12%, transparent);
-        }
-        .dset-input::placeholder { color: var(--dh-subtle); font-weight: 400; }
     
 
 /* ---- migrated from resources/views/dhiran/activate.blade.php ---- */
@@ -231,38 +220,7 @@
 }
 .dh-filter-field { flex: 1 1 180px; min-width: 0; }
 .dh-filter-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.dset-input,
-.dset-textarea,
-.dh-form-control {
-    width: 100%;
-    min-height: 42px;
-    padding: 10px 12px;
-    font-size: var(--fs-sm);
-    font-weight: 500;
-    border: 1px solid var(--dh-field-border);
-    border-radius: var(--kh-radius);
-    background: var(--dh-field);
-    color: var(--dh-ink);
-    box-shadow: inset 0 1px 2px color-mix(in srgb, var(--dh-shadow-tint) 4.5%, transparent);
-}
-.dset-input:focus,
-.dset-textarea:focus,
-.dh-form-control:focus {
-    outline: none;
-    border-color: var(--dh-accent);
-    background: var(--dh-card);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dh-focus) 12%, transparent), inset 0 1px 2px color-mix(in srgb, var(--dh-shadow-tint) 3%, transparent);
-}
-.dh-native-select {
-    appearance: none;
-    -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-    padding-right: 36px;
-    cursor: pointer;
-}
-.dset-textarea { resize: vertical; min-height: 72px; line-height: 1.5; }
+.dset-textarea { resize: vertical; }
 
 html:has(body.dh-modal-open),
 body.dh-modal-open {
@@ -600,23 +558,8 @@ body.dh-modal-open {
    right-hand drawer on desktop and a bottom sheet on phones. */
 .dh-fbar { margin-bottom: 18px; }
 .dh-fbar-row { display: flex; gap: 10px; align-items: center; }
-.dh-fbar-search {
-    position: relative; flex: 1 1 auto; min-width: 0; max-width: 520px; display: flex; align-items: center;
-    height: 44px; padding: 0 12px; gap: 8px; color: var(--dh-muted);
-    background: var(--dh-field); border: 1px solid var(--dh-field-border); border-radius: var(--kh-radius);
-    transition: border-color 150ms var(--dh-ease), box-shadow 150ms var(--dh-ease);
-}
-.dh-fbar-search:focus-within { border-color: var(--dh-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dh-focus) 18%, transparent); }
-.dh-fbar-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: var(--fs-sm); color: var(--dh-ink); }
-.dh-fbar-search input::-webkit-search-cancel-button { display: none; }
-.dh-fbar-clear { display: inline-flex; padding: 6px; border-radius: 999px; color: var(--dh-muted); }
-.dh-fbar-clear:hover { background: var(--dh-muted-surface); color: var(--dh-ink); }
-.dh-fbar-open {
-    display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; flex-shrink: 0;
-    border: 1px solid var(--dh-field-border); border-radius: var(--kh-radius); background: var(--dh-card);
-    color: var(--dh-ink); font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
-    transition: border-color 150ms var(--dh-ease), background-color 150ms var(--dh-ease);
-}
+/* .dh-fbar-search and its clear button: components.css. The Filters button is a button: components.css sizes it. */
+.dh-fbar-open { gap: var(--sp-2); flex-shrink: 0; cursor: pointer; }
 .dh-fbar-open:hover { border-color: var(--dh-accent); }
 .dh-fbar-open.is-on { border-color: var(--dh-accent); background: var(--dh-accent); color: var(--dh-on-accent); }
 .dh-fbar-open:focus-visible, .dh-fchip:focus-visible, .dh-fopt:has(input:focus-visible), .dh-fopt--btn:focus-visible {
@@ -680,14 +623,12 @@ body.dh-modal-open {
     display: grid; grid-template-columns: 1fr 2fr; gap: 10px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--dh-line); background: var(--dh-card);
 }
-.dh-fpanel-foot .btn { justify-content: center; min-height: 46px; }
+.dh-fpanel-foot .btn { justify-content: center; }
 html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; } /* the page behind stays put */
 
 
 /* Phones: a bottom sheet with a grab handle; search and the Filters button share the row. */
 @media (max-width: 720px) {
-    .dh-fbar-search { max-width: none; }
-    .dh-fbar-open { padding: 0 12px; }
     .dh-fbar-range { margin-left: 0; width: 100%; }
     .dh-app dialog.dh-fpanel {
         /* Pinned to the bottom edge only: a modal dialog is inset on all four sides, which stretched the sheet to
@@ -721,7 +662,6 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; } /* the page be
     border-radius: 999px; background: var(--dh-muted-surface); color: var(--dh-ink-soft); font-size: 12px; font-weight: 600; vertical-align: 2px;
 }
 /* A section's Filters button sits in its header (same look as the list bar, a little smaller); its chips sit below. */
-.dh-fbar-open--sm { height: var(--kh-ctl-h); padding: 0 12px; font-size: var(--fs-sm); border-radius: var(--kh-radius); }
 .dh-fbar-chips--section { margin: 0; padding: 10px 20px; border-bottom: 1px solid var(--dh-line-soft); }
 .dh-fopt-count {
     margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--dh-muted-surface);
@@ -1040,7 +980,7 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
 @media (max-width: 1023.98px), (pointer: coarse) {
     .dh-app :is(.dh-fchip, .dh-fbar-clearall, .dh-tab, .dh-fopt span, .dh-pager-select, .dh-subnav-link) { min-height: 44px; }
     .dh-app :is(.dh-pager-num, .dh-pager-btn) { min-height: 44px; min-width: 44px; }
-    .dh-fpanel-x, .dh-fbar-clear { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; }
+    .dh-fpanel-x { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; }
     .dh-app a.dh-tel { display: inline-flex; align-items: center; min-height: 44px; }
     .dh-app .jf-row-action { min-width: 44px; min-height: 44px; }
 }
@@ -1053,15 +993,8 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
 .dh-app [data-list-workspace] { container: dhl / inline-size; }
 .dh-fbar { margin-bottom: var(--sp-4); }
 .dh-fbar-row { gap: var(--sp-2); }
-.dh-fbar-search, .dh-fbar-open { height: var(--kh-ctl-h); }
-/* The field's edge is an inset ring, not a border, so the input itself measures the full 44px. */
-.dh-app .dh-fbar-search input { background: transparent !important; box-shadow: none !important; border-radius: 0; } /* beats the global field look: the wrapper draws the field */
-.dh-app .dh-fbar-search { border: 0; box-shadow: inset 0 0 0 1px var(--dh-field-border); }
-.dh-app .dh-fbar-search:focus-within { box-shadow: inset 0 0 0 1px var(--dh-focus), 0 0 0 3px color-mix(in srgb, var(--dh-focus) 18%, transparent); }
 .dh-fbar-chips { margin-top: var(--sp-3); }
 .dh-fbar-range { font-size: var(--fl-fs-meta); }
-.dh-app .dh-fbar-search input, .dh-app .dh-fbar-open { font-size: var(--fl-fs-body); }
-@media (max-width: 767.98px) { .dh-app .dh-fbar-search input { font-size: 16px; } }
 
 .dh-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-4); }
 .dh-app .dh-tab {
@@ -1082,7 +1015,6 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
 .dh-app table.dh-stack .dh-sno-th, .dh-app table.dh-stack td.dh-sno { width: 48px; padding-inline: var(--sp-4) var(--sp-1) !important; text-align: left; }
 .dh-app table.dh-stack td.jf-table-empty { padding: 0; }
 .dh-app table.dh-stack td :is(.btn, .jf-row-action) { vertical-align: middle; }
-@media (min-width: 1024px) { .dh-app table.dh-stack td .btn-sm { min-height: 36px; } }
 
 /* Links in table cells: a 44px hit area on touch screens without making rows taller (padding grown, margin taken back). */
 @media (max-width: 1023.98px), (pointer: coarse) {
@@ -1296,64 +1228,12 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
 
 /* ==== Buttons (8px, pressable): solid ink = the next action; white with a strong ink border = the rest; crimson border = destructive;
    ghost = text and icon only, for toolbars. Every one has hover, pressed, focus, disabled and loading. ==== */
-.btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px; position: relative;
-    min-height: var(--kh-ctl-h); min-width: 0; max-width: 100%; padding: var(--sp-2) var(--fl-btn-px);
-    border: 1px solid var(--kh-btn-edge); border-radius: var(--kh-radius-btn); background: var(--kh-panel); color: var(--kh-ink);
-    font: 600 var(--fl-fs-body)/1.15 var(--kh-font); letter-spacing: 0; text-decoration-line: none; text-align: center; cursor: pointer;
-    box-shadow: 0 1px 1px rgba(29, 34, 48, .05);
-}
-.btn svg { flex: none; }
-.btn:hover { background: var(--kh-ink-soft); color: var(--kh-ink-2); }
-.btn:active:not([disabled]):not([aria-disabled="true"]) { background: var(--kh-ink-line); transform: translateY(1px); box-shadow: none; }
-.btn-primary, .btn-dark, .btn-success { background: var(--kh-ink); border-color: var(--kh-ink); color: #fff; box-shadow: 0 1px 2px rgba(10, 18, 38, .22); }
-.btn-primary:hover, .btn-dark:hover, .btn-success:hover { background: var(--kh-ink-2); border-color: var(--kh-ink-2); color: #fff; }
-.btn-primary:active:not([disabled]):not([aria-disabled="true"]), .btn-dark:active:not([disabled]), .btn-success:active:not([disabled]) { background: var(--kh-ink-3); border-color: var(--kh-ink-3); color: #fff; }
-.btn-danger, .btn-destructive { background: var(--kh-panel); border-color: color-mix(in srgb, var(--kh-err) 40%, #fff); color: var(--kh-err); }
-.btn-danger:hover, .btn-destructive:hover { background: var(--kh-err-soft); border-color: var(--kh-err-line); color: var(--kh-err); }
-.btn-danger:active:not([disabled]), .btn-destructive:active:not([disabled]) { background: var(--kh-err-line); color: var(--kh-err); }
-.btn-ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--kh-ink); }
-.btn-ghost:hover { background: transparent; color: var(--kh-ink-2); text-decoration-line: underline; }
-.btn-sm, .btn-xs { min-height: var(--kh-ctl-h); padding: var(--sp-2) var(--fl-btn-px); font-size: var(--fl-fs-body); }
-/* Disabled is a different object, not a faded one: flat grey, no shadow, no border weight. */
-.btn[disabled], .btn[aria-disabled="true"] { background: var(--kh-wash); border-color: var(--kh-rule); color: var(--kh-text-3); box-shadow: none; cursor: not-allowed; transform: none; }
-.btn:focus-visible { outline: 2px solid var(--kh-focus); outline-offset: 2px; }
-/* Loading: the label stays, a spinner appears; the button ignores taps until the request ends. */
-.btn[aria-busy="true"], form[aria-busy="true"] .btn[type="submit"] { pointer-events: none; padding-inline-start: calc(var(--fl-btn-px) + 22px); }
-.btn[aria-busy="true"]::after, form[aria-busy="true"] .btn[type="submit"]::after {
-    content: ""; position: absolute; left: var(--fl-btn-px); top: 50%; width: 14px; height: 14px; margin-top: -7px;
-    border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: kh-spin 700ms linear infinite;
-}
 /* Row action: an icon button, same family. */
 .dh-app .jf-row-action { border-radius: var(--kh-radius-btn); box-shadow: none; }
 .dh-app .jf-row-action--view { --jf-ra-bg: var(--kh-panel); --jf-ra-line: var(--kh-btn-edge); --jf-ra-fg: var(--kh-ink); border-width: 1px; }
 .dh-app .jf-row-action--view:hover { --jf-ra-bg: var(--kh-ink-soft); }
 
 /* ==== Fields ==== */
-.dh-app :is(input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="reset"], [type="hidden"], [type="range"], [type="file"])), select, textarea):where(:not(.dh-fbar-search input)),
-.dset-input, .dset-textarea, .dh-form-control, .dh-native-select {
-    min-height: var(--kh-ctl-h); padding: 0 12px; border: 1px solid var(--kh-field-edge); border-radius: var(--kh-radius);
-    background-color: var(--kh-panel); color: var(--kh-text); box-shadow: none;
-    font: 400 var(--fl-fs-body)/1.3 var(--kh-font);
-}
-.dh-app select:not([multiple]):not(.dh-fbar-search select), .dh-native-select {
-    /* A dropdown is a field with an arrow zone: tinted, divided from the value, always showing a chevron. */
-    display: inline-block; height: var(--kh-ctl-h); vertical-align: top; appearance: none; -webkit-appearance: none; padding-right: 52px; cursor: pointer;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.25 6 8.25l4-4' fill='none' stroke='%231a2a4a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
-        linear-gradient(var(--kh-field-edge), var(--kh-field-edge)), linear-gradient(var(--kh-wash), var(--kh-wash));
-    background-repeat: no-repeat; background-position: right 14px center, right 40px top 0, right 0 top 0; background-size: 12px 12px, 1px 100%, 40px 100%;
-}
-.dh-app select:not([multiple]):not(.dh-fbar-search select)::picker-icon, .dh-native-select::picker-icon { display: none; }
-.dh-app textarea, .dset-textarea { min-height: calc(var(--kh-ctl-h) * 2); padding: 10px 12px; }
-.dh-app :is(input, select, textarea)::placeholder, .dset-input::placeholder { color: var(--kh-text-3); font-weight: 400; opacity: 1; }
-.dh-app :is(input, select, textarea):hover:not(:disabled) { border-color: var(--kh-text-3); }
-.dh-app :is(input, select, textarea):focus, .dset-input:focus, .dh-form-control:focus {
-    outline: 2px solid var(--kh-focus); outline-offset: 2px; border-color: var(--kh-ink); box-shadow: none;
-}
-.dh-app :is(input, select, textarea):disabled { background-color: var(--kh-wash); color: var(--kh-text-3); cursor: not-allowed; }
-.dh-app :is(input, select, textarea)[aria-invalid="true"], .dh-app .is-invalid :is(input, select, textarea) { border-color: var(--kh-err); }
-.dh-app :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--kh-ink); }
 /* The same radius wherever a utility class asked for another. */
 .dh-app :is(.rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl) { border-radius: var(--kh-radius) !important; }
 .dh-app :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg) { box-shadow: none !important; }
@@ -1436,10 +1316,7 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
 .dh-pager { border-top: 1px solid var(--kh-rule); color: var(--kh-text-2); }
 
 /* ==== Filter bar ==== */
-.dh-app .dh-fbar-search, .dh-app .dh-fbar-open { border-radius: var(--kh-radius); background: var(--kh-panel); }
-.dh-app .dh-fbar-search { box-shadow: inset 0 0 0 1px var(--kh-field-edge); }
-.dh-app .dh-fbar-search:focus-within { box-shadow: inset 0 0 0 1px var(--kh-ink); outline: 2px solid var(--kh-focus); outline-offset: 2px; }
-.dh-app .dh-fbar-open { border: 1px solid var(--kh-btn-edge); border-radius: var(--kh-radius-btn); box-shadow: none; color: var(--kh-ink); font-weight: 600; }
+.dh-app .dh-fbar-open { background: var(--kh-panel); border-color: var(--kh-btn-edge); color: var(--kh-ink); }
 .dh-app .dh-fbar-badge { background: var(--kh-ink); color: #fff; }
 
 /* ==== Dialogs and sheets ==== */
@@ -1543,7 +1420,7 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
     @container dhl (min-width: 560px) {
         .dh-app table.dh-stack td .jf-row-action { width: 32px; height: 32px; min-height: 32px; border-color: transparent; background: transparent; color: var(--kh-text-2); transform: none; }
         .dh-app table.dh-stack td .jf-row-action:hover { background: var(--kh-ink-soft); color: var(--kh-ink); }
-        .dh-app table.dh-stack td .btn.btn-secondary.btn-sm { min-height: 32px; border-color: transparent; background: transparent; box-shadow: none; color: var(--kh-ink); }
+        .dh-app table.dh-stack td .btn.btn-secondary.btn-sm { border-color: transparent; background: transparent; box-shadow: none; color: var(--kh-ink); }
         .dh-app table.dh-stack td .btn.btn-secondary.btn-sm:hover { background: var(--kh-ink-soft); }
     }
 }

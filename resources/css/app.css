@@ -1,4 +1,5 @@
 @import "./khata-tokens.css";
+@import "./components.css";
 @import "flatpickr/dist/flatpickr.min.css";
 @import "./customer-photo.css";
 @import "./tables.css";

@@ -1,8 +1,7 @@
 /* Shared UI tokens for public, auth, onboarding and checkout pages.
    Colours stay in dhiran-tokens.css (--dh-*). Later phases can mirror these names. */
 :root {
-    /* spacing scale */
-    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+    /* spacing scale: khata-tokens.css */
     /* radius */
     --r-sm: 6px; --r-md: 6px; --r-lg: 6px; --r-pill: 999px;   /* khata: 6px components, hairlines, flat */
     /* type */

@@ -27,13 +27,12 @@
     /* Compact label/value rows on phones; controls retain their separate tap size. */
     --fl-record-py: 2px;
     --fl-record-gap: var(--sp-2, .5rem);
-    /* controls: 44px up to tablet width, a compact 40px on desktop */
-    --fl-ctl-h: 44px;
+    /* controls: --ctl-md in khata-tokens.css (44px up to tablet width, 40px on desktop) */
+    --fl-ctl-h: var(--ctl-md);
     --fl-btn-px: clamp(0.75rem, 0.5rem + 1.2vw, 1.25rem);
     --fl-head-h: 56px;                                            /* top bar */
 }
 @media (min-width: 641px) { :root { --fl-head-h: 64px; } }
-@media (min-width: 1024px) { :root { --fl-ctl-h: 40px; } }
 /* iOS zooms the page when a field under 16px gets focus. */
 @media (max-width: 767.98px) {
     .dh-app :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) { font-size: 16px; }

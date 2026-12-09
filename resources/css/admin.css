@@ -1,4 +1,5 @@
 @import "./khata-tokens.css";
+@import "./components.css";
 /* Platform admin panel (owner-only). Vite entry; colour tokens in dhiran-tokens.css, spacing/type/tap in ui-tokens.css.
    Component classes are prefixed adm-. Mobile-first: tables become stacked cards under 720px, the sidebar a drawer under 1024px. */
 @import "./dhiran-tokens.css";

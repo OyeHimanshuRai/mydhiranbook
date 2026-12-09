@@ -1,4 +1,5 @@
 @import "./khata-tokens.css";
+@import "./components.css";
 /* Public site, auth, onboarding and checkout pages. Mobile-first; tokens in ui-tokens.css / dhiran-tokens.css.
    Component classes are prefixed (ui-, site-, auth-, ck-) so they are safe inside the app shell too;
    element resets live under .site (the standalone page body) only. */
