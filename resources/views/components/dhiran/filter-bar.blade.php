@@ -84,8 +84,8 @@
                                     @endforeach
                                 </div>
                                 <div class="dh-fdates" x-show="period === 'custom'" @if($period !== 'custom') style="display: none" @endif>
-                                    <label><span>From</span><input type="date" name="from" value="{{ $period === 'custom' ? $filters->from() : '' }}" class="dh-form-control" :disabled="period !== 'custom'"></label>
-                                    <label><span>To</span><input type="date" name="to" value="{{ $period === 'custom' ? $filters->to() : '' }}" class="dh-form-control" :disabled="period !== 'custom'"></label>
+                                    <label><span>From</span><x-ui.input type="date" name="from" :id="$uid.'-from'" :old="false" :value="$period === 'custom' ? $filters->from() : ''" class="dh-form-control" ::disabled="period !== 'custom'" /></label>
+                                    <label><span>To</span><x-ui.input type="date" name="to" :id="$uid.'-to'" :old="false" :value="$period === 'custom' ? $filters->to() : ''" class="dh-form-control" ::disabled="period !== 'custom'" /></label>
                                 </div>
                             </fieldset>
                         @endif
@@ -112,16 +112,16 @@
                                     @endforeach
                                 </div>
                                 <div class="dh-fdates">
-                                    <label><span>From ₹</span><input type="number" name="amount_min" min="0" step="1" inputmode="numeric" x-model="min" value="{{ $filters->get('amount_min') }}" placeholder="0" class="dh-form-control"></label>
-                                    <label><span>To ₹</span><input type="number" name="amount_max" min="0" step="1" inputmode="numeric" x-model="max" value="{{ $filters->get('amount_max') }}" placeholder="Any" class="dh-form-control"></label>
+                                    <label><span>From ₹</span><x-ui.input type="number" name="amount_min" :id="$uid.'-amin'" :old="false" min="0" step="1" inputmode="numeric" x-model="min" :value="$filters->get('amount_min')" placeholder="0" class="dh-form-control" /></label>
+                                    <label><span>To ₹</span><x-ui.input type="number" name="amount_max" :id="$uid.'-amax'" :old="false" min="0" step="1" inputmode="numeric" x-model="max" :value="$filters->get('amount_max')" placeholder="Any" class="dh-form-control" /></label>
                                 </div>
                             </fieldset>
                         @endif
                     </div>
 
                     <footer class="dh-fpanel-foot">
-                        <a href="{{ $action }}{{ $filters->get('search') ? '?' . http_build_query(['search' => $filters->get('search')]) : '' }}" class="btn btn-secondary">Reset</a>
-                        <button type="submit" class="btn btn-primary">Show results</button>
+                        <x-ui.button legacy :href="$action . ($filters->get('search') ? '?' . http_build_query(['search' => $filters->get('search')]) : '')">Reset</x-ui.button>
+                        <x-ui.button legacy variant="primary" type="submit">Show results</x-ui.button>
                     </footer>
                 </div>
             </dialog>

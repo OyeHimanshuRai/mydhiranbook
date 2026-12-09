@@ -12,24 +12,22 @@
             <form method="GET" action="{{ route('dhiran.reports.index') }}" class="dh-filter-row">
                 <div class="dh-filter-field">
                     <label for="rep-from" class="dh-label-upper block mb-2">From Date</label>
-                    <input type="date" id="rep-from" name="from" value="{{ request('from', now()->startOfMonth()->toDateString()) }}"
-                           class="dh-form-control">
+                    <x-ui.input type="date" id="rep-from" name="from" :value="request('from', now()->startOfMonth()->toDateString())" class="dh-form-control" />
                 </div>
                 <div class="dh-filter-field">
                     <label for="rep-to" class="dh-label-upper block mb-2">To Date</label>
-                    <input type="date" id="rep-to" name="to" value="{{ request('to', now()->toDateString()) }}"
-                           class="dh-form-control">
+                    <x-ui.input type="date" id="rep-to" name="to" :value="request('to', now()->toDateString())" class="dh-form-control" />
                 </div>
                 <div class="dh-filter-field">
                     <label for="rep-type" class="dh-label-upper block mb-2">Report Type</label>
-                    <select id="rep-type" name="type" class="dh-form-control dh-native-select">
+                    <x-ui.select id="rep-type" name="type" class="dh-form-control dh-native-select">
                         <option value="active" {{ request('type', 'active') === 'active' ? 'selected' : '' }}>Active Loans</option>
                         <option value="overdue" {{ request('type') === 'overdue' ? 'selected' : '' }}>Overdue Loans</option>
                         <option value="interest" {{ request('type') === 'interest' ? 'selected' : '' }}>Interest Collection</option>
                         <option value="forfeiture" {{ request('type') === 'forfeiture' ? 'selected' : '' }}>Forfeiture</option>
                         <option value="cashbook" {{ request('type') === 'cashbook' ? 'selected' : '' }}>Cashbook</option>
                         <option value="profitability" {{ request('type') === 'profitability' ? 'selected' : '' }}>Profitability</option>
-                    </select>
+                    </x-ui.select>
                 </div>
                 <div class="dh-filter-actions">
                     <button type="submit" class="btn btn-dark">Generate Report</button>

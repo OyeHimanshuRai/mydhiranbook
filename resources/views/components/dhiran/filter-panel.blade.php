@@ -70,8 +70,8 @@
                     @endforeach
                 </div>
                 <footer class="dh-fpanel-foot">
-                    <a href="{{ request()->fullUrlWithQuery($reset) . $hash }}" class="btn btn-secondary">Reset</a>
-                    <button type="submit" class="btn btn-primary">Show results</button>
+                    <x-ui.button legacy :href="request()->fullUrlWithQuery($reset) . $hash">Reset</x-ui.button>
+                    <x-ui.button legacy variant="primary" type="submit">Show results</x-ui.button>
                 </footer>
             </div>
         </dialog>
