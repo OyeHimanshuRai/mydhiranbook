@@ -40,9 +40,9 @@
                                 <x-dhiran.sno :rows="$payments" :n="$loop->iteration" />
                                 <td data-label="Date" class="whitespace-nowrap">{{ $payment->payment_date?->format('d M Y') ?? '-' }}</td>
                                 <td data-label="Loan #" data-cell="title" class="whitespace-nowrap">
-                                    <a href="{{ route('dhiran.show', $payment->loan) }}" class="font-mono font-medium text-slate-700 hover:text-[var(--kh-ink-2)]">{{ $payment->loan?->loan_number ?? '-' }}</a>
+                                    <a href="{{ route('dhiran.show', $payment->loan) }}" class="font-mono font-medium hover:text-[var(--kh-ink-2)]">{{ $payment->loan?->loan_number ?? '-' }}</a>
                                 </td>
-                                <td data-label="Customer" class="dh-clip font-medium text-slate-700" title="{{ $payment->loan?->customer?->name ?? '-' }}"><x-dhiran.person :customer="$payment->loan?->customer" empty="-" /></td>
+                                <td data-label="Customer" class="dh-clip font-medium" title="{{ $payment->loan?->customer?->name ?? '-' }}"><x-dhiran.person :customer="$payment->loan?->customer" empty="-" /></td>
                                 <x-dhiran.mobile-cell :number="$payment->loan?->customer?->mobile" />
                                 <td data-label="Amount" class="whitespace-nowrap text-right font-semibold"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $payment->amount, 2) }}</span></td>
                                 <td data-label="Interest" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $payment->interest_component, 2) }}</span></td>

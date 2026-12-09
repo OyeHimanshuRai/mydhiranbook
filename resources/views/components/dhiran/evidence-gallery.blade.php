@@ -46,7 +46,7 @@
 
         <dialog x-ref="viewer" class="dh-dialog dh-evidence-viewer" aria-label="Photo" @click.self="$refs.viewer.close()">
             <div class="dh-evidence-viewer-head">
-                <h3 class="text-base font-semibold text-slate-900" x-text="title"></h3>
+                <h3 class="text-base font-semibold" x-text="title"></h3>
                 <div class="flex items-center gap-2">
                     <a :href="src" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Open in new tab</a>
                     <button type="button" class="btn btn-dark" @click="$refs.viewer.close()">Close</button>

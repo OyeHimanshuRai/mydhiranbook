@@ -54,9 +54,9 @@
                             <tr>
                                 <x-dhiran.sno :rows="$loans" :n="$loop->iteration" />
                                 <td data-label="Loan #" data-cell="title" class="whitespace-nowrap">
-                                    <a href="{{ route('dhiran.show', $loan) }}" class="font-mono font-medium text-slate-700 hover:text-[var(--kh-ink-2)]">{{ $loan->loan_number }}</a>
+                                    <a href="{{ route('dhiran.show', $loan) }}" class="font-mono font-medium hover:text-[var(--kh-ink-2)]">{{ $loan->loan_number }}</a>
                                 </td>
-                                <td data-label="Customer" data-low="2" class="dh-clip font-medium text-slate-700" title="{{ $loan->customer?->name ?? '-' }}"><x-dhiran.person :customer="$loan->customer" empty="-" /></td>
+                                <td data-label="Customer" data-low="2" class="dh-clip font-medium" title="{{ $loan->customer?->name ?? '-' }}"><x-dhiran.person :customer="$loan->customer" empty="-" /></td>
                                 <x-dhiran.mobile-cell :number="$loan->customer?->mobile" low="1" />
                                 <td data-label="Paid Out" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->disbursed, 2) }}</span></td>
                                 <td data-label="Interest Collected" class="whitespace-nowrap text-right"><span class="dh-money">{{ \App\Support\IndianNumber::rupee((float) $loan->earned_interest, 2) }}</span></td>
@@ -65,7 +65,7 @@
                                 <td data-label="Status" data-cell="status" data-low="2" class="text-center">
                                     <x-dhiran.status :value="$loan->status" />
                                 </td>
-                                <td data-label="Profit/Loss" class="whitespace-nowrap text-right font-semibold {{ $loanProfit >= 0 ? 'text-green-600' : 'text-red-600' }}">
+                                <td data-label="Profit/Loss" class="whitespace-nowrap text-right font-semibold {{ $loanProfit >= 0 ? 'kc-pos' : 'kc-neg' }}">
                                     <span class="dh-money">{{ \App\Support\IndianNumber::rupee($loanProfit, 2) }}</span>
                                 </td>
                             </tr>

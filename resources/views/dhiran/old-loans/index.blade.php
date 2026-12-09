@@ -34,13 +34,13 @@
                             <tr>
                                 <x-dhiran.sno :rows="$loans" :n="$loop->iteration" />
                                 <td data-label="Ticket #" data-cell="title" class="whitespace-nowrap">
-                                    <a href="{{ route('dhiran.show', $loan) }}" class="font-mono font-medium text-slate-700 hover:text-[var(--kh-ink-2)]">{{ $loan->loan_number }}</a>
+                                    <a href="{{ route('dhiran.show', $loan) }}" class="font-mono font-medium hover:text-[var(--kh-ink-2)]">{{ $loan->loan_number }}</a>
                                 </td>
-                                <td data-label="Customer" class="dh-clip font-medium text-slate-700" title="{{ $loan->customer->name ?? '---' }}"><x-dhiran.person :customer="$loan->customer" /></td>
+                                <td data-label="Customer" class="dh-clip font-medium" title="{{ $loan->customer->name ?? '---' }}"><x-dhiran.person :customer="$loan->customer" /></td>
                                 <x-dhiran.mobile-cell :number="$loan->customer?->mobile" />
                                 <td data-label="Loan date" class="whitespace-nowrap">{{ $loan->loan_date?->format('d M Y') }}</td>
                                 <td data-label="Lent" class="whitespace-nowrap text-right"><span class="dh-money">₹{{ \App\Support\IndianNumber::format($loan->principal_amount, 2) }}</span></td>
-                                <td data-label="Outstanding" class="whitespace-nowrap text-right font-semibold text-slate-800"><span class="dh-money">₹{{ \App\Support\IndianNumber::format($loan->total_outstanding, 2) }}</span></td>
+                                <td data-label="Outstanding" class="whitespace-nowrap text-right font-semibold"><span class="dh-money">₹{{ \App\Support\IndianNumber::format($loan->total_outstanding, 2) }}</span></td>
                                 <td data-label="Status" data-cell="status" class="text-center"><x-dhiran.status :value="$loan->status" /></td>
                                 <td data-label="Evidence" class="text-center" data-evidence="{{ $loan->evidence_ok ? 'done' : 'missing' }}">
                                     @if($loan->evidence_ok)

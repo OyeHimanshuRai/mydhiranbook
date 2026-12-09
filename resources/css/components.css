@@ -227,7 +227,10 @@
 .kc-rows dt { color: var(--kh-text-3); } .kc-rows dd { margin: 0; color: var(--kh-text); text-align: end; }
 .kc-eyebrow { margin-block-end: var(--sp-2); }
 .kc-strong { font-weight: 600; } .kc-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; } .kc-cap { text-transform: capitalize; }
-.kc-muted { color: var(--kh-text-3); } .kc-text { margin: 0; font-size: var(--fs-sm); color: var(--kh-text); }
+.kc-muted { color: var(--kh-text-3); }
+/* money direction: in/profit and out/loss. !important so a table cell rule that sets the cell colour cannot hide it. */
+.kc-pos { color: var(--kh-ok) !important; }
+.kc-neg { color: var(--kh-err) !important; } .kc-text { margin: 0; font-size: var(--fs-sm); color: var(--kh-text); }
 .kc-link { display: inline-flex; align-items: center; min-height: var(--ctl-hit); font-size: var(--fs-sm); font-weight: 600; color: var(--kh-ink); text-decoration-line: none; }
 .kc-link:hover { color: var(--kh-ink-2); text-decoration-line: underline; }
 .kc-card-sep { margin-block-start: var(--sp-4); padding-block-start: var(--sp-4); border-block-start: 1px solid var(--kh-rule-soft); }
