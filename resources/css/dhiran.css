@@ -1523,6 +1523,6 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
 /* ==== Clickable cards lift on hover and press back down (a card that is a link only; plain cards never react) ==== */
 .dh-app :is(a.dh-stat, a.dr-report-card, a.da-feature-card) { transition: box-shadow var(--dur-2, 160ms) var(--ease-out), transform var(--dur-2, 160ms) var(--ease-out); }
 @media (hover: hover) {
-    html:not([data-motion-mode="off"]) .dh-app :is(a.dh-stat, a.dr-report-card, a.da-feature-card):hover { box-shadow: var(--elev-2); transform: translateY(-2px); }
+    .dh-app :is(a.dh-stat, a.dr-report-card, a.da-feature-card):hover { box-shadow: var(--elev-2); transform: translateY(-2px); }
 }
-html:not([data-motion-mode="off"]) .dh-app :is(a.dh-stat, a.dr-report-card, a.da-feature-card):active { transform: translateY(0); box-shadow: var(--elev-1); }
+.dh-app :is(a.dh-stat, a.dr-report-card, a.da-feature-card):active { transform: translateY(0); box-shadow: var(--elev-1); }

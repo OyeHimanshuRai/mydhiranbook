@@ -1,16 +1,9 @@
 // Motion layer: entrance stagger, money counters, button ripple, sliding tab indicator, pull-to-refresh, sheet swipe-down.
 // Presentation only. Nothing here changes data, and nothing shows a money action as done before the server answers.
-// Mode (Settings > This device, kept in localStorage): full | reduced | off. The OS setting "reduce motion" caps Full at Reduced.
-
-const KEY = 'kc-motion';
-const MODES = ['full', 'reduced', 'off'];
+// Mode: always full. The one exception is the operating system's "reduce motion" setting, which caps it at reduced (an accessibility need, not an app control).
 
 // ---- pure helpers (unit tested) ----
-export function resolveMode(pref, osReduce) {
-    if (pref === 'off') return 'off';
-    if (pref === 'reduced') return 'reduced';
-    return osReduce ? 'reduced' : 'full'; // 'full' or nothing saved: follow the OS
-}
+export const resolveMode = (osReduce) => (osReduce ? 'reduced' : 'full');
 // "12,34,567.50" -> { n: 1234567.5, dec: 2 }; null when there is nothing worth counting up.
 export function parseCount(text) {
     const clean = String(text).trim().replace(/,/g, '');
@@ -29,8 +22,7 @@ if (typeof document !== 'undefined') init();
 function init() {
     const root = document.documentElement;
     const os = matchMedia('(prefers-reduced-motion: reduce)');
-    const saved = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
-    const mode = () => resolveMode(saved(), os.matches);
+    const mode = () => resolveMode(os.matches);
     const full = () => mode() === 'full';
 
     function apply() {
@@ -39,19 +31,10 @@ function init() {
         // Turbo reads this tag at each visit: only Full cross-fades between pages.
         const meta = document.querySelector('meta[name="view-transition"]');
         if (meta) meta.content = m === 'full' ? 'same-origin' : 'none';
-        document.querySelectorAll('[data-motion-pref]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.motionPref === (saved() || 'full'))));
-        document.querySelectorAll('[data-motion-os-note]').forEach((n) => { n.hidden = !os.matches; });
     }
     apply();
     os.addEventListener('change', apply);
     document.addEventListener('turbo:load', apply);
-    document.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-motion-pref]');
-        if (!b || !MODES.includes(b.dataset.motionPref)) return;
-        try { localStorage.setItem(KEY, b.dataset.motionPref); } catch (err) { /* private mode: the choice lasts until reload */ }
-        apply();
-        window.showToast?.(`Motion: ${b.dataset.motionPref} (this device)`, 'success');
-    });
 
     // ---- first view of a page in this tab: stagger + counters. A page seen before just appears. ----
     let seen;

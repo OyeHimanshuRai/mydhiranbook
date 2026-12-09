@@ -364,8 +364,6 @@
 .dh-page--list { overscroll-behavior-y: contain; }
 @media (max-width: 639px) { .kc-sheet-head, .dd-sheet-head { touch-action: none; } }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-2); }
-html[data-motion-mode="off"] *, html[data-motion-mode="off"] *::before, html[data-motion-mode="off"] *::after { transition-duration: 1ms !important; transition-delay: 0s !important; animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
-html[data-motion-mode="off"] .kc-ptr.is-busy, html[data-motion-mode="off"] .kh-spinner { animation-duration: 1.2s !important; animation-iteration-count: infinite !important; }
 html[data-motion-mode="reduced"] :is(.kc-toast, .kc-sheet[open], .kc-menu-panel, .kc-empty > svg, [data-motion="stagger"] > *) { animation-name: kh-fade; }
 html[data-motion-mode="reduced"] :is(.kc-btn, .btn):active { transform: none; }
 html[data-motion-mode="reduced"] .kc-tabs[data-slide-on]::after { transition-duration: 1ms; }
@@ -377,4 +375,4 @@ html[data-motion-mode="reduced"] .kc-tabs[data-slide-on]::after { transition-dur
 }
 
 /* Press feedback: every button sinks 1px while held (skipped when Motion is Off). */
-html:not([data-motion-mode="off"]) :is(.kc-btn, .btn, .ui-btn):active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(1px); }
+html :is(.kc-btn, .btn, .ui-btn):active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(1px); }

@@ -2,14 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveMode, parseCount, formatCount, easeOut, shouldClose, PULL_DISTANCE } from '../../resources/js/motion.js';
 
-test('mode: saved choice wins, OS reduce caps Full at Reduced, nothing saved follows the OS', () => {
-    assert.equal(resolveMode(null, false), 'full');
-    assert.equal(resolveMode(null, true), 'reduced');
-    assert.equal(resolveMode('full', true), 'reduced');
-    assert.equal(resolveMode('reduced', false), 'reduced');
-    assert.equal(resolveMode('off', false), 'off');
-    assert.equal(resolveMode('off', true), 'off');
-    assert.equal(resolveMode('nonsense', false), 'full');
+test('mode: always Full, unless the OS reduce-motion setting caps it at Reduced (owner 2026-12-10: no user control)', () => {
+    assert.equal(resolveMode(false), 'full');
+    assert.equal(resolveMode(true), 'reduced'); // the OS reduce-motion setting is the only way down
 });
 
 test('counter: only plain positive figures of 10 or more count up; text with signs, symbols or words never does', () => {
