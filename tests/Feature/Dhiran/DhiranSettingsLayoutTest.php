@@ -47,12 +47,12 @@ class DhiranSettingsLayoutTest extends TestCase
         preg_match_all('/<h2 class="st-title"[^>]*>([^<]+)</', $board, $m);
         $this->assertSame(
             // 2026-11-12: the Reminders card is gone; the receipt texts moved to the Receipt page until something actually sends reminders.
-            ['Interest', 'Loan value (LTV)', 'Loan limits and fee', 'Tenure and forfeiture', 'Interest paid in advance', 'Loan numbers'],
+            ['Interest', 'Loan value (LTV)', 'Loan limits and fee', 'Tenure and forfeiture', 'Renewals', 'Interest paid in advance', 'Loan numbers'],
             array_map('trim', $m[1]),
-            'six cards, one heading each'
+            'seven cards, one heading each'
         );
-        $this->assertSame(6, substr_count($board, 'class="st-grid"'), 'each card lays its fields out in one grid (two columns only from 900px, in CSS)');
-        $this->assertSame(6, substr_count($board, 'class="st-desc"'), 'each card says in one line what it is for');
+        $this->assertSame(7, substr_count($board, 'class="st-grid"'), 'each card lays its fields out in one grid (two columns only from 900px, in CSS)');
+        $this->assertSame(7, substr_count($board, 'class="st-desc"'), 'each card says in one line what it is for');
         $this->assertStringNotContainsString('max-w-3xl', $html, 'no narrow single column');
         foreach (['default_interest_rate_monthly', 'default_ltv_ratio', 'high_value_threshold', 'processing_fee_value', 'grace_period_days', 'loan_number_prefix'] as $field) {
             $this->assertStringContainsString('name="' . $field . '"', $board, "still saves {$field}");
@@ -60,7 +60,7 @@ class DhiranSettingsLayoutTest extends TestCase
 
         // Labels, hints and errors are wired: every control has a label[for], numbers carry a keypad hint and a unit, and there is one save button.
         preg_match_all('/<(?:input|select)\b[^>]*\bname="(?!_)[^"]+"[^>]*>/', $board, $controls);
-        $this->assertCount(22, $controls[0], 'all sixteen settings, the two advance-interest controls, the loan number length and the three metal-rate fields are posted');
+        $this->assertCount(24, $controls[0], 'all sixteen settings, the two advance-interest controls, the loan number length the three metal-rate fields and the two renewal fields are posted');
         foreach ($controls[0] as $tag) {
             $this->assertMatchesRegularExpression('/\bid="([^"]+)"/', $tag);
             preg_match('/\bid="([^"]+)"/', $tag, $id);

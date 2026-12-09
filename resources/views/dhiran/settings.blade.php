@@ -68,6 +68,13 @@
                     </div>
                 </x-settings.panel>
 
+                <x-settings.panel title="Renewals" desc="What a renewal may cost and how often a loan may be renewed in a row.">
+                    <div class="st-grid">
+                        <x-settings.field name="renewal_min_rate_monthly" id="ds-renew-rate" label="Lowest renewal rate" hint="A renewal cannot be priced below this. 0 allows interest-free renewals." type="number" inputmode="decimal" step="0.01" min="0" max="100" suffix="% a month" :value="$num('renewal_min_rate_monthly')" />
+                        <x-settings.field name="max_renewals" id="ds-max-renew" label="Most renewals in a row" hint="Blank for no limit." type="number" inputmode="numeric" step="1" min="1" max="100" :value="$v('max_renewals')" />
+                    </div>
+                </x-settings.panel>
+
                 <x-settings.panel title="Interest paid in advance" desc="Let a loan be paid in advance, month by month, like rent.">
                     <div class="st-grid">
                         <x-dhiran.switch id="ds-adv" name="advance_interest_enabled" value="1" label="Allow interest paid in advance" :checked="(bool) $settings->advance_interest_enabled"

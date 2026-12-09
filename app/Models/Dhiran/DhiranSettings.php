@@ -22,6 +22,8 @@ class DhiranSettings extends Model
         'gold_rate_per_gram',
         'silver_rate_per_gram',
         'rate_tolerance_percent',
+        'renewal_min_rate_monthly',
+        'max_renewals',
         'default_tenure_months',
         'default_min_lock_months',
         'default_min_interest_months',

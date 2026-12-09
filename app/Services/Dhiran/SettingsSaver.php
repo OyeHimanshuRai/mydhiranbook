@@ -42,6 +42,8 @@ class SettingsSaver
             'gold_rate_per_gram'            => 'nullable|numeric|min:0|max:999999.9999',
             'silver_rate_per_gram'          => 'nullable|numeric|min:0|max:999999.9999',
             'rate_tolerance_percent'        => 'nullable|numeric|min:0|max:50',
+            'renewal_min_rate_monthly'      => 'nullable|numeric|min:0|max:100',
+            'max_renewals'                  => 'nullable|integer|min:1|max:100',
         ];
     }
 
@@ -55,6 +57,7 @@ class SettingsSaver
         $settings = DhiranSettings::getForShop($shopId);
         $data['loan_number_digits'] = $data['loan_number_digits'] ?? $settings->loan_number_digits ?? 6;
         if (($data['rate_tolerance_percent'] ?? null) === null) { unset($data['rate_tolerance_percent']); } // blank keeps the stored tolerance
+        if (($data['renewal_min_rate_monthly'] ?? null) === null) { unset($data['renewal_min_rate_monthly']); } // blank keeps the stored floor; max_renewals blank = no limit
         $settings->update($data);
 
         return $settings;

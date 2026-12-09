@@ -1565,11 +1565,27 @@ class DhiranService
 
         // Accrue interest up to today
         $this->accrueInterest($loan);
+        $newRates = [];
 
-        return DB::transaction(function () use ($loan, $newTenure, $newRate, $method): DhiranLoan {
+        return DB::transaction(function () use ($loan, $newTenure, $newRate, $method, &$newRates): DhiranLoan {
             $loan = $this->lockActive($loan);
             if ($why = $loan->renewBlockedReason()) {
                 throw new LogicException($why);
+            }
+            $settings = DhiranSettings::getForShop($loan->shop_id);
+            if ($settings->max_renewals !== null) {
+                $times = 0;
+                for ($p = $loan; $p->renewed_from_id && $times <= $settings->max_renewals; $times++) {
+                    $p = DhiranLoan::findOrFail($p->renewed_from_id);
+                }
+                if ($times >= (int) $settings->max_renewals) {
+                    throw new LogicException("This loan has already been renewed {$times} time(s) in a row, the most this shop allows. Close it or ask the owner.");
+                }
+            }
+            $rate = $newRate ?? (float) $loan->interest_rate_monthly;
+            $floor = (float) $settings->renewal_min_rate_monthly;
+            if ($rate < (float) $loan->interest_rate_monthly && $rate < $floor) {
+                throw new LogicException("A renewal must be priced at least {$floor}% a month.");
             }
 
             // Enforce minimum interest on renewal (same rule as pre-close)
@@ -1671,7 +1687,6 @@ class DhiranService
             // the configured floor, or a settings change to max from being
             // bypassed. Throwing inside the closure ensures a clean rollback.
             $oldPrincipal = (float) $loan->outstanding_principal;
-            $settings     = DhiranSettings::getForShop($loan->shop_id);
 
             if ($oldPrincipal < (float) $settings->min_loan_amount) {
                 throw new LogicException(
@@ -1694,6 +1709,16 @@ class DhiranService
             // items. If the old principal now breaches the ceiling, force a
             // partial repayment before allowing renewal.
             $pledgedItems = $loan->items()->where('status', 'pledged')->get();
+            // Value the pledge at the shop's rate of the day when the owner has set one (blank = keep the value it was lent against).
+            foreach ($pledgedItems as $pledgedItem) {
+                $metal = $pledgedItem->metal_type;
+                $shopRate = in_array($metal, ['gold', 'silver'], true) ? (float) ($settings->{"{$metal}_rate_per_gram"} ?? 0) : 0;
+                if ($shopRate > 0) {
+                    $pledgedItem->market_value = round((float) $pledgedItem->fine_weight * $shopRate, 2);
+                    $pledgedItem->save();
+                    $newRates[$metal] = $shopRate;
+                }
+            }
             $totalMarketValue = round(
                 (float) $pledgedItems->sum(fn ($i) => (float) $i->market_value),
                 2
@@ -1763,8 +1788,8 @@ class DhiranService
                 'customer_id'              => $loan->customer_id,
                 'loan_number'              => $newLoanNumber,
                 'loan_date'                => $newLoanDate->toDateString(),
-                'gold_rate_on_date'        => $loan->gold_rate_on_date,
-                'silver_rate_on_date'      => $loan->silver_rate_on_date,
+                'gold_rate_on_date'        => $newRates['gold'] ?? $loan->gold_rate_on_date,
+                'silver_rate_on_date'      => $newRates['silver'] ?? $loan->silver_rate_on_date,
                 'principal_amount'         => $oldPrincipal,
                 'processing_fee'           => 0,
                 'processing_fee_type'      => 'flat',
@@ -1775,8 +1800,8 @@ class DhiranService
                 // matches the current policy snapshot (and the per-item
                 // loan_value values re-computed just above).
                 'ltv_ratio_applied'        => $ltvRatio,
-                'total_collateral_value'   => (float) $loan->total_collateral_value,
-                'total_fine_weight'        => (float) $loan->total_fine_weight,
+                'total_collateral_value'   => $totalMarketValue, // only what is still pledged moves across
+                'total_fine_weight'        => round((float) $pledgedItems->sum(fn ($i) => (float) $i->fine_weight), 4),
                 'outstanding_principal'    => $oldPrincipal,
                 'outstanding_interest'     => 0,
                 'outstanding_penalty'      => 0,
