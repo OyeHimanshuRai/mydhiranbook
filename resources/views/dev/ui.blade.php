@@ -84,6 +84,18 @@
     @endforeach
 </x-ui.table>
 
+<x-ui.card title="Table: phone cards, tablet drops low columns, desktop real table" id="table-demo">
+    <p class="kc-hint">Resize to 360, 768 and 1280. The second table has more rows than its 14rem height: the body scrolls under the sticky header and the scrollbar starts below the header row.</p>
+</x-ui.card>
+<x-ui.table max-height="14rem" :columns="[['label' => 'Loan'], ['label' => 'Customer'], ['label' => 'Phone', 'priority' => 'low'], ['label' => 'Outstanding', 'num' => true], ['label' => 'Status']]" caption="Scrolling sample loans">
+    @foreach(range(1, 12) as $i)
+        <tr>
+            <td data-label="Loan">DH-{{ 30 - $i }}</td><td data-label="Customer">Customer {{ $i }}</td><td data-label="Phone" data-priority="low">98765432{{ str_pad($i, 2, '0', STR_PAD_LEFT) }}</td>
+            <td data-label="Outstanding" class="kc-num">{{ number_format(4000 * $i + 250) }}</td><td data-label="Status"><x-ui.badge tone="ok">Active</x-ui.badge></td>
+        </tr>
+    @endforeach
+</x-ui.table>
+
 <x-ui.card title="Overlays">
     <div class="kc-btn-group">
         <x-ui.button data-ui="md" onclick="document.getElementById('demoSheet').showModal()">Open sheet</x-ui.button>

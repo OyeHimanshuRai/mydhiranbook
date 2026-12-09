@@ -252,17 +252,23 @@
 .kc-badge--info { --_bg: var(--kh-info-soft); --_fg: var(--kh-info); --_line: var(--kh-info-line); }
 
 /* ==== Table: full table on desktop, cards on phone (cells carry data-label), low-priority columns hide on tablet ==== */
-.kc-table-wrap { overflow-x: auto; border-radius: var(--kh-radius-card); background: var(--kh-panel); box-shadow: var(--elev-1); }
+.kc-table-wrap { overflow: auto; border: 1px solid var(--kh-table-edge); border-radius: var(--kh-radius-card); background: var(--kh-panel); box-shadow: var(--elev-1); }
+/* max-height set: the body scrolls under a sticky header; the vertical bar starts below the header row, not beside it */
+.kc-table-wrap[style*="max-height"] { background: linear-gradient(var(--kh-table-head) 0 var(--kc-th-h, 44px), var(--kh-panel) var(--kc-th-h, 44px)); }
+.kc-table-wrap::-webkit-scrollbar-track:vertical { margin-top: var(--kc-th-h, 44px); }
 .kc-table { width: 100%; border-collapse: collapse; font-size: var(--ctl-fs-sm); }
-.kc-table th { position: sticky; top: 0; padding: var(--sp-3) var(--sp-4); background: var(--kh-wash); color: var(--kh-text-2); font: 600 var(--fs-meta)/1.2 var(--kh-font); letter-spacing: var(--kh-label-track); text-align: start; text-transform: uppercase; }
-.kc-table td { padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--kh-rule-soft); color: var(--kh-text); vertical-align: middle; }
+.kc-table th { position: sticky; top: 0; z-index: 1; height: var(--kc-th-h, 44px); padding: 0 var(--sp-4); background: var(--kh-table-head); box-shadow: inset 0 -1px 0 var(--kh-table-edge); color: var(--kh-text-2); font: 600 12px/14px var(--kh-font); letter-spacing: var(--kh-label-track); text-align: start; text-transform: uppercase; }
+.kc-table td { padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--kh-table-rule); color: var(--kh-text); vertical-align: middle; }
 .kc-table tbody tr:hover { background: var(--kh-ink-soft); }
+.kc-table th.kc-num { text-align: end; }
 .kc-table .kc-num { text-align: end; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 @media (max-width: 1023.98px) { .kc-table [data-priority="low"] { display: none; } }
 @media (max-width: 639.98px) {
     .kc-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
     .kc-table, .kc-table tbody, .kc-table tr, .kc-table td { display: block; width: 100%; }
-    .kc-table tr { padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--kh-rule-soft); }
+    .kc-table-wrap { border: 0; box-shadow: none; background: transparent; overflow: visible; }
+    .kc-table tr { padding: var(--sp-3) var(--sp-4); border: 1px solid var(--kh-table-edge); border-radius: var(--kh-radius-card); background: var(--kh-panel); box-shadow: var(--elev-1); margin-block-end: var(--sp-3); }
+    .kc-table td { border-top: 0; }
     .kc-table td { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) 0; border: 0; text-align: end; }
     .kc-table td::before { content: attr(data-label); color: var(--kh-text-3); font-size: var(--fs-meta); text-align: start; }
     .kc-table [data-priority="low"] { display: none; }
