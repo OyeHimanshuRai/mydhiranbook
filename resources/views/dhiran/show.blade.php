@@ -115,7 +115,7 @@
                     </dl>
                     <p class="dd-reason">Paid in advance: each installment pays the month that starts on its due date{{ $late ? '. The late days are included in the amount' : '' }}.</p>
                     @if($canPay ?? false)
-                        <button type="button" class="btn btn-primary" @disabled($installment['days'] > 7) onclick="document.getElementById('installmentModal').showModal()"><x-icon name="dollar-sign" size="16" />Collect installment</button>
+                        <x-ui.button legacy variant="primary" :disabled="$installment['days'] > 7" onclick="document.getElementById('installmentModal').showModal()"><x-icon name="dollar-sign" size="16" />Collect installment</x-ui.button>
                         <p class="dd-reason">The fixed monthly amount for a loan paid in advance. For any other interest payment use Pay Interest.</p>
                     @endif
                 </section>
@@ -148,15 +148,15 @@
                                             @csrf <x-dhiran.once />
                                             <x-dhiran.pay-method id="surplus-method-{{ $sale->id }}" label="Paid by" />
                                             <label><input type="checkbox" name="confirm" value="1" required> I have paid {{ $rupee($sale->surplus) }} to the borrower</label>
-                                            <button type="submit" class="btn btn-secondary">Record payment</button>
+                                            <x-ui.button legacy variant="secondary" type="submit">Record payment</x-ui.button>
                                         </form>
                                     @endif
                                 @endif
                             @elseif($user->can('dhiran.sell'))
                                 <form method="GET" action="{{ route('dhiran.sale.review', [$loan, $item]) }}" data-turbo-frame="_top">
                                     <label for="sale-{{ $item->id }}">Sale value (₹)</label>
-                                    <input id="sale-{{ $item->id }}" type="number" step="0.01" min="0.01" name="sale_value" required inputmode="decimal" class="dh-form-control dd-input">
-                                    <button type="submit" class="btn btn-secondary">Review sale</button>
+                                    <x-ui.input :id="'sale-'.$item->id" type="number" step="0.01" min="0.01" name="sale_value" :old="false" required inputmode="decimal" class="dh-form-control dd-input" />
+                                    <x-ui.button legacy variant="secondary" type="submit">Review sale</x-ui.button>
                                 </form>
                             @else
                                 Not sold yet.
@@ -225,19 +225,19 @@
 
                 @if($hasMore)
                 <div class="dd-more" x-data="{ open: false }" @keydown.escape="if (open) { open = false; $refs.toggle.focus() }" @click.outside="open = false">
-                    <button type="button" class="btn btn-secondary dd-more-toggle" x-ref="toggle" :aria-expanded="open.toString()" aria-controls="dd-more-list" aria-expanded="false"
+                    <x-ui.button legacy variant="secondary" class="dd-more-toggle" x-ref="toggle" ::aria-expanded="open.toString()" aria-controls="dd-more-list" aria-expanded="false"
                             @click="open = !open; if (open) $nextTick(() => $refs.list.querySelector('a, button')?.focus())">
                         More actions <x-icon name="chevron-down" size="16" />
-                    </button>
+                    </x-ui.button>
                     <div id="dd-more-list" class="dd-more-list" x-ref="list" :class="{ 'is-open': open }" @click="if ($event.target.closest('button:not([type=submit])')) open = false">
                         @if($canRelease || $canRenew)
                             <p class="dd-group">Release and renew</p>
                             @if($canRelease)
-                                <button type="button" class="btn btn-secondary" onclick="document.getElementById('releaseItemModal').showModal()"><x-icon name="package-open" size="16" />Release Item</button>
+                                <x-ui.button legacy variant="secondary" onclick="document.getElementById('releaseItemModal').showModal()"><x-icon name="package-open" size="16" />Release Item</x-ui.button>
                                 <p class="dd-reason">Give one pledged item back and pay its share of the loan. The loan stays open for the other items.</p>
                             @endif
                             @if($canRenew)
-                                <button type="button" class="btn btn-secondary" @if(isset($off['renew'])) disabled title="{{ $off['renew'] }}" @else onclick="document.getElementById('renewModal').showModal()" @endif><x-icon name="rotate-cw" size="16" />Renew</button>
+                                <x-ui.button legacy variant="secondary" :disabled="isset($off['renew'])" :title="$off['renew'] ?? null" :onclick="isset($off['renew']) ? null : 'document.getElementById(\'renewModal\').showModal()'"><x-icon name="rotate-cw" size="16" />Renew</x-ui.button>
                                 @isset($off['renew'])<p class="dd-reason">{{ $off['renew'] }}</p>@endisset
                             @endif
                         @endif
@@ -250,15 +250,15 @@
                             @if($noticeDue)
                                 <form method="POST" action="{{ route('dhiran.send-notice', $loan) }}" data-turbo-frame="_top">
                                     @csrf <x-dhiran.once />
-                                    <button type="submit" class="btn btn-secondary"><x-icon name="mail" size="16" />Send Notice</button>
+                                    <x-ui.button legacy variant="secondary" type="submit"><x-icon name="mail" size="16" />Send Notice</x-ui.button>
                                 </form>
                             @endif
                             {{-- Execute Forfeit: only after the notice is sent AND the notice period has elapsed (mirrors the service guard). Serious terminal action: explicit confirm. --}}
                             @if($canExecute)
-                                <button type="button" class="btn btn-danger" onclick="document.getElementById('forfeitModal').showModal()"><x-icon name="trash-2" size="16" />Execute Forfeit</button>
+                                <x-ui.button legacy variant="danger" onclick="document.getElementById('forfeitModal').showModal()"><x-icon name="trash-2" size="16" />Execute Forfeit</x-ui.button>
                             @endif
                             @if($canRemove)
-                                <button type="button" class="btn btn-danger" onclick="document.getElementById('cancelLoanModal').showModal()">Remove old loan (entered by mistake)</button>
+                                <x-ui.button legacy variant="danger" onclick="document.getElementById('cancelLoanModal').showModal()">Remove old loan (entered by mistake)</x-ui.button>
                             @endif
                         @endif
                     </div>
@@ -269,11 +269,11 @@
                     <div class="dd-docs">
                         {{-- Print Forfeiture Notice: visible once the notice is sent (and stays after forfeiture, where it is legally useful). --}}
                         @if($loan->forfeitureNoticeSent())
-                            <a href="{{ route('dhiran.forfeiture-notice', $loan) }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"><x-icon name="file" size="16" />Print Forfeiture Notice</a>
+                            <x-ui.button legacy variant="secondary" :href="route('dhiran.forfeiture-notice', $loan)" target="_blank" rel="noopener noreferrer"><x-icon name="file" size="16" />Print Forfeiture Notice</x-ui.button>
                         @endif
                         {{-- Print Closure Certificate: only for closed loans. --}}
                         @if($loan->status === 'closed')
-                            <a href="{{ route('dhiran.closure-certificate', $loan) }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"><x-icon name="circle-check" size="16" />Print Closure Certificate</a>
+                            <x-ui.button legacy variant="secondary" :href="route('dhiran.closure-certificate', $loan)" target="_blank" rel="noopener noreferrer"><x-icon name="circle-check" size="16" />Print Closure Certificate</x-ui.button>
                         @endif
                     </div>
                 @endif
@@ -388,7 +388,7 @@
                 <input type="hidden" name="owner_id" value="{{ $loan->id }}">
                 <div>
                     <label for="ev-type">Document type</label>
-                    <select id="ev-type" name="document_type" required class="dh-form-control dh-native-select">
+                    <x-ui.select id="ev-type" name="document_type" :invalid="false" required class="dh-form-control dh-native-select">
                         {{-- The two documents every loan needs come first, with the one still missing chosen; the rest are grouped below. --}}
                         <optgroup label="Needed for every loan">
                             <option value="item_photo" @selected(! ($evidence['item_photo'] ?? false))>Pledged item photo</option>
@@ -404,7 +404,7 @@
                             <option value="valuation_proof">Valuation proof</option>
                             <option value="loan_document">Other loan document</option>
                         </optgroup>
-                    </select>
+                    </x-ui.select>
                 </div>
                 <div>
                     <label for="ev-file">File <small>(JPG/PNG/PDF, max 8 MB)</small></label>
@@ -494,7 +494,7 @@
             </p>
             <div>
                 <label for="cancel-reason">Reason <x-req /></label>
-                <input id="cancel-reason" type="text" name="reason" maxlength="255" required aria-required="true" autofocus class="dh-form-control dd-input" placeholder="e.g. Borrower changed mind">
+                <x-ui.input id="cancel-reason" type="text" name="reason" :old="false" :invalid="false" maxlength="255" required aria-required="true" autofocus class="dh-form-control dd-input" placeholder="e.g. Borrower changed mind" />
             </div>
         </x-dhiran.sheet>
     @endif
@@ -517,7 +517,7 @@
             <label><input type="checkbox" name="confirm" value="1" required> I understand the items are forfeited for good</label>
             <div>
                 <label for="forfeit-number">Type the loan number <strong>{{ $loan->loan_number }}</strong> to confirm <x-req /></label>
-                <input id="forfeit-number" type="text" name="confirm_loan_number" required aria-required="true" autocomplete="off" autocapitalize="characters" spellcheck="false" class="dh-form-control dd-input">
+                <x-ui.input id="forfeit-number" type="text" name="confirm_loan_number" :old="false" :invalid="false" required aria-required="true" autocomplete="off" autocapitalize="characters" spellcheck="false" class="dh-form-control dd-input" />
             </div>
         </x-dhiran.sheet>
     @endif
@@ -543,7 +543,7 @@
         </dl>
         <div>
             <label for="rv-reason">Reason <x-req /></label>
-            <input id="rv-reason" type="text" name="reason" maxlength="255" required aria-required="true" autofocus class="dh-form-control dd-input">
+            <x-ui.input id="rv-reason" type="text" name="reason" :old="false" :invalid="false" maxlength="255" required aria-required="true" autofocus class="dh-form-control dd-input" />
         </div>
         <x-dhiran.gate id="rv-gate" :number="$loan->loan_number" />
     </x-dhiran.sheet>
@@ -573,7 +573,7 @@
         <div x-data="{ min: '' }" class="dd-fields">
         <div>
             <label for="rel-item">Select Item <x-req /></label>
-            <select id="rel-item" name="item_id" required aria-required="true" autofocus class="dh-form-control dh-native-select dd-input"
+            <x-ui.select id="rel-item" name="item_id" :invalid="false" required aria-required="true" autofocus class="dh-form-control dh-native-select dd-input"
                     @change="min = $event.target.selectedOptions[0].dataset.min || ''; $nextTick(() => { $refs.relAmount.value = min })">
                 <option value="">Choose item...</option>
                 @foreach($loan->items ?? [] as $item)
@@ -582,7 +582,7 @@
                         <option value="{{ $item->id }}" @if($releaseMin !== null) data-min="{{ number_format($releaseMin, 2, '.', '') }}" @endif>{{ $item->description }} ({{ number_format($item->gross_weight, 3) }}g){{ $releaseMin !== null ? ' — pay at least ' . $rupee($releaseMin) : '' }}</option>
                     @endif
                 @endforeach
-            </select>
+            </x-ui.select>
             <p class="dd-hint">The amount covers interest and penalty due up to {{ $through }}, plus the item's share of the principal. Interest for any days since is added when you release.</p>
         </div>
         {{-- DhiranService::releaseMinimum: interest and penalty due plus the item's share of the principal among the items still pledged. --}}
@@ -592,7 +592,7 @@
         <x-dhiran.pay-method id="rel-method" />
         <div>
             <label for="rel-note">Condition Note</label>
-            <input id="rel-note" type="text" name="condition_note" maxlength="500" class="dh-form-control dd-input">
+            <x-ui.input id="rel-note" type="text" name="condition_note" :old="false" :invalid="false" maxlength="500" class="dh-form-control dd-input" />
         </div>
     </x-dhiran.sheet>
 
@@ -641,11 +641,11 @@
             @endif
             <div>
                 <label for="rn-tenure">New Tenure (Months)</label>
-                <input id="rn-tenure" type="number" inputmode="numeric" name="tenure_months" min="1" x-model.number="tenure" @input="request.schedule()" @if($renewDue <= 0) autofocus @endif value="{{ $loan->tenure_months }}" class="dh-form-control dd-input">
+                <x-ui.input id="rn-tenure" type="number" inputmode="numeric" name="tenure_months" min="1" x-model.number="tenure" @input="request.schedule()" :autofocus="$renewDue <= 0 ? true : null" :value="$loan->tenure_months" :old="false" :invalid="false" class="dh-form-control dd-input" />
             </div>
             <div>
                 <label for="rn-rate">New Interest Rate (%/month)</label>
-                <input id="rn-rate" type="number" step="0.01" inputmode="decimal" name="interest_rate_monthly" x-model.number="rate" @input="request.schedule()" value="{{ $loan->interest_rate_monthly }}" class="dh-form-control dd-input">
+                <x-ui.input id="rn-rate" type="number" step="0.01" inputmode="decimal" name="interest_rate_monthly" x-model.number="rate" @input="request.schedule()" :value="$loan->interest_rate_monthly" :old="false" :invalid="false" class="dh-form-control dd-input" />
             </div>
         </div>
     </x-dhiran.sheet>

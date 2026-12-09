@@ -12,10 +12,10 @@
 
     <x-dhiran.page-header :title="($customer->name)">
         <x-slot:actions>
-            <a href="{{ route('dhiran.create', ['customer_id' => $customer->id]) }}" class="btn btn-primary" aria-label="New Loan for this customer" title="New Loan for this customer">
+            <x-ui.button legacy variant="primary" :href="route('dhiran.create', ['customer_id' => $customer->id])" aria-label="New Loan for this customer" title="New Loan for this customer">
             <x-icon name="plus" size="16" class="mr-1" />
             New Loan
-            </a>
+            </x-ui.button>
             @can('dhiran.create')<x-dhiran.btn-collapse icon="pencil" label="Edit" :href="route('dhiran.borrowers.edit', $customer)" />@endcan
             <x-dhiran.btn-collapse icon="arrow-left" label="Back to Customers" :href="route('dhiran.borrowers.index')" />
         </x-slot:actions>
@@ -86,7 +86,7 @@
                 <div class="dd-empty">
                     <p class="dd-empty-title">No loans yet</p>
                     <p>This customer has no pledge loans with your shop.</p>
-                    <a href="{{ route('dhiran.create', ['customer_id' => $customer->id]) }}" class="btn btn-primary">Create loan for this customer</a>
+                    <x-ui.button legacy variant="primary" :href="route('dhiran.create', ['customer_id' => $customer->id])">Create loan for this customer</x-ui.button>
                 </div>
             @elseif($loanList->isEmpty())
                 <div class="dd-empty"><p>No {{ strtolower(\App\Services\Dhiran\DhiranListFilters::STATUSES[$loanStatus] ?? '') }} loans for this customer.</p></div>
@@ -246,12 +246,12 @@
                 <input type="hidden" name="owner_id" value="{{ $customer->id }}">
                 <div>
                     <label for="cd-type">Document type</label>
-                    <select id="cd-type" name="document_type" required class="dh-form-control dh-native-select">
+                    <x-ui.select id="cd-type" name="document_type" :invalid="false" required class="dh-form-control dh-native-select">
                         <option value="id_proof_front">ID proof (front)</option>
                         <option value="id_proof_back">ID proof (back)</option>
                         <option value="address_proof">Address proof</option>
                         <option value="borrower_photo">Borrower photo</option>
-                    </select>
+                    </x-ui.select>
                 </div>
                 <div>
                     <label for="cd-file">File <small>(JPG/PNG/PDF, max 8 MB)</small></label>

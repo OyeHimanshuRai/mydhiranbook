@@ -15,7 +15,7 @@
                 </a>
             @endif
             @if($borrower)
-                <a href="{{ route('dhiran.borrowers.show', $borrower) }}" class="btn btn-secondary">Back to Customer</a>
+                <x-ui.button legacy variant="secondary" :href="route('dhiran.borrowers.show', $borrower)">Back to Customer</x-ui.button>
             @endif
         </x-slot:actions>
     </x-dhiran.page-header>
@@ -68,11 +68,11 @@
                             <input type="hidden" name="owner_id" value="{{ $item->id }}">
                             <div>
                                 <label class="kc-label">Document type</label>
-                                <select name="document_type" class="dh-form-control dh-native-select">
+                                <x-ui.select name="document_type" :id="null" class="dh-form-control dh-native-select">
                                     <option value="item_photo">Item photo</option>
                                     <option value="valuation_proof">Valuation proof</option>
                                     <option value="loan_document">Loan document</option>
-                                </select>
+                                </x-ui.select>
                             </div>
                             <div>
                                 <label class="kc-label">File <span class="kc-muted">(JPG/PNG/PDF, max 8 MB)</span></label>

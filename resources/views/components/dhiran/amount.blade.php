@@ -4,7 +4,8 @@
     <label for="{{ $id }}">{{ $label }} <x-req /></label>
     <div class="dd-money">
         <span aria-hidden="true">₹</span>
-        <input type="number" step="0.01" @if($min !== null) min="{{ $min }}" @endif inputmode="decimal" autocomplete="off" id="{{ $id }}" name="{{ $name }}" required aria-required="true" placeholder="0.00"
-               class="dh-form-control dd-input" @if($autofocus) autofocus @endif {{ $attributes }}>
+        {{-- attrs carries the caller's own attributes (x-model, x-ref, ::placeholder); type stays first in the tag (DetailPagesTest matches it there). --}}
+        <x-ui.input :attrs="['type' => 'number'] + $attributes->getAttributes()" type="number" step="0.01" :min="$min" inputmode="decimal" autocomplete="off" :id="$id" :name="$name" :old="false" :invalid="false" required aria-required="true" placeholder="0.00"
+                    class="dh-form-control dd-input" :autofocus="$autofocus ? true : null" />
     </div>
 </div>

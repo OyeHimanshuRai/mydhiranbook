@@ -3,11 +3,11 @@
 @props(['id', 'label' => 'Payment Method', 'autofocus' => false])
 <div>
     <label for="{{ $id }}">{{ $label }} <x-req /></label>
-    <select id="{{ $id }}" name="payment_method" required aria-required="true" class="dh-form-control dh-native-select dd-input" @if($autofocus) autofocus @endif>
+    <x-ui.select :id="$id" name="payment_method" :invalid="false" required aria-required="true" class="dh-form-control dh-native-select dd-input" :autofocus="$autofocus ? true : null">
         <option value="">Choose method</option>
         <option value="cash">Cash</option>
         <option value="upi">UPI</option>
         <option value="card">Card</option>
         <option value="bank_transfer">Bank Transfer</option>
-    </select>
+    </x-ui.select>
 </div>
