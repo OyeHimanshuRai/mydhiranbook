@@ -37,9 +37,7 @@
 
         @forelse($borrowers as $borrower)
             @if($loop->first)
-                <div class="dh-table-card" data-list-frame>
-                    <div class="dh-table-wrap" data-list-scroll tabindex="0" role="region" aria-label="Customer records">
-                        <table class="jf-table dh-stack">
+                <x-dhiran.table label="Customer records" plain>
                             <thead>
                                 <tr>
                                     <th scope="col" class="dh-sno-th" data-low="1">#</th>
@@ -89,11 +87,9 @@
                                 </tr>
             @if($loop->last)
                             </tbody>
-                        </table>
-                    </div>
-
-                    <x-dhiran.pager :paginator="$borrowers" noun="customers" />
-                </div>
+                        
+                    <x-slot:footer><x-dhiran.pager :paginator="$borrowers" noun="customers" /></x-slot:footer>
+                </x-dhiran.table>
             @endif
         @empty
             <div class="dh-table-card">

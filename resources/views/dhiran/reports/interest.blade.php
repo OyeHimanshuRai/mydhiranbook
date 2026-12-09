@@ -20,9 +20,7 @@
         </div>
 
         {{-- Table --}}
-        <div class="dh-table-card" data-list-frame>
-            <div class="dh-table-wrap" data-list-scroll tabindex="0" role="region" aria-label="Interest collection records">
-                <table class="dh-table jf-table dh-stack">
+        <x-dhiran.table label="Interest collection records">
                     <thead>
                         <tr>
                             <th scope="col" class="dh-sno-th" data-low="1">#</th>
@@ -74,10 +72,9 @@
                         </tr>
                     </tfoot>
                     @endif
-                </table>
-            </div>
-            <x-dhiran.pager :paginator="$payments" noun="payments" />
-        </div>
+                
+            <x-slot:footer><x-dhiran.pager :paginator="$payments" noun="payments" /></x-slot:footer>
+        </x-dhiran.table>
         </turbo-frame>
     </div>
 </x-dhiran-layout>

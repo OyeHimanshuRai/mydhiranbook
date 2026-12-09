@@ -19,9 +19,7 @@
                 <li aria-current="step"><span class="fm-num" aria-hidden="true">3</span><span class="fm-flow-name">Review</span></li>
             </ol>
 
-            <div class="dh-table-card" data-list-frame>
-                <div class="dh-table-wrap" data-list-scroll tabindex="0" role="region" aria-label="Loans in the file">
-                    <table class="jf-table dh-stack">
+            <x-dhiran.table label="Loans in the file" plain>
                         <thead>
                             <tr>
                                 <th scope="col" class="dh-sno-th" data-low="1">#</th>
@@ -62,9 +60,7 @@
                                 </tr>
                             @endforeach
                         </tbody>
-                    </table>
-                </div>
-            </div>
+                    </x-dhiran.table>
 
             <div class="fm-bar" role="region" aria-label="Bring these loans in">
                 <p class="fm-bar-text">

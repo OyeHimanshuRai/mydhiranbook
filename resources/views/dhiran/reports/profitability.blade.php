@@ -31,9 +31,7 @@
         </div>
 
         {{-- Table --}}
-        <div class="dh-table-card" data-list-frame>
-            <div class="dh-table-wrap" data-list-scroll tabindex="0" role="region" aria-label="Loan profitability records">
-                <table class="dh-table jf-table dh-stack">
+        <x-dhiran.table label="Loan profitability records">
                     <thead>
                         <tr>
                             <th scope="col" class="dh-sno-th" data-low="1">#</th>
@@ -97,10 +95,9 @@
                         </tr>
                     </tfoot>
                     @endif
-                </table>
-            </div>
-            <x-dhiran.pager :paginator="$loans" noun="loans" />
-        </div>
+                
+            <x-slot:footer><x-dhiran.pager :paginator="$loans" noun="loans" /></x-slot:footer>
+        </x-dhiran.table>
         </turbo-frame>
     </div>
 </x-dhiran-layout>

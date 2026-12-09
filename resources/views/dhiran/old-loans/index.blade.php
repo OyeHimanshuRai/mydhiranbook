@@ -14,9 +14,7 @@
         <x-dhiran.filter-panel :groups="$filters" mode="chips" />
 
         <div class="dh-list-region">
-        <div class="dh-table-card" data-list-frame>
-            <div class="dh-table-wrap" data-list-scroll tabindex="0" role="region" aria-label="Old loans">
-                <table class="dh-table jf-table dh-stack">
+        <x-dhiran.table label="Old loans">
                     <thead>
                         <tr>
                             <th scope="col" class="dh-sno-th" data-low="1">#</th>
@@ -69,10 +67,9 @@
                             </tr>
                         @endforelse
                     </tbody>
-                </table>
-            </div>
-            <x-dhiran.pager :paginator="$loans" noun="old loans" />
-        </div>
+                
+            <x-slot:footer><x-dhiran.pager :paginator="$loans" noun="old loans" /></x-slot:footer>
+        </x-dhiran.table>
         </div>
     </div>
 </x-dhiran-layout>

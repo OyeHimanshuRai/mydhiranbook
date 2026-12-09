@@ -30,9 +30,7 @@
         </div>
 
         {{-- Table --}}
-        <div class="dh-table-card" data-list-frame>
-            <div class="dh-table-wrap" data-list-scroll tabindex="0" role="region" aria-label="Cash book entries">
-                <table class="dh-table jf-table dh-stack">
+        <x-dhiran.table label="Cash book entries">
                     <thead>
                         <tr>
                             <th scope="col" class="dh-sno-th" data-low="1">#</th>
@@ -104,10 +102,9 @@
                         </tr>
                     </tfoot>
                     @endif
-                </table>
-            </div>
-            <x-dhiran.pager :paginator="$entries" noun="entries" />
-        </div>
+                
+            <x-slot:footer><x-dhiran.pager :paginator="$entries" noun="entries" /></x-slot:footer>
+        </x-dhiran.table>
         </div>
     </div>
 </x-dhiran-layout>
