@@ -3,18 +3,14 @@
     $rupee = fn ($n) => '₹' . \App\Support\IndianNumber::format($n, 2);
 @endphp
 <x-dhiran-layout title="Loans" list>
-    <x-dhiran.page-header>
-        <div>
-            <h1 class="page-title">Pledge Loans</h1>
-            <p class="text-sm text-gray-500 mt-1">All gold &amp; silver pledge loans</p>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header title="Pledge Loans" subtitle="All gold & silver pledge loans">
+        <x-slot:actions>
             <x-dhiran.export-button />
             <a href="{{ route('dhiran.create') }}" class="btn btn-primary">
-                <x-icon name="plus" size="14" class="mr-1" />
-                New Loan
+            <x-icon name="plus" size="14" class="mr-1" />
+            New Loan
             </a>
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     <div class="content-inner" data-list-workspace>

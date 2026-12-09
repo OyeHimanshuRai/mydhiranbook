@@ -1,13 +1,10 @@
 <x-dhiran-layout title="Activity log">
     @vite('resources/css/dhiran-detail.css')
-    <x-dhiran.page-header>
-        <div class="min-w-0">
-            <h1 class="page-title">Activity log · {{ $loan->loan_number }}</h1>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header :title="'Activity log · '.($loan->loan_number)">
+        <x-slot:actions>
             <x-dhiran.btn-collapse icon="arrow-left" label="Back to loan" :href="route('dhiran.show', $loan)" />
             <x-dhiran.btn-collapse icon="download" label="Export CSV" :href="route('dhiran.activity.export', array_merge(['loan' => $loan], $filters))" data-turbo="false" />
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     <div class="content-inner dd">

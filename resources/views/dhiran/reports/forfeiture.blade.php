@@ -1,13 +1,9 @@
 <x-dhiran-layout title="Forfeiture Report" list>
-    <x-dhiran.page-header>
-        <div>
-            <h1 class="page-title">Forfeiture Report</h1>
-            <p class="text-sm text-gray-500 mt-1">Forfeited and written-off loans</p>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header title="Forfeiture Report" subtitle="Forfeited and written-off loans">
+        <x-slot:actions>
             <x-dhiran.export-button />
             <x-dhiran.btn-collapse icon="printer" label="Print" onclick="window.print()" />
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     <div class="content-inner" data-list-workspace>

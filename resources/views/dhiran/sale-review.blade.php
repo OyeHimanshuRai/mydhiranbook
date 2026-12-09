@@ -1,9 +1,7 @@
 <x-dhiran-layout title="Confirm Sale">
     @vite('resources/css/dhiran-detail.css')
     @php $rupee = fn ($n) => '₹' . \App\Support\IndianNumber::format($n, 2); @endphp
-    <x-dhiran.page-header>
-        <div class="min-w-0"><h1 class="page-title">Confirm sale of a forfeited item</h1></div>
-    </x-dhiran.page-header>
+    <x-dhiran.page-header title="Confirm sale of a forfeited item" />
     <div class="content-inner">
         <section class="dd-card">
             <p class="dd-takes is-danger">Check every line. Once recorded, a sale cannot be undone.</p>

@@ -1,10 +1,6 @@
 <x-dhiran-layout title="Activate Pledge Loans">
     @vite('resources/css/dhiran-detail.css')
-    <x-dhiran.page-header>
-        <div class="min-w-0">
-            <h1 class="page-title">Pledge Loans</h1>
-        </div>
-    </x-dhiran.page-header>
+    <x-dhiran.page-header title="Pledge Loans" />
 
     <div class="content-inner dhiran-activate-root dd-activate">
         <section class="dd-card dd-activate-card" aria-labelledby="dd-act-t">

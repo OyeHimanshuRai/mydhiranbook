@@ -1,13 +1,9 @@
 <x-dhiran-layout title="New Loan">
     @vite('resources/css/dhiran-forms.css')
-    <x-dhiran.page-header>
-        <div>
-            <h1 class="page-title">New Pledge Loan</h1>
-            <p class="text-sm text-gray-500 mt-1">Create a new gold &amp; silver pledge loan</p>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header title="New Pledge Loan" subtitle="Create a new gold & silver pledge loan">
+        <x-slot:actions>
             <x-dhiran.btn-collapse icon="arrow-left" label="Back to Loans" :href="route('dhiran.loans')" />
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     @php

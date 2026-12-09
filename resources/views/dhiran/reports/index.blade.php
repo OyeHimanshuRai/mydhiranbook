@@ -1,12 +1,8 @@
 <x-dhiran-layout title="Reports">
-    <x-dhiran.page-header>
-        <div>
-            <h1 class="page-title">Reports</h1>
-            <p class="page-subtitle">Pledge loan analytics and reports</p>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header title="Reports" subtitle="Pledge loan analytics and reports">
+        <x-slot:actions>
             <x-dhiran.btn-collapse icon="arrow-left" label="Back to Loans" :href="route('dhiran.loans')" />
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     <div class="content-inner dhiran-reports-root">

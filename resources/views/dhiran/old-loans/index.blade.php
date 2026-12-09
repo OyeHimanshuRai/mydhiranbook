@@ -1,17 +1,13 @@
 <x-dhiran-layout title="Old Loans" list>
-    <x-dhiran.page-header>
-        <div>
-            <h1 class="page-title">Old Loans</h1>
-            <p class="text-sm text-gray-500 mt-1">Running loans brought in from your paper book</p>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header title="Old Loans" subtitle="Running loans brought in from your paper book">
+        <x-slot:actions>
             <x-dhiran.filter-panel :groups="$filters" title="Filter old loans" />
             <x-dhiran.btn-collapse icon="upload" label="Upload spreadsheet" :href="route('dhiran.old-loans.upload')" />
             <a href="{{ route('dhiran.old-loans.create') }}" class="btn btn-primary">
-                <x-icon name="plus" size="14" class="mr-1" />
-                Add old loan
+            <x-icon name="plus" size="14" class="mr-1" />
+            Add old loan
             </a>
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     <div class="content-inner" data-list-workspace>

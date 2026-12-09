@@ -10,18 +10,15 @@
         $counts = ['Active' => 'active', 'Awaiting evidence' => 'pending_evidence', 'Closed' => 'closed', 'Renewed' => 'renewed', 'Forfeited' => 'forfeited'];
     @endphp
 
-    <x-dhiran.page-header>
-        <div class="min-w-0">
-            <h1 class="page-title">{{ $customer->name }}</h1>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header :title="($customer->name)">
+        <x-slot:actions>
             <a href="{{ route('dhiran.create', ['customer_id' => $customer->id]) }}" class="btn btn-primary" aria-label="New Loan for this customer" title="New Loan for this customer">
-                <x-icon name="plus" size="16" class="mr-1" />
-                New Loan
+            <x-icon name="plus" size="16" class="mr-1" />
+            New Loan
             </a>
             @can('dhiran.create')<x-dhiran.btn-collapse icon="pencil" label="Edit" :href="route('dhiran.borrowers.edit', $customer)" />@endcan
             <x-dhiran.btn-collapse icon="arrow-left" label="Back to Customers" :href="route('dhiran.borrowers.index')" />
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     <div class="content-inner dd dd-profile">

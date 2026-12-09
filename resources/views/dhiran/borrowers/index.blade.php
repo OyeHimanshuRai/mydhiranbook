@@ -1,20 +1,16 @@
 @php($rupee = fn ($n) => '₹' . \App\Support\IndianNumber::format($n, 2))
 <x-dhiran-layout title="Customers" list>
-    <x-dhiran.page-header>
-        <div>
-            <h1 class="page-title">Customers</h1>
-            <p class="text-sm text-gray-500 mt-1">Everyone your shop has saved, with or without a loan</p>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header title="Customers" subtitle="Everyone your shop has saved, with or without a loan">
+        <x-slot:actions>
             <x-dhiran.export-button />
             @can('dhiran.create')
             <x-dhiran.btn-collapse icon="user-plus" label="Add Customer" :href="route('dhiran.borrowers.create')" />
             @endcan
             <a href="{{ route('dhiran.create') }}" class="btn btn-primary">
-                <x-icon name="plus" size="14" class="mr-1" />
-                New Loan
+            <x-icon name="plus" size="14" class="mr-1" />
+            New Loan
             </a>
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     <div class="content-inner" data-list-workspace>

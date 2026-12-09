@@ -1,13 +1,9 @@
 <x-dhiran-layout title="Upload Old Loans">
     @vite('resources/css/dhiran-forms.css')
-    <x-dhiran.page-header>
-        <div>
-            <h1 class="page-title">Upload Old Loans</h1>
-            <p class="text-sm text-gray-500 mt-1">Bring in many loans from your paper book at once</p>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header title="Upload Old Loans" subtitle="Bring in many loans from your paper book at once">
+        <x-slot:actions>
             <x-dhiran.btn-collapse icon="arrow-left" label="Old Loans" :href="route('dhiran.old-loans.index')" />
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     <div class="content-inner">

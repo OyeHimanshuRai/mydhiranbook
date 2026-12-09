@@ -2,14 +2,10 @@
 <x-dhiran-layout :title="isset($customer) ? 'Edit Customer' : 'Add Customer'">
     @php $editing = isset($customer); @endphp
     @vite('resources/css/dhiran-forms.css')
-    <x-dhiran.page-header>
-        <div>
-            <h1 class="page-title">{{ $editing ? 'Edit Customer' : 'Add Customer' }}</h1>
-            <p class="text-sm text-gray-500 mt-1">{{ $editing ? 'Correct this customer\'s details. Loans already made keep the details they were made with.' : 'Save a customer\'s details now; start a loan for them whenever they need one.' }}</p>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header :title="($editing ? 'Edit Customer' : 'Add Customer')" :subtitle="($editing ? 'Correct this customer\'s details. Loans already made keep the details they were made with.' : 'Save a customer\'s details now; start a loan for them whenever they need one.')">
+        <x-slot:actions>
             <x-dhiran.btn-collapse icon="arrow-left" :label="$editing ? 'Back to profile' : 'Back to Customers'" :href="$editing ? route('dhiran.borrowers.show', $customer) : route('dhiran.borrowers.index')" />
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     @php

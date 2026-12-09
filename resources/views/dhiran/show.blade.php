@@ -27,17 +27,14 @@
         $owing = fn ($v) => (float) $v > 0 ? 'is-owed' : '';
     @endphp
 
-    <x-dhiran.page-header>
-        <div class="min-w-0">
-            <h1 class="page-title">Loan {{ $loan->loan_number }}</h1>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header :title="'Loan '.($loan->loan_number)">
+        <x-slot:actions>
             <x-dhiran.btn-collapse icon="arrow-left" label="All Loans" :href="route('dhiran.loans')" />
             <x-dhiran.btn-collapse icon="printer" label="Pledge Receipt" :href="route('dhiran.receipt', $loan)" target="_blank" rel="noopener noreferrer" data-dh-mobile-pin="true" data-turbo-prefetch="false" />
             @if($loan->items->where('status', 'pledged')->isNotEmpty())
-                <x-dhiran.btn-collapse icon="package" label="Item Tag" :href="route('dhiran.tag', $loan)" target="_blank" rel="noopener noreferrer" data-turbo-prefetch="false" />
+            <x-dhiran.btn-collapse icon="package" label="Item Tag" :href="route('dhiran.tag', $loan)" target="_blank" rel="noopener noreferrer" data-turbo-prefetch="false" />
             @endif
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     <div class="content-inner dhiran-show-root dd {{ $isPending ? 'dd--pending' : '' }}">

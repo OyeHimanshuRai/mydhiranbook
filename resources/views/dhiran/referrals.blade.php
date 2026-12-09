@@ -1,10 +1,5 @@
 <x-dhiran-layout title="Refer a jeweller">
-    <x-dhiran.page-header>
-        <div>
-            <h1 class="page-title">Refer a jeweller</h1>
-            <p class="text-sm text-gray-500 mt-1">Know another shop that would use MyDhiranBook? Share your link.</p>
-        </div>
-    </x-dhiran.page-header>
+    <x-dhiran.page-header title="Refer a jeweller" subtitle="Know another shop that would use MyDhiranBook? Share your link." />
 
     <div class="content-inner dh-ref">
         <section class="dh-ref-card" aria-labelledby="dh-ref-link-h">

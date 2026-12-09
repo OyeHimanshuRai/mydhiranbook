@@ -5,14 +5,10 @@
 @endphp
 <x-dhiran-layout title="Check Old Loans">
     @vite('resources/css/dhiran-forms.css')
-    <x-dhiran.page-header>
-        <div>
-            <h1 class="page-title">Check before bringing in</h1>
-            <p class="text-sm text-gray-500 mt-1">{{ $ready }} {{ $word }} ready · {{ $bad }} with problems · nothing is saved yet</p>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header title="Check before bringing in" :subtitle="($ready).' '.($word).' ready · '.($bad).' with problems · nothing is saved yet'">
+        <x-slot:actions>
             <x-dhiran.btn-collapse icon="arrow-left" label="Upload another file" :href="route('dhiran.old-loans.upload')" />
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     <div class="content-inner" data-list-workspace>

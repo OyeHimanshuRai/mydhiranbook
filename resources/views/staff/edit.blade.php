@@ -1,12 +1,8 @@
 <x-dhiran-layout title="Edit staff" settings>
-    <x-dhiran.page-header>
-        <div>
-            <h1 class="page-title">Edit Staff: {{ $staff->name }}</h1>
-            <p class="text-sm text-gray-500 mt-1">Member since {{ $staff->created_at->format('d M Y') }}</p>
-        </div>
-        <div class="page-actions">
+    <x-dhiran.page-header :title="'Edit Staff: '.($staff->name)" :subtitle="'Member since '.($staff->created_at->format('d M Y'))">
+        <x-slot:actions>
             <x-dhiran.btn-collapse icon="arrow-left" label="Back to Staff" :href="route('staff.index')" />
-        </div>
+        </x-slot:actions>
     </x-dhiran.page-header>
 
     <div class="content-inner">
