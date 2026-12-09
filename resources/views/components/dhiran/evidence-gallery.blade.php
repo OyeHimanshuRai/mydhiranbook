@@ -26,7 +26,7 @@
                             <img src="{{ route('dhiran.attachments.show', [$att, 'thumb' => 1]) }}" alt="{{ $title }}" loading="lazy">
                         </button>
                     @else
-                        <a href="{{ $url }}" target="_blank" rel="noopener" class="dh-evidence-thumb dh-evidence-file" aria-label="Open {{ $title }}">
+                        <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="dh-evidence-thumb dh-evidence-file" aria-label="Open {{ $title }}">
                             <x-icon name="file-text" size="28" />
                             <span>{{ strtoupper(pathinfo($att->original_name, PATHINFO_EXTENSION) ?: 'File') }}</span>
                         </a>
@@ -48,7 +48,7 @@
             <div class="dh-evidence-viewer-head">
                 <h3 class="text-base font-semibold text-slate-900" x-text="title"></h3>
                 <div class="flex items-center gap-2">
-                    <a :href="src" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Open in new tab</a>
+                    <a :href="src" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Open in new tab</a>
                     <button type="button" class="btn btn-dark btn-sm" @click="$refs.viewer.close()">Close</button>
                 </div>
             </div>

@@ -348,9 +348,9 @@
                     </div>
                     <div class="fm-row">
                         <div class="fm-field fm-w-unit">
-                            <label for="interest_rate_monthly" class="fm-label">Interest rate <x-req /></label>
+                            <label for="interest_rate_monthly" class="fm-label">Interest rate</label>
                             <div class="fm-affix">
-                                <input type="number" inputmode="decimal" step="0.01" name="interest_rate_monthly" id="interest_rate_monthly" required aria-required="true"
+                                <input type="number" inputmode="decimal" step="0.01" name="interest_rate_monthly" id="interest_rate_monthly"
                                        x-model.number="interest_rate_monthly"
                                        value="{{ old('interest_rate_monthly', $defaults['interest_rate_monthly'] ?? '') }}"
                                        placeholder="e.g. 1.5" class="fm-control" @focus="$event.target.select()"
@@ -362,9 +362,9 @@
                             @enderror
                         </div>
                         <div class="fm-field fm-w-unit">
-                            <label for="penalty_rate_monthly" class="fm-label">Penalty rate <x-req /></label>
+                            <label for="penalty_rate_monthly" class="fm-label">Penalty rate</label>
                             <div class="fm-affix">
-                                <input type="number" inputmode="decimal" step="0.01" name="penalty_rate_monthly" id="penalty_rate_monthly" required aria-required="true"
+                                <input type="number" inputmode="decimal" step="0.01" name="penalty_rate_monthly" id="penalty_rate_monthly"
                                        x-model.number="penalty_rate_monthly"
                                        value="{{ old('penalty_rate_monthly', $defaults['penalty_rate_monthly'] ?? '') }}"
                                        placeholder="e.g. 2.0" class="fm-control" @focus="$event.target.select()"
@@ -388,9 +388,9 @@
                             @enderror
                         </div>
                         <div class="fm-field fm-w-sm">
-                            <label for="tenure_months" class="fm-label">Tenure <x-req /></label>
+                            <label for="tenure_months" class="fm-label">Tenure</label>
                             <div class="fm-affix">
-                                <input type="number" inputmode="numeric" name="tenure_months" id="tenure_months" required aria-required="true"
+                                <input type="number" inputmode="numeric" name="tenure_months" id="tenure_months"
                                        x-model.number="tenure_months"
                                        value="{{ old('tenure_months', $defaults['tenure_months'] ?? 6) }}"
                                        placeholder="6" class="fm-control" min="1" step="1" @focus="$event.target.select()"
@@ -646,11 +646,11 @@
                         </div>
                         <div class="fm-field fm-w-lg">
                             <label class="fm-label" for="nb-id_number">Aadhaar card</label>
-                            <input type="text" id="nb-id_number" class="fm-control" autocomplete="off" x-model="nb.id_number">
+                            <input type="text" id="nb-id_number" class="fm-control" inputmode="numeric" autocomplete="off" placeholder="12 digits, e.g. 1234 5678 9012" x-model="nb.id_number">
                         </div>
                         <div class="fm-field fm-w-xs">
-                            <label class="fm-label" for="nb-state_code">State code</label>
-                            <input type="text" id="nb-state_code" class="fm-control" maxlength="5" autocomplete="off" x-model="nb.state_code">
+                            <label class="fm-label" for="nb-state_code">GST state code</label>
+                            <input type="text" id="nb-state_code" class="fm-control" maxlength="5" autocomplete="off" inputmode="numeric" placeholder="e.g. 27" x-model="nb.state_code">
                         </div>
                         <div class="fm-field fm-span">
                             <label class="fm-label" for="nb-address">Address</label>

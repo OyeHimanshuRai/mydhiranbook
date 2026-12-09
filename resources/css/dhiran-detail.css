@@ -367,3 +367,6 @@
     .dh-app .al-details > div { grid-template-columns: 1fr; gap: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .dh-app .al-body > summary::before { transition: none; } }
+
+/* Evidence upload: the chosen photo before it is sent */
+.dh-app .dd-ev-preview { display: block; max-width: 12rem; max-height: 9rem; margin-top: var(--sp-2); border: 1px solid var(--dh-line-soft); border-radius: var(--dh-radius-sm); object-fit: contain; }

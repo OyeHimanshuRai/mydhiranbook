@@ -19,8 +19,8 @@
             ['last_name', 'Last name', 'text', false, 255, ''],
             ['mobile', 'Mobile number', 'tel', true, 10, 'inputmode="numeric" placeholder="10 digits" data-rule="mobile"'],
             ['pan', 'PAN', 'text', false, 10, 'placeholder="ABCDE1234F" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase" data-rule="pan"'],
-            ['id_number', 'Aadhaar card', 'text', false, 50, $editing && filled($customer->id_number) ? 'placeholder="Saved' . (\App\Support\AadhaarMask::mask($customer->id_number) ? ' (' . \App\Support\AadhaarMask::mask($customer->id_number) . ')' : '') . '. Leave blank to keep it."' : ''],
-            ['state_code', 'State code', 'text', false, 5, 'placeholder="e.g. 27"'],
+            ['id_number', 'Aadhaar card', 'text', false, 50, $editing && filled($customer->id_number) ? 'inputmode="numeric" placeholder="Saved' . (\App\Support\AadhaarMask::mask($customer->id_number) ? ' (' . \App\Support\AadhaarMask::mask($customer->id_number) . ')' : '') . '. Leave blank to keep it."' : 'inputmode="numeric" placeholder="12 digits, e.g. 1234 5678 9012"'],
+            ['state_code', 'GST state code', 'text', false, 5, 'placeholder="e.g. 27" inputmode="numeric"'],
         ];
     @endphp
 

@@ -31,7 +31,7 @@
             @endforeach
         </div>
         @foreach($receipts as $receipt => $def)
-            <a class="rs-sample" href="{{ route('dhiran.settings.receipt.sample', $receipt) }}" target="_blank" rel="noopener" x-show="tab === '{{ $receipt }}'" @unless($loop->first) style="display: none" @endunless
+            <a class="rs-sample" href="{{ route('dhiran.settings.receipt.sample', $receipt) }}" target="_blank" rel="noopener noreferrer" x-show="tab === '{{ $receipt }}'" @unless($loop->first) style="display: none" @endunless
                title="Opens a made-up {{ strtolower($def['label']) }} with your saved settings">See a sample <x-icon name="external-link" size="16" /><span class="rs-sr"> (opens in a new tab, made-up details, shows saved settings)</span></a>
         @endforeach
     </div>

@@ -385,28 +385,36 @@
             @if($errors->has('file'))
                 <p class="dd-error" role="alert">{{ $errors->first('file') }}</p>
             @endif
-            <form method="POST" action="{{ route('dhiran.attachments.store') }}" enctype="multipart/form-data" data-turbo-frame="_top" class="dh-upload-form dd-upload">
+            <form method="POST" action="{{ route('dhiran.attachments.store') }}" enctype="multipart/form-data" data-turbo-frame="_top" class="dh-upload-form dd-upload" x-data="{ preview: '', name: '' }">
                 @csrf
                 <input type="hidden" name="owner_type" value="dhiran_loan">
                 <input type="hidden" name="owner_id" value="{{ $loan->id }}">
                 <div>
                     <label for="ev-type">Document type</label>
                     <select id="ev-type" name="document_type" required class="dh-form-control dh-native-select">
-                        <option value="item_photo">Pledged item photo</option>
-                        <option value="id_proof_front">ID proof (front)</option>
-                        <option value="id_proof_back">ID proof (back)</option>
-                        <option value="address_proof">Address proof</option>
-                        <option value="borrower_photo">Borrower photo</option>
-                        <option value="pan_card">PAN card</option>
-                        <option value="pledge_agreement">Pledge agreement</option>
-                        <option value="signed_terms">Signed terms</option>
-                        <option value="valuation_proof">Valuation proof</option>
-                        <option value="loan_document">Other loan document</option>
+                        {{-- The two documents every loan needs come first, with the one still missing chosen; the rest are grouped below. --}}
+                        <optgroup label="Needed for every loan">
+                            <option value="item_photo" @selected(! ($evidence['item_photo'] ?? false))>Pledged item photo</option>
+                            <option value="id_proof_front" @selected(($evidence['item_photo'] ?? false) && ! ($evidence['id_proof'] ?? false))>ID proof (front)</option>
+                            <option value="id_proof_back">ID proof (back)</option>
+                        </optgroup>
+                        <optgroup label="Other documents">
+                            <option value="address_proof">Address proof</option>
+                            <option value="borrower_photo">Borrower photo</option>
+                            <option value="pan_card">PAN card</option>
+                            <option value="pledge_agreement">Pledge agreement</option>
+                            <option value="signed_terms">Signed terms</option>
+                            <option value="valuation_proof">Valuation proof</option>
+                            <option value="loan_document">Other loan document</option>
+                        </optgroup>
                     </select>
                 </div>
                 <div>
                     <label for="ev-file">File <small>(JPG/PNG/PDF, max 8 MB)</small></label>
-                    <input id="ev-file" type="file" name="file" required accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" class="dh-file-input">
+                    <input id="ev-file" type="file" name="file" required accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" class="dh-file-input"
+                           @change="const f = $event.target.files[0]; if (preview) URL.revokeObjectURL(preview); preview = f && f.type.startsWith('image/') ? URL.createObjectURL(f) : ''; name = f ? f.name : ''">
+                    <template x-if="preview"><img :src="preview" alt="Preview of the chosen file" class="dd-ev-preview"></template>
+                    <p class="dd-hint" x-show="name && !preview" x-text="name + ' (PDF, no preview)'" x-cloak></p>
                 </div>
                 <button type="submit" class="btn btn-dark btn-sm" data-turbo-submits-with="Uploading…">Upload</button>
             </form>
