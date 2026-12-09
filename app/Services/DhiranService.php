@@ -744,14 +744,14 @@ class DhiranService
     }
 
     /** What the installment costs today: the interest already owed plus the rest of the month today falls in (or the next unpaid month), less any advance still unspent. */
-    private function installmentNeed(DhiranLoan $loan): float
+    private function installmentNeed(DhiranLoan $loan, float $earnedSinceAccrual = 0.0): float
     {
         $loanDate = Carbon::parse($loan->loan_date)->startOfDay();
         $end = $loanDate->copy()->addMonthsNoOverflow($this->installmentTarget($loan));
         $ahead = $this->coverInterest((float) $loan->interest_rate_monthly, today(), $end, (float) $loan->outstanding_principal);
 
         // interest_remainder: the fraction of a paisa accrued but not yet booked, so the amount is right to the paisa
-        return max(0.0, round((float) $loan->outstanding_interest + (float) $loan->interest_remainder + $ahead - (float) $loan->interest_prepaid, 2));
+        return max(0.0, round((float) $loan->outstanding_interest + (float) $loan->interest_remainder + $earnedSinceAccrual + $ahead - (float) $loan->interest_prepaid, 2));
     }
 
     /** The amount to collect for the next installment (up to date: accrues first). 0 for a loan that is not paid in advance. */
@@ -760,9 +760,11 @@ class DhiranService
         if (! (int) $loan->advance_interest_months || $loan->status !== 'active') {
             return 0.0;
         }
-        $this->accrueInterest($loan);
+        // Read only: the interest earned since the last accrual is added up here, not booked.
+        $from = Carbon::parse($loan->interest_accrued_through ?? $loan->loan_date);
+        $earned = today()->gt($from) ? $this->interestSince($loan, $from, today())[0] : 0.0;
 
-        return $this->installmentNeed($loan->refresh());
+        return $this->installmentNeed($loan, $earned);
     }
 
     /**
@@ -808,6 +810,37 @@ class DhiranService
     /* ══════════════════════════════════════════════════════════
      *  2. ACCRUE INTEREST
      * ══════════════════════════════════════════════════════════ */
+
+    /**
+     * Interest earned from $fromDate to $today on the loan as it stands (no writes): the raw amount and, for compound, what is
+     * unpaid at the last month end (the base the next accrual compounds on). Accrual books it; the installment read only adds it up.
+     *
+     * @return array{0: float, 1: float}
+     */
+    private function interestSince(DhiranLoan $loan, Carbon $fromDate, Carbon $today): array
+    {
+        $outstandingPrincipal = (float) $loan->outstanding_principal;
+        $perDay = (float) $loan->interest_rate_monthly / 100 / 30;
+        if ($loan->interest_type !== 'compound') {
+            // flat and daily: simple interest on the principal still owed, per day at the monthly rate / 30
+            return [$outstandingPrincipal * $perDay * (int) $fromDate->diffInDays($today, false), 0.0];
+        }
+        $capitalised = (float) $loan->interest_capitalised;
+        $accrued = 0.0;
+        $cursor = $fromDate->copy();
+        $loanDate = Carbon::parse($loan->loan_date);
+        for ($k = 1; ($monthEnd = $loanDate->copy()->addMonthsNoOverflow($k))->lte($today); $k++) {
+            if ($monthEnd->lte($cursor)) {
+                continue;
+            }
+            $accrued += ($outstandingPrincipal + $capitalised) * $perDay * $cursor->diffInDays($monthEnd);
+            $capitalised = max(0.0, (float) $loan->outstanding_interest + $accrued - (float) $loan->interest_prepaid); // everything unpaid (net of the advance) at this month end now earns interest
+            $cursor = $monthEnd;
+        }
+        $accrued += ($outstandingPrincipal + $capitalised) * $perDay * $cursor->diffInDays($today);
+
+        return [$accrued, $capitalised];
+    }
 
     /**
      * Calculate and accrue interest (and penalty if overdue) on a loan.
@@ -868,26 +901,9 @@ class DhiranService
             // part-payments, overcharging). Compound interest compounds at month ends (the loan's monthly anniversary):
             // between them the base is principal owed + the interest already unpaid at the last month end
             // (interest_capitalised), so the result no longer depends on how often accrual runs.
-            $perDay = $interestRateMonthly / 100 / 30;
+            [$interestAccrual, $capitalised] = $this->interestSince($loan, $fromDate, $today);
             if ($interestType === 'compound') {
-                $capitalised = (float) $loan->interest_capitalised;
-                $accrued = 0.0;
-                $cursor = $fromDate->copy();
-                $loanDate = Carbon::parse($loan->loan_date);
-                for ($k = 1; ($monthEnd = $loanDate->copy()->addMonthsNoOverflow($k))->lte($today); $k++) {
-                    if ($monthEnd->lte($cursor)) {
-                        continue;
-                    }
-                    $accrued += ($outstandingPrincipal + $capitalised) * $perDay * $cursor->diffInDays($monthEnd);
-                    $capitalised = max(0.0, $outstandingInterest + $accrued - (float) $loan->interest_prepaid); // everything unpaid (net of the advance) at this month end now earns interest
-                    $cursor = $monthEnd;
-                }
-                $accrued += ($outstandingPrincipal + $capitalised) * $perDay * $cursor->diffInDays($today);
                 $loan->interest_capitalised = round($capitalised, 2);
-                $interestAccrual = $accrued;
-            } else {
-                // flat and daily: simple interest on the principal still owed, per day at the monthly rate / 30
-                $interestAccrual = $outstandingPrincipal * $perDay * $days;
             }
 
             // book whole paise, carry the fraction to the next accrual (result independent of how often this runs)
@@ -2425,34 +2441,6 @@ class DhiranService
             ->with(['customer', 'items'])
             ->orderBy('maturity_date')
             ->get();
-    }
-
-    /* ══════════════════════════════════════════════════════════
-     *  16. GET UNPROFITABLE LOANS
-     * ══════════════════════════════════════════════════════════ */
-
-    /**
-     * Loans where total interest collected is less than expected minimum.
-     * "Expected" = principal * rate * months_elapsed / 100
-     */
-    public function getUnprofitableLoans(int $shopId): Collection
-    {
-        return DhiranLoan::where('shop_id', $shopId)
-            ->where('status', 'active')
-            ->with(['customer'])
-            ->get()
-            ->filter(function (DhiranLoan $loan): bool {
-                $loanDate = Carbon::parse($loan->loan_date);
-                $monthsElapsed = max(1, (int) ceil($loanDate->diffInDays(today()) / 30));
-                $expectedInterest = (float) $loan->principal_amount
-                    * (float) $loan->interest_rate_monthly / 100
-                    * $monthsElapsed;
-
-                $actualCollected = (float) $loan->total_interest_collected;
-
-                return $actualCollected < $expectedInterest;
-            })
-            ->values();
     }
 
     /* ══════════════════════════════════════════════════════════
