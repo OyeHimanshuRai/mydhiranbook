@@ -70,8 +70,6 @@
     /* effects */
     --dh-shadow-tint: var(--dh-navy);
     --dh-scrim-tint: var(--dh-navy);
-    --dh-scrollbar-thumb: var(--kh-scroll-thumb);
-    --dh-scrollbar-track: transparent;
     --dh-shadow: none;                 /* flat: only toasts and dialogs lift */
     --dh-shadow-soft: none;
 

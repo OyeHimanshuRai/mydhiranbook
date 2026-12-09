@@ -1338,7 +1338,6 @@ html:has(dialog.dh-fpanel[open]) .dh-scroll { overflow: hidden; }
     .dh-page--list .dh-table-card { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
     .dh-page--list .dh-table-wrap {
         flex: 0 1 auto; min-height: 0; padding-inline-start: 0; overflow: auto; overscroll-behavior: contain;
-        scrollbar-width: thin; scrollbar-color: var(--dh-scrollbar-thumb) transparent;
     }
     .dh-page--list .dh-table-wrap:focus-visible { outline: 2px solid var(--dh-focus); outline-offset: -2px; }
     .dh-page--list .dh-table-card > .dh-pager { flex: none; position: static; }

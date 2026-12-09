@@ -82,8 +82,12 @@
     --elev-1: 0 0 0 1px rgba(29, 34, 48, .035), 0 1px 3px rgba(29, 34, 48, .08);
     --elev-2: 0 0 0 1px rgba(29, 34, 48, .04), 0 6px 20px rgba(29, 34, 48, .14);
     --kh-lift: 0 12px 32px rgba(26, 17, 20, .22), 0 2px 6px rgba(26, 17, 20, .12);
-    --kh-scroll-thumb: color-mix(in srgb, var(--kh-ink) 35%, transparent);
-    --kh-scroll-thumb-hover: color-mix(in srgb, var(--kh-ink) 55%, transparent);
+    --kh-scroll-size: 10px;
+    --kh-scroll-track: transparent;
+    --kh-scroll-thumb: color-mix(in srgb, var(--kh-ink) 28%, transparent);
+    --kh-scroll-thumb-hover: color-mix(in srgb, var(--kh-ink) 50%, transparent);
+    --kh-scroll-thumb-on-cloth: rgba(255, 255, 255, .30);
+    --kh-scroll-thumb-on-cloth-hover: rgba(255, 255, 255, .55);
 }
 
 /* One switch: controls are 40px from 1024px up (breakpoints used everywhere: 640, 768, 1024; CSS variables cannot sit in a media query). */
@@ -116,15 +120,28 @@
     --jf-brand-700: var(--kh-ink-2);
 }
 
-/* ==== Browser surfaces: scrollbar, selection, caret, form accents. One neutral thin scrollbar everywhere; no coloured scroll or progress indicator. ==== */
-html, body, * { scrollbar-width: thin; scrollbar-color: var(--kh-scroll-thumb) transparent; }
-@supports not (scrollbar-color: auto) {
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: var(--kh-scroll-thumb); border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--kh-scroll-thumb-hover); }
+/* ==== Browser surfaces: scrollbar, selection, caret, form accents. One slim rounded scrollbar everywhere, one path per engine:
+   Chromium and Safari draw ::-webkit-scrollbar (a floating pill: the 2px transparent border + background-clip insets the thumb). Chromium 121+ would
+   ignore those rules if scrollbar-width/scrollbar-color were also set, so those two standard properties are for Firefox only. Phones and tablets keep their
+   native overlay bars (pointer: coarse), and forced-colors keeps the system bars. ==== */
+html { scrollbar-gutter: stable; }
+@supports not selector(::-webkit-scrollbar) {
+    @media (forced-colors: none) { * { scrollbar-width: thin; scrollbar-color: var(--kh-scroll-thumb) var(--kh-scroll-track); } .dh-sidebar, .dh-sidebar * { scrollbar-color: var(--kh-scroll-thumb-on-cloth) transparent; } }
 }
-@media (forced-colors: active) { html, body, * { scrollbar-color: auto; } }
+@supports selector(::-webkit-scrollbar) {
+    @media (pointer: fine) and (forced-colors: none) {
+        ::-webkit-scrollbar { width: var(--kh-scroll-size); height: var(--kh-scroll-size); background: transparent; }
+        ::-webkit-scrollbar-track { background: var(--kh-scroll-track); }
+        ::-webkit-scrollbar-corner { background: transparent; }
+        ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+        ::-webkit-scrollbar-thumb { background-color: var(--kh-scroll-thumb); background-clip: padding-box; border: 2px solid transparent; border-radius: 999px; min-width: 40px; min-height: 40px; }
+        ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--kh-scroll-thumb-hover); border-width: 1px; }
+        .dh-sidebar::-webkit-scrollbar-thumb, .dh-sidebar *::-webkit-scrollbar-thumb { background-color: var(--kh-scroll-thumb-on-cloth); }
+        .dh-sidebar::-webkit-scrollbar-thumb:hover, .dh-sidebar *::-webkit-scrollbar-thumb:hover { background-color: var(--kh-scroll-thumb-on-cloth-hover); }
+    }
+}
+/* Inner scrollers do not hand their scroll to the page behind them. */
+.dh-table-wrap, .dh-fpanel-body, .dd-sheet-body, .fm-dialog-body, .dh-sidebar, .pal-list { overscroll-behavior: contain; }
 ::selection { background: var(--kh-ink); color: #fff; }
 input, textarea, select { caret-color: var(--kh-ink); accent-color: var(--kh-ink); }
 

@@ -90,6 +90,12 @@
         <x-ui.button variant="danger" data-ui="md" onclick="document.getElementById('demoConfirm').showModal()">Cancel loan…</x-ui.button>
     </div>
 </x-ui.card>
+<x-ui.card title="Scrollbars" id="scrollbars">
+    <p class="kc-muted">One slim rounded bar everywhere; it darkens and thickens under the pointer. Phones keep their own.</p>
+    <div class="dh-table-wrap" tabindex="0" role="region" aria-label="Wide scrolling table" style="max-height:9rem;overflow:auto;border:1px solid var(--kh-rule);border-radius:var(--kh-radius)">
+        <table style="min-width:60rem;width:100%"><tbody>@for($i = 1; $i <= 12; $i++)<tr><td>DH-{{ $i }}</td><td>Asha Verma</td><td>Gold chain 22K</td><td>₹ {{ number_format($i * 12500) }}</td><td>Active</td><td>Matures in {{ $i * 3 }} days</td></tr>@endfor</tbody></table>
+    </div>
+</x-ui.card>
 <x-ui.sheet id="demoSheet" title="Repay loan"><x-ui.field label="Amount" name="amt"><x-ui.input name="amt" inputmode="numeric" /></x-ui.field><x-slot:footer><x-ui.button onclick="this.closest('dialog').close()">Cancel</x-ui.button><x-ui.button variant="primary">Submit payment</x-ui.button></x-slot:footer></x-ui.sheet>
 <x-ui.confirm id="demoConfirm" title="Cancel this loan?" action="#" confirm="Cancel loan" :level="3"><p>The loan DH-18 will be marked cancelled. This cannot be undone.</p></x-ui.confirm>
 
