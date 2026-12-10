@@ -85,10 +85,10 @@ function BorrowerLine({ borrower }: { borrower: Borrower }) {
   );
 }
 
-export function BorrowerStep({ borrower, onPick, onAddNew, label = 'Search by name or mobile' }: { borrower: Borrower | null; onPick: (b: Borrower | null) => void; onAddNew?: () => void; label?: string }) {
+export function BorrowerStep({ borrower, onPick, onAddNew, label = 'Search by name or mobile', searchPath }: { borrower: Borrower | null; onPick: (b: Borrower | null) => void; onAddNew?: () => void; label?: string; searchPath?: string }) {
   const t = useT();
   const [text, setText] = useState('');
-  const { rows, busy, error } = useBorrowerSearch(borrower ? '' : text);
+  const { rows, busy, error } = useBorrowerSearch(borrower ? '' : text, searchPath);
   if (borrower) {
     return (
       <View style={s.person}>

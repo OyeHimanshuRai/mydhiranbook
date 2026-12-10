@@ -44,12 +44,13 @@ export function useOldLoanImport() {
   }, [signOut]);
 
   const pick = useCallback(() => run(async () => {
-    const r = await DocumentPicker.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'application/csv', 'text/plain', 'application/vnd.ms-excel'], copyToCacheDirectory: true, multiple: false });
+    const r = await DocumentPicker.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'application/csv', 'text/plain', 'application/vnd.ms-excel', 'application/octet-stream'], copyToCacheDirectory: true, multiple: false });
     if (r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     if (a.size !== undefined && a.size > MAX_BYTES) throw new ApiError('validation_failed', 'This file is too big. Up to 1 MB (about 2000 rows) at a time.', 422, 'file');
+    if (!/\.csv$/i.test(a.name)) throw new ApiError('validation_failed', 'Choose a .csv file (a spreadsheet saved as CSV).', 422, 'file');
     const form = new FormData();
-    const name = /\.(csv|txt)$/i.test(a.name) ? a.name : 'old-loans.csv';
+    const name = a.name;
     if (Platform.OS === 'web' && a.file) form.append('file', a.file, name);
     else form.append('file', { uri: a.uri, name, type: 'text/csv' } as unknown as Blob);
     const p = await apiForm<ImportPreview>('/old-loans/import', form);

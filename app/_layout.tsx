@@ -4,15 +4,16 @@ import { PersistedClient, Persister, PersistQueryClientProvider } from '@tanstac
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { APP_VERSION } from '../src/api';
 import { AppLockProvider } from '../src/appLock';
 import { AuthProvider, useAuth } from '../src/auth';
 import { encStore } from '../src/cacheStore';
+import { useT } from '../src/i18n';
 import { usePushTap } from '../src/push';
 import { getToken } from '../src/session';
-import { color } from '../src/theme';
+import { color, font, radius, space, touch } from '../src/theme';
 
 // A screen opened by a link (not by tapping through the app) still has the tabs under it, so back goes to Loans instead of closing the app.
 export const unstable_settings = { anchor: '(tabs)' };
@@ -62,8 +63,23 @@ const persistOptions = {
   },
 };
 
+/** Full-screen stop with one button: the app is too old (HTTP 426) or the profile could not be loaded and none is saved. Never a bounce to login. */
+function Blocked({ title, text, button, onPress }: { title: string; text: string; button: string; onPress: () => Promise<void> }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  return (
+    <View style={s.blocked} accessibilityRole="alert">
+      <Text style={s.blockedTitle}>{t(title)}</Text>
+      <Text style={s.blockedText}>{t(text)}</Text>
+      <Pressable style={[s.blockedBtn, busy && { opacity: 0.5 }]} disabled={busy} accessibilityRole="button" accessibilityLabel={t(button)} onPress={() => { setBusy(true); onPress().catch(() => {}).finally(() => setBusy(false)); }}>
+        <Text style={s.blockedBtnText}>{t(button)}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function Gate() {
-  const { ready, profile } = useAuth();
+  const { ready, profile, updateRequired, loadFailed, refresh } = useAuth();
   const restoring = useIsRestoring();
   const segments = useSegments();
   const router = useRouter();
@@ -100,13 +116,23 @@ function Gate() {
   useEffect(() => {
     if (!ok) return;
     const onLogin = segments[0] === 'login';
-    if (!profile && !onLogin) router.replace('/login');
+    if (!profile && !onLogin && !loadFailed) router.replace('/login');
     else if (profile && onLogin) router.replace('/loans');
-  }, [ok, profile, segments]);
+  }, [ok, profile, segments, loadFailed]);
 
   if (!ok) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: color.paper }}><ActivityIndicator color={color.cloth} /></View>;
+  if (updateRequired) return <Blocked title="Please update the app" text="This version of MyDhiranBook is too old to work with the server. Update the app from the store, then open it again." button="Check again" onPress={refresh} />;
+  if (!profile && loadFailed) return <Blocked title="Could not reach the server" text="You are still signed in. Check your internet connection and try again." button="Try again" onPress={refresh} />;
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.paper } }} />;
 }
+
+const s = StyleSheet.create({
+  blocked: { flex: 1, justifyContent: 'center', gap: space.md, padding: space.lg, backgroundColor: color.paper },
+  blockedTitle: { color: color.ink, fontSize: font.title, fontWeight: '600' },
+  blockedText: { color: color.ink, fontSize: font.body },
+  blockedBtn: { minHeight: touch, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: color.cloth },
+  blockedBtnText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
+});
 
 export default function Root() {
   return (

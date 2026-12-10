@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "990724636833",
+    "project_id": "mydhiranbook",
+    "storage_bucket": "mydhiranbook.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:990724636833:android:664aebaae1b2d4b97d30e0",
+        "android_client_info": {
+          "package_name": "shop.mydhiranbook.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDagJvMwjtMQY6xCUHqXlcw4gJ2glx_Ztw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

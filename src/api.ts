@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { t } from './i18n';
 import { getDeviceId, getDeviceToken, getToken } from './session';
@@ -12,18 +13,19 @@ export function resolveApiUrl(url: string | undefined, dev: boolean): string {
   if (!/^https:\/\/[^\s/]+/i.test(value)) throw new Error('EXPO_PUBLIC_API_URL must be an https:// URL in release builds.');
   return value;
 }
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = Constants.expoConfig?.version ?? '0.1.0'; // app.json is the one source of the version
 export const REQUEST_TIMEOUT_MS = 20_000;
 export const UPLOAD_TIMEOUT_MS = 45_000;
 
 export class ApiError extends Error {
-  constructor(public code: string, message: string, public status: number, public field?: string | null) { super(message); }
+  constructor(public code: string, message: string, public status: number, public field?: string | null, public retryAfter?: number) { super(message); }
 }
 
 type Envelope<T> = { data: T; errors: { code: string; field: string | null; message: string }[] };
 
-const GATE_CODES = new Set(['shop_suspended', 'access_expired', 'account_inactive', 'shop_pending', 'shop_rejected']);
+const GATE_CODES = new Set(['shop_suspended', 'access_expired', 'account_inactive', 'shop_pending', 'shop_rejected', 'module_disabled']);
 const gateListeners = new Set<() => void>();
+const updateListeners = new Set<() => void>();
 
 /** Subscribe to mid-session 403 shop/account gate denials so auth state can refresh immediately. */
 export function onAccessDenied(fn: () => void) {
@@ -31,12 +33,32 @@ export function onAccessDenied(fn: () => void) {
   return () => { gateListeners.delete(fn); };
 }
 
-function failApi(status: number, json: Envelope<unknown> | null): never {
+/** Subscribe to HTTP 426 app_update_required (this app version is too old) so the app can show an "update the app" screen. */
+export function onUpdateRequired(fn: () => void) {
+  updateListeners.add(fn);
+  return () => { updateListeners.delete(fn); };
+}
+
+/**
+ * A definite refusal: the server looked at the request and said no, so nothing was saved and a fresh idempotency key is safe.
+ * A 4xx without the JSON envelope (code 'request_failed', e.g. a proxy page) is NOT definite, except 429: the throttle rejects before anything runs.
+ * `unknown` = statuses that still leave the outcome open (default 401/408/409; old loans also 404).
+ */
+export const isDefiniteRefusal = (e: ApiError, unknown: number[] = [401, 408, 409]) =>
+  e.code === 'validation_failed' || e.code === 'business_rule' || e.status === 429
+  || (e.code !== 'request_failed' && e.status >= 400 && e.status < 500 && !unknown.includes(e.status));
+
+/** Seconds to wait before retrying a 429 upload: the server's Retry-After if it sent one, else 15, never more than 60. */
+export const retryWaitMs = (seconds?: number) => Math.min(seconds && seconds > 0 ? seconds : 15, 60) * 1000;
+
+function failApi(status: number, json: Envelope<unknown> | null, headers?: Headers): never {
   const e = json?.errors?.[0];
   if (status === 403 && e?.code && GATE_CODES.has(e.code)) {
     gateListeners.forEach((fn) => fn());
   }
-  throw new ApiError(e?.code ?? 'request_failed', e?.message ?? 'Something went wrong. Try again.', status, e?.field);
+  if (status === 426 && e?.code === 'app_update_required') updateListeners.forEach((fn) => fn());
+  if (status === 403 && e?.code === 'module_disabled') throw new ApiError(e.code, t('Pledge Loans is not set up yet. Finish the setup on the website, then try again.'), status, e.field);
+  throw new ApiError(e?.code ?? 'request_failed', e?.message ?? (status === 429 ? t('Too many requests. Wait a minute and try again.') : 'Something went wrong. Try again.'), status, e?.field, Number(headers?.get('Retry-After')) || undefined);
 }
 
 async function timedFetch(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
@@ -61,7 +83,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   }, init.timeoutMs ?? REQUEST_TIMEOUT_MS);
   const json = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || !json) {
-    failApi(res.status, json);
+    failApi(res.status, json, res.headers);
   }
   return json.data;
 }
@@ -76,7 +98,7 @@ export async function apiForm<T>(path: string, form: FormData, init: { method?: 
   }, init.timeoutMs ?? UPLOAD_TIMEOUT_MS);
   const json = (await res.json().catch(() => null)) as Envelope<T> | null;
   if (!res.ok || !json) {
-    failApi(res.status, json);
+    failApi(res.status, json, res.headers);
   }
   return json.data;
 }
@@ -89,7 +111,7 @@ export async function apiText(path: string, timeoutMs = REQUEST_TIMEOUT_MS): Pro
   }, timeoutMs);
   if (!res.ok) {
     const json = (await res.json().catch(() => null)) as Envelope<unknown> | null;
-    failApi(res.status, json);
+    failApi(res.status, json, res.headers);
   }
   return res.text();
 }

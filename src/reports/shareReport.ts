@@ -2,6 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { apiText } from '../api';
+import { todayYmd } from '../dateFormat';
 import { ReportKey } from '../more/types';
 
 export type ReportFormat = 'pdf' | 'csv';
@@ -14,7 +15,7 @@ const safe = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-{2,}/g
 /** Cash-book-2026-12 (one month), Active-loans-2026-04-01-to-2026-12-02 (a longer period), or today's date when the report has no period. */
 export function reportFileName(meta: ReportMeta): string {
   const { from, to } = meta;
-  const when = from && to ? (from.slice(0, 7) === to.slice(0, 7) ? from.slice(0, 7) : `${from}-to-${to}`) : new Date().toISOString().slice(0, 10);
+  const when = from && to ? (from.slice(0, 7) === to.slice(0, 7) ? from.slice(0, 7) : `${from}-to-${to}`) : todayYmd();
   return safe(`${meta.label}-${when}`) || 'report';
 }
 

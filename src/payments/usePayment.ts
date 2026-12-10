@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, ApiError } from '../api';
+import { api, ApiError, isDefiniteRefusal } from '../api';
 import { useAuth } from '../auth';
 import { t } from '../i18n';
 import { newKey } from './idempotency';
@@ -16,9 +16,7 @@ const isRecorded = (e: ApiError) => e.status === 409 || e.code === 'idempotency_
  * A definite rejection: the server looked at the request and said no, so nothing was recorded.
  * A 4xx without the JSON envelope (code 'request_failed', e.g. a proxy page) is NOT definite.
  */
-const isDefinite = (e: ApiError) =>
-  e.code === 'validation_failed' || e.code === 'business_rule' ||
-  (e.code !== 'request_failed' && e.status >= 400 && e.status < 500 && ![401, 408, 409, 429].includes(e.status));
+const isDefinite = (e: ApiError) => isDefiniteRefusal(e);
 
 function toApiError(e: unknown): ApiError {
   return e instanceof ApiError ? e : new ApiError('server_error', t('Something went wrong. Try again.'), 0);

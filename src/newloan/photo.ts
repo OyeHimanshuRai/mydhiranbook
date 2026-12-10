@@ -1,7 +1,7 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
-import { apiForm } from '../api';
+import { ApiError, apiForm, retryWaitMs } from '../api';
 import { Photo } from './types';
 
 export const MAX_SIDE = 1600;
@@ -31,10 +31,18 @@ export async function pickPhoto(source: 'camera' | 'gallery'): Promise<{ photo?:
 
 /** Uploads one photo to a loan. `itemId` ties an item photo to its pledged item; ID papers are kept on the borrower by the server. */
 export async function uploadPhoto(loanId: number | string, photo: Photo, documentType: string, itemId?: number): Promise<void> {
-  const form = new FormData();
-  form.append('document_type', documentType);
-  if (itemId !== undefined) form.append('item_id', String(itemId));
-  if (Platform.OS === 'web') form.append('file', await (await fetch(photo.uri)).blob(), photo.name);
-  else form.append('file', { uri: photo.uri, name: photo.name, type: photo.type } as unknown as Blob);
-  await apiForm(`/loans/${encodeURIComponent(String(loanId))}/attachments`, form);
+  // A 429 is turned away by the throttle before anything is saved: wait as the server says and send again, up to 3 times.
+  for (let attempt = 0; ; attempt++) {
+    const form = new FormData();
+    form.append('document_type', documentType);
+    if (itemId !== undefined) form.append('item_id', String(itemId));
+    if (Platform.OS === 'web') form.append('file', await (await fetch(photo.uri)).blob(), photo.name);
+    else form.append('file', { uri: photo.uri, name: photo.name, type: photo.type } as unknown as Blob);
+    try {
+      return await apiForm(`/loans/${encodeURIComponent(String(loanId))}/attachments`, form);
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.status !== 429 || attempt >= 3) throw e;
+      await new Promise((r) => setTimeout(r, retryWaitMs(e.retryAfter)));
+    }
+  }
 }

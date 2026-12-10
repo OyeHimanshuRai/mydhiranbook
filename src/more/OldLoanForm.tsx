@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useNavigation, useRouter } from 'expo-router';
+import { usePreventRemove } from 'expo-router/react-navigation';
+import { useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardSpace } from '../KeyboardSpace';
 import { api } from '../api';
@@ -8,16 +9,18 @@ import { Dropdown } from '../Dropdown';
 import { useT } from '../i18n';
 import { BorrowerStep } from '../newloan/Steps';
 import { Borrower, Options } from '../newloan/types';
+import { tenDigits } from '../customers/CustomerForm';
 import { DateField } from '../DateField';
 import { todayYmd } from '../dateFormat';
 import { realDate } from '../reports/query';
 import { color, font, radius, space } from '../theme';
 import { Btn, Card, ErrorBox, ui } from './common';
-import { useOldLoanSubmit } from './useOldLoan';
+import { RECORDED, useOldLoanSubmit } from './useOldLoan';
 
 type Metal = 'gold' | 'silver' | 'other';
-type Item = { description: string; metal: Metal; pick: string; purity: string; gross: string; stone: string; rate: string; value: string };
-const blankItem = (): Item => ({ description: '', metal: 'gold', pick: '22', purity: '22', gross: '', stone: '', rate: '', value: '' });
+type Item = { id: string; description: string; metal: Metal; pick: string; purity: string; gross: string; stone: string; rate: string; value: string };
+let itemCounter = 0; // a stable key per item card (the list index changes when an item above is removed)
+const blankItem = (): Item => ({ id: `o${itemCounter++}`, description: '', metal: 'gold', pick: '22', purity: '22', gross: '', stone: '', rate: '', value: '' });
 const TYPES = [['flat', 'Flat'], ['daily', 'Daily'], ['compound', 'Compound (monthly)']] as const;
 const METALS: [Metal, string][] = [['gold', 'Gold'], ['silver', 'Silver'], ['other', 'Other (appraised)']];
 // The web old-loan form's own choices.
@@ -40,7 +43,7 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
   const [borrower, setBorrower] = useState<Borrower | null>(null);
   const [items, setItems] = useState<Item[]>([blankItem()]);
   const [local, setLocal] = useState<string | null>(null);
-  const defaults = useQuery({ queryKey: ['new-loan-options'], queryFn: () => api<Options>('/new-loan/options') }).data?.defaults;
+  const defaults = useQuery({ queryKey: ['old-loan-options'], queryFn: () => api<Options>('/old-loans/options') }).data?.defaults;
   const rate = f.rate ?? defaults?.interest_rate_monthly ?? '';
   const type = f.type ?? defaults?.interest_type ?? '';
   const tenure = f.tenure ?? defaults?.tenure_months ?? '';
@@ -50,6 +53,21 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
   const setItem = (i: number, patch: Partial<Item>) => setItems((p) => p.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const bad = (field: string) => error?.field === field;
+
+  // Back never throws typed details away without asking, and never leaves while the loan is being sent.
+  const navigation = useNavigation();
+  const snapshot = () => JSON.stringify([f, items.map(({ id: _id, ...x }) => x)]);
+  const initial = useRef(snapshot());
+  const dirty = !!borrower || snapshot() !== initial.current;
+  usePreventRemove(phase !== 'conflict' && !result && (pending || phase === 'ambiguous' || dirty), ({ data }) => {
+    const leave = () => navigation.dispatch(data.action);
+    if (data.action.type !== 'GO_BACK' && data.action.type !== 'POP') return leave(); // the screen's own buttons
+    if (pending) return Alert.alert(t('Please wait'), t('The old loan is still being saved.'));
+    const [title, text] = phase === 'ambiguous'
+      ? [t('Leave this form?'), t(RECORDED)]
+      : [t('Discard changes?'), t('What you typed will be lost.')];
+    Alert.alert(title, text, [{ text: t('Stay'), style: 'cancel' }, { text: t('Leave'), style: 'destructive', onPress: leave }]);
+  });
 
   if (result) {
     return (
@@ -123,13 +141,13 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
         <Card title="Borrower">
           <Text style={ui.hint}>{t('Choose someone you already have, or type a new customer.')}</Text>
           <View style={[s.gap, locked && s.locked]} pointerEvents={locked ? 'none' : 'auto'}>
-            <BorrowerStep label="Already a customer?" borrower={borrower} onPick={setBorrower} />
+            <BorrowerStep label="Already a customer?" borrower={borrower} onPick={setBorrower} searchPath="/old-loans/borrowers" />
           </View>
           {borrower ? null : (
             <>
               {input('First name', f.first, set('first'), { field: 'borrower.first_name', max: 100 })}
               {input('Last name', f.last, set('last'), { field: 'borrower.last_name', max: 100 })}
-              {input('Mobile number', f.mobile, (v) => set('mobile')(digits(v, 10)), { field: 'borrower.mobile', keyboard: 'phone-pad', max: 10, placeholder: '10 digits' })}
+              {input('Mobile number', f.mobile, (v) => set('mobile')(tenDigits(v)), { field: 'borrower.mobile', keyboard: 'phone-pad', max: 16, placeholder: '10 digits' })}
               {input('PAN', f.pan, (v) => set('pan')(v.toUpperCase().replace(/[^A-Z0-9]/g, '')), { field: 'borrower.pan', max: 10, placeholder: 'ABCDE1234F' })}
               {input('Aadhaar card', f.aadhaar, (v) => set('aadhaar')(digits(v, 12)), { field: 'borrower.id_number', keyboard: 'number-pad', max: 12 })}
               {input('Address', f.address, set('address'), { field: 'borrower.address', max: 500 })}
@@ -155,7 +173,7 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
           {choice('Interest type *', type, TYPES as readonly (readonly [string, string])[], set('type'))}
         </Card>
         {items.map((it, i) => (
-          <Card key={i} title={t('Item {n}', { n: i + 1 })}>
+          <Card key={it.id} title={t('Item {n}', { n: i + 1 })}>
             {input('Description *', it.description, (v) => setItem(i, { description: v }), { field: `items.${i}.description`, max: 255, placeholder: 'e.g. Gold chain' })}
             {choice('Metal', it.metal, METALS, (m) => { const d = m === 'silver' ? '925' : m === 'gold' ? '22' : ''; setItem(i, { metal: m, pick: d, purity: d }); })}
             {it.metal === 'other' ? (

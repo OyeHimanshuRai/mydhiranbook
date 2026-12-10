@@ -15,7 +15,7 @@ const MENU = [
   { name: 'Settings', hint: 'Defaults, receipts, notifications', href: '/settings', permission: 'dhiran.settings' },] as const;
 
 export default function More() {
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, signingOut } = useAuth();
   const router = useRouter();
   const gate = useGate();
   const t = useT();
@@ -48,7 +48,7 @@ export default function More() {
           </>
         )}
         <LanguageRow />
-        <Pressable style={s.signOut} onPress={signOut} accessibilityRole="button" accessibilityLabel={t('Sign out')}><Text style={s.signOutText}>{t('Sign out')}</Text></Pressable>
+        <Pressable style={[s.signOut, signingOut && { opacity: 0.5 }]} onPress={() => void signOut()} disabled={signingOut} accessibilityRole="button" accessibilityLabel={t('Sign out')} accessibilityState={{ disabled: signingOut, busy: signingOut }}><Text style={s.signOutText}>{signingOut ? t('Signing out…') : t('Sign out')}</Text></Pressable>
       </ScrollView>
     </View>
   );

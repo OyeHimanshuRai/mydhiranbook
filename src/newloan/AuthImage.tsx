@@ -10,6 +10,9 @@ import { color, font } from '../theme';
 const cache = new Map<string, string>();
 let cacheToken: string | null = null;
 const LIMIT = 80; // customer photos now sit on every list that names a customer
+const MAX_CHARS = 40_000_000; // ...and full-size evidence photos are big, so the cache is also capped by the total length of its data URIs
+let chars = 0;
+const drop = (key: string) => { chars -= cache.get(key)?.length ?? 0; cache.delete(key); };
 
 function toDataUri(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -23,7 +26,7 @@ function toDataUri(blob: Blob): Promise<string> {
 async function load(path: string): Promise<string> {
   const token = await getToken();
   if (!token) throw new Error('signed out');
-  if (token !== cacheToken) { cache.clear(); cacheToken = token; }
+  if (token !== cacheToken) { cache.clear(); chars = 0; cacheToken = token; }
   const hit = cache.get(path);
   if (hit) return hit;
   const controller = new AbortController();
@@ -39,8 +42,11 @@ async function load(path: string): Promise<string> {
   }
   if (!res.ok) throw new Error(String(res.status));
   const uri = await toDataUri(await res.blob());
-  if (cache.size >= LIMIT) cache.delete(cache.keys().next().value as string);
+  if (uri.length > MAX_CHARS) return uri; // too big to keep at all
+  drop(path);
+  while (cache.size > 0 && (cache.size >= LIMIT || chars + uri.length > MAX_CHARS)) drop(cache.keys().next().value as string); // oldest first
   cache.set(path, uri);
+  chars += uri.length;
   return uri;
 }
 
@@ -50,7 +56,7 @@ const watch = (f: () => void) => { watchers.add(f); return () => { watchers.dele
 
 /** Drop cached images whose path starts with `prefix`, so a replaced photo is fetched again. */
 export function forgetAuthImages(prefix: string) {
-  for (const key of [...cache.keys()]) if (key.startsWith(prefix)) cache.delete(key);
+  for (const key of [...cache.keys()]) if (key.startsWith(prefix)) drop(key);
   version++;
   watchers.forEach((f) => f());
 }

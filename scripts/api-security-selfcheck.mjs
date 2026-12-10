@@ -20,7 +20,7 @@ assert(authTsx.includes('onAccessDenied'), 'src/auth.tsx must refresh /me when m
 assert(!sessionSrc.includes('Math.random'), 'src/session.ts must not use Math.random for device_id');
 assert(customerPhotoTs.includes("Platform.OS === 'web'"), 'src/customers/photo.ts must convert local URI to Blob on web');
 assert(authImageTsx.includes("'X-App-Version': APP_VERSION") && authImageTsx.includes('AbortController'), 'src/newloan/AuthImage.tsx must send X-App-Version and enforce timeout');
-assert(hooksTs.includes('e.status >= 400 && e.status < 500') && hooksTs.includes('![401, 408, 409, 429].includes(e.status)'), 'src/newloan/hooks.ts isDefinite must treat 403 gate errors as definite refusal');
+assert(hooksTs.includes('isDefiniteRefusal(e)'), 'src/newloan/hooks.ts isDefinite must use the shared isDefiniteRefusal (403 gate errors and 429 are definite refusals)');
 assert(uiTsx.includes('access_detail') && uiTsx.includes('ended_on') && uiTsx.includes('account_inactive'), 'src/ui.tsx GateCard must display access_detail reason, expiry date, and account_inactive copy');
 
 // Build runnable ES modules with lightweight native/Expo shims under node_modules/.cache/api-security-selfcheck
@@ -40,6 +40,7 @@ export const SecureStore = {
 `);
 writeFileSync(join(out, 'rn.mjs'), `export const Platform = { OS: 'android' };`);
 writeFileSync(join(out, 'i18n.mjs'), `export const t = (s) => s;`);
+writeFileSync(join(out, 'constants.mjs'), `export default { expoConfig: { version: '9.9.9' } };`);
 writeFileSync(join(out, 'crypto.mjs'), `
 import { createHash, randomBytes } from 'node:crypto';
 export const CryptoDigestAlgorithm = { SHA256: 'SHA-256' };
@@ -59,13 +60,14 @@ writeFileSync(join(out, 'session.mjs'), sessionJs);
 
 const apiJs = compile(read('src/api.ts'))
   .replace(/from 'react-native';/, "from './rn.mjs';")
+  .replace(/from 'expo-constants';/, "from './constants.mjs';")
   .replace(/from '\.\/i18n';/, "from './i18n.mjs';")
   .replace(/from '\.\/session';/, "from './session.mjs';");
 writeFileSync(join(out, 'api.mjs'), apiJs);
 
 const { store } = await import(pathToFileURL(join(out, 'store.mjs')).href);
 const session = await import(pathToFileURL(join(out, 'session.mjs')).href);
-const { api, apiForm, apiText, loginRequest, onAccessDenied, ApiError, APP_VERSION } = await import(pathToFileURL(join(out, 'api.mjs')).href);
+const { api, apiForm, apiText, loginRequest, onAccessDenied, onUpdateRequired, isDefiniteRefusal, retryWaitMs, ApiError, APP_VERSION } = await import(pathToFileURL(join(out, 'api.mjs')).href);
 
 // 1. CSPRNG device_id length/format
 const devId = await session.getDeviceId();
@@ -123,6 +125,49 @@ globalThis.fetch = async () => new Response(JSON.stringify({ data: null, errors:
 await assert.rejects(() => api('/loans'), (e) => e instanceof ApiError && e.code === 'forbidden');
 unsub();
 assert.equal(gateHits, 3, 'onAccessDenied must trigger only for shop/account access gates');
+
+// 7. App version comes from app.json via expo-constants; 429 is a definite refusal (nothing saved); 426 raises the update screen; module_disabled is a gate code
+assert.equal(APP_VERSION, '9.9.9');
+const err = (status, code) => new ApiError(code, 'x', status);
+assert.equal(isDefiniteRefusal(err(429, 'rate_limited')), true);
+assert.equal(isDefiniteRefusal(err(429, 'request_failed')), true, 'a bare 429 (no envelope) was still rejected by the throttle');
+assert.equal(isDefiniteRefusal(err(422, 'validation_failed')), true);
+assert.equal(isDefiniteRefusal(err(403, 'forbidden')), true);
+for (const [status, code] of [[401, 'unauthenticated'], [408, 'timeout'], [409, 'idempotency_conflict'], [500, 'server_error'], [0, 'offline'], [404, 'request_failed'], [502, 'request_failed']]) {
+  assert.equal(isDefiniteRefusal(err(status, code)), false, `${status} ${code} must stay unknown`);
+}
+assert.equal(isDefiniteRefusal(err(404, 'not_found')), true);
+assert.equal(isDefiniteRefusal(err(404, 'not_found'), [401, 404, 408, 409]), false, 'old loans: a 404 on retry means the server has the key');
+assert.equal(isDefiniteRefusal(err(429, 'rate_limited'), [401, 404, 408, 409]), true);
+assert.equal(retryWaitMs(undefined), 15000);
+assert.equal(retryWaitMs(7), 7000);
+assert.equal(retryWaitMs(500), 60000);
+assert.equal(retryWaitMs(0), 15000);
+globalThis.fetch = async () => new Response('<html>429</html>', { status: 429, headers: { 'Retry-After': '9' } });
+await assert.rejects(() => api('/loans'), (e) => e.status === 429 && e.retryAfter === 9 && /Too many requests/.test(e.message));
+let updateHits = 0;
+const unsubUpdate = onUpdateRequired(() => { updateHits++; });
+globalThis.fetch = async () => new Response(JSON.stringify({ data: null, errors: [{ code: 'app_update_required', field: null, message: 'Update' }] }), { status: 426 });
+await assert.rejects(() => api('/me'), (e) => e.status === 426 && e.code === 'app_update_required');
+unsubUpdate();
+assert.equal(updateHits, 1);
+let moduleHits = 0;
+const unsubModule = onAccessDenied(() => { moduleHits++; });
+globalThis.fetch = async () => new Response(JSON.stringify({ data: null, errors: [{ code: 'module_disabled', field: null, message: 'Off' }] }), { status: 403 });
+await assert.rejects(() => api('/loans'), (e) => e.code === 'module_disabled' && /website/.test(e.message));
+unsubModule();
+assert.equal(moduleHits, 1);
+
+// Pure helpers and wiring in files that need the phone runtime: checked by source.
+const customerForm = read('src/customers/CustomerForm.tsx');
+const tenDigits = new Function(`${ts.transpileModule(customerForm.match(/export function tenDigits[\s\S]*?\n}\n/)[0], { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText.replace('export ', '')}; return tenDigits;`)();
+assert.equal(tenDigits('+91 98765 43210'), '9876543210');
+assert.equal(tenDigits('098765 43210'), '0987654321');
+assert.equal(tenDigits(null), '');
+const loansTsx = read('app/(tabs)/loans.tsx');
+assert(/forfeit: \{[^}]*waiting:/.test(loansTsx) && /interest: \{ unpaid:/.test(loansTsx), 'loans notice filters must accept forfeit=waiting and interest=unpaid');
+assert(!read('src/reports/shareReport.ts').includes('toISOString'), 'report file name must use the local date');
+assert(read('src/more/OldLoanForm.tsx').includes("'/old-loans/options'") && read('src/more/OldLoanForm.tsx').includes('/old-loans/borrowers') && read('src/more/OldLoanForm.tsx').includes('tenDigits'), 'old loan form must use the old-loans routes and tenDigits');
 
 // Verify all SecureStore keys strictly matched [A-Za-z0-9._-]+
 for (const k of store.keys()) assert(/^[A-Za-z0-9._-]+$/.test(k), `Invalid key stored: ${k}`);

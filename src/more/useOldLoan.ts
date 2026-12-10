@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
-import { api, ApiError } from '../api';
+import { api, ApiError, isDefiniteRefusal } from '../api';
 import { useAuth } from '../auth';
 import { t } from '../i18n';
 import { newKey } from '../payments/idempotency';
@@ -10,9 +10,7 @@ export type SubmitPhase = 'idle' | 'ambiguous' | 'conflict';
 
 export const RECORDED = 'This old loan may already be saved. Open Old loans and check before adding it again.';
 
-const isDefinite = (e: ApiError) =>
-  e.code === 'validation_failed' || e.code === 'business_rule' ||
-  (e.code !== 'request_failed' && e.status >= 400 && e.status < 500 && ![401, 404, 408, 409, 429].includes(e.status));
+const isDefinite = (e: ApiError) => isDefiniteRefusal(e, [401, 404, 408, 409]);
 
 /**
  * One Old loan write. ONE idempotency key lives as long as the form is open (the form is remounted for "add another").

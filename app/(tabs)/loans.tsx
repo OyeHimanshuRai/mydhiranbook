@@ -27,7 +27,8 @@ const FALLBACK_STATUSES: Record<string, string> = {
 // Notice filters arrive as route params (e.g. from the Notices tab). Only these keys and values are accepted.
 const NOTICE_FILTERS = {
   installment: { late: 'Installment late', w1: 'Installment due in 1 week', w2: 'Installment due in 2 weeks', w3: 'Installment due in 3 weeks' },
-  forfeit: { soon: 'Forfeit soon', notice: 'Forfeit notice due', ready: 'Ready to forfeit' },
+  forfeit: { soon: 'Forfeit soon', notice: 'Forfeit notice due', ready: 'Ready to forfeit', waiting: 'Notice sent, waiting' },
+  interest: { unpaid: 'A month or more of interest owed' },
   maturity: { w1: 'Maturing in 1 week', w2: 'Maturing in 2 weeks', w3: 'Maturing in 3 weeks' },
 } as const;
 type NoticeKey = keyof typeof NOTICE_FILTERS;

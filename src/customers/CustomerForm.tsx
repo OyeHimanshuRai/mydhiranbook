@@ -6,7 +6,7 @@ import { ReactNode, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardSpace } from '../KeyboardSpace';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api, ApiError } from '../api';
+import { api, ApiError, isDefiniteRefusal } from '../api';
 import { BtnContent, IconBtn } from '../BtnContent';
 import { AppBar } from '../AppBar';
 import { useAuth } from '../auth';
@@ -40,8 +40,7 @@ export function tenDigits(text: string | null): string {
   return d.slice(0, 10);
 }
 const ends = (masked: string | null) => { const t = (masked ?? '').replace(/[^0-9A-Za-z]/g, ''); return t.length >= 4 ? t.slice(-4) : null; };
-const isDefinite = (e: ApiError) =>
-  e.code === 'validation_failed' || e.code === 'business_rule' || (e.code !== 'request_failed' && e.status >= 400 && e.status < 500 && ![401, 408, 409, 429].includes(e.status));
+const isDefinite = (e: ApiError) => isDefiniteRefusal(e);
 
 /** Add or edit a customer. One idempotency key per attempt: kept (with the typed values locked) after offline / 5xx, renewed after a definite 4xx, never retried after a 409. */
 export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; customer?: EditCustomer; returnTo?: string }) {

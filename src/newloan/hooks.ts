@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, ApiError } from '../api';
+import { api, ApiError, isDefiniteRefusal } from '../api';
 import { useAuth } from '../auth';
 import { t } from '../i18n';
 import { newKey } from '../payments/idempotency';
@@ -16,7 +16,7 @@ function useAuthLost() {
 }
 
 /** Debounced (350 ms) borrower search, 2+ characters. A late answer to an older query is dropped. */
-export function useBorrowerSearch(text: string) {
+export function useBorrowerSearch(text: string, path = '/borrowers/search') {
   const lost = useAuthLost();
   const seq = useRef(0);
   const [rows, setRows] = useState<Borrower[]>([]);
@@ -29,7 +29,7 @@ export function useBorrowerSearch(text: string) {
     setBusy(true);
     const t = setTimeout(async () => {
       try {
-        const d = await api<{ borrowers: Borrower[] }>(`/borrowers/search?q=${encodeURIComponent(q.slice(0, 100))}`);
+        const d = await api<{ borrowers: Borrower[] }>(`${path}?q=${encodeURIComponent(q.slice(0, 100))}`);
         if (seq.current === mine) { setRows(d.borrowers); setError(null); }
       } catch (e) {
         const err = asError(e); lost(err);
@@ -39,7 +39,7 @@ export function useBorrowerSearch(text: string) {
       }
     }, 350);
     return () => { clearTimeout(t); seq.current++; };
-  }, [text, lost]);
+  }, [text, lost, path]);
   return { rows, busy, error };
 }
 
@@ -137,11 +137,7 @@ export function useLoanDraft(fields: DraftField[], active: boolean) {
 
 export type CreatePhase = 'idle' | 'ambiguous' | 'conflict' | 'done';
 
-/** A definite refusal: the server looked and said no, so nothing was created and a fresh key is safe. Everything else (offline, timeout, 5xx, 404...) is unknown. */
-const isDefinite = (e: ApiError) =>
-  e.code === 'validation_failed'
-  || e.code === 'business_rule'
-  || (e.code !== 'request_failed' && e.status >= 400 && e.status < 500 && ![401, 408, 409, 429].includes(e.status));
+const isDefinite = (e: ApiError) => isDefiniteRefusal(e); // a definite refusal: nothing was created, a fresh key is safe; everything else (offline, timeout, 5xx, 404...) is unknown
 
 /**
  * One create attempt = one idempotency key. After an unknown outcome the SAME key and the SAME body are re-sent (the form is locked);

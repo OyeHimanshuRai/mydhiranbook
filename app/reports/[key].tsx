@@ -76,7 +76,7 @@ function Report({ rkey }: { rkey: ReportKey }) {
     <FlatList
       data={rows}
       keyExtractor={(r, i) => `${(r as { id: number }).id}-${i}`}
-      renderItem={({ item }) => <Row rkey={rkey} item={item} />}
+      renderItem={({ item }) => <Row rkey={rkey} item={item} hideBalance={filters.query.includes('&cash=')} />}
       ListHeaderComponent={first ? <Totals rkey={rkey} totals={first.totals} /> : undefined}
       contentContainerStyle={ui.list}
       style={q.isPlaceholderData ? { opacity: 0.6 } : undefined}
@@ -145,10 +145,13 @@ function Totals({ rkey, totals }: { rkey: ReportKey; totals: Record<string, stri
   );
 }
 
-function Row({ rkey, item }: { rkey: ReportKey; item: ReportPage['rows'][number] }) {
+// hideBalance: under the money in/out filter the server's running balance only counts the shown rows, so it would be wrong (the web hides the column too).
+function Row({ rkey, item, hideBalance }: { rkey: ReportKey; item: ReportPage['rows'][number]; hideBalance: boolean }) {
   if (LOAN_REPORTS.includes(rkey)) return <LoanCard loan={item as Loan} />;
   if (rkey === 'interest') {
     const r = item as InterestRow;
+    const out = r.direction === 'out'; // advance interest refunded: money paid out, not received
+    const sign = (v: string) => (out && !/^\D*0+(\.0+)?$/.test(v) ? `−${v}` : v); // a minus on every non-zero amount
     return (
       <View style={s.row}>
         <View style={s.top}><Text style={s.strong}>{r.loan_number ?? '-'}</Text><Text style={s.soft}>{day(r.date)}</Text></View>
@@ -156,10 +159,10 @@ function Row({ rkey, item }: { rkey: ReportKey; item: ReportPage['rows'][number]
           {r.customer_id && r.customer ? <CustomerAvatar id={r.customer_id} name={r.customer} hasPhoto={r.has_photo} size={32} /> : null}
           <Text style={[s.text, { flex: 1 }]}>{r.customer ?? '-'}</Text>
         </View>
-        <KV label="Received" value={r.amount_formatted} />
-        <KV label="Interest" value={r.interest_formatted} />
-        <KV label="Penalty" value={r.penalty_formatted} />
-        <KV label="Principal" value={r.principal_formatted} />
+        <KV label={out ? 'Refunded' : 'Received'} value={sign(r.amount_formatted)} />
+        <KV label="Interest" value={sign(r.interest_formatted)} />
+        <KV label="Penalty" value={sign(r.penalty_formatted)} />
+        <KV label="Principal" value={sign(r.principal_formatted)} />
       </View>
     );
   }
@@ -169,7 +172,7 @@ function Row({ rkey, item }: { rkey: ReportKey; item: ReportPage['rows'][number]
       <View style={s.top}><Text style={s.strong}>{r.type === 'in' ? '+' : '-'} {r.amount_formatted}</Text><Text style={s.soft}>{day(r.date)}</Text></View>
       <Text style={s.text}>{[r.loan_number, r.source, r.method_label].filter((x) => x && x !== '-').join(', ')}</Text>
       {r.description ? <Text style={s.soft}>{r.description}</Text> : null}
-      <KV label="Balance" value={r.balance_formatted} />
+      {hideBalance ? null : <KV label="Balance" value={r.balance_formatted} />}
     </View>
   );
 }
