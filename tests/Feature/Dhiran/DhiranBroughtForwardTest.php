@@ -163,6 +163,36 @@ class DhiranBroughtForwardTest extends TestCase
         $this->assertSame(1, DhiranLoan::withoutGlobalScopes()->where('shop_id', $this->shop->id)->count());
     }
 
+    public function test_a_custom_other_purity_is_kept_within_the_new_loan_range(): void
+    {
+        $items = [
+            ['description' => 'Odd chain', 'metal_type' => 'gold', 'purity' => 21.6, 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000],
+            ['description' => 'Old anklet', 'metal_type' => 'silver', 'purity' => 870.5, 'gross_weight' => 100, 'rate_per_gram_at_pledge' => 80],
+            ['description' => 'Low silver', 'metal_type' => 'silver', 'purity' => 750, 'gross_weight' => 20, 'rate_per_gram_at_pledge' => 80],
+        ];
+        $this->send($this->form(['items' => $items, 'silver_rate_on_date' => 80]))->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame([21.6, 750.0, 870.5], $this->onlyLoan()->items()->withoutGlobalScopes()->pluck('purity')->map(fn ($p) => (float) $p)->sort()->values()->all());
+    }
+
+    public function test_a_custom_purity_outside_the_new_loan_range_is_refused(): void
+    {
+        $bad = [['gold', 25], ['gold', 0.5], ['gold', 22.555], ['gold', -5], ['gold', 'abc'], ['silver', 1000], ['silver', 99], ['silver', 'x9']];
+        foreach ($bad as $i => [$metal, $purity]) {
+            $this->send($this->form(['paper_loan_number' => "P-BAD-$i", 'silver_rate_on_date' => 80,
+                'items' => [['description' => 'Ring', 'metal_type' => $metal, 'purity' => $purity, 'gross_weight' => 5, 'rate_per_gram_at_pledge' => 6000]]]))
+                ->assertSessionHasErrors('items.0.purity');
+        }
+        $this->assertSame(0, DhiranLoan::withoutGlobalScopes()->where('shop_id', $this->shop->id)->count());
+    }
+
+    public function test_the_form_offers_other_purity_and_posts_the_typed_value(): void
+    {
+        $html = $this->in(fn () => $this->get(self::HOST . '/dhiran/old-loans/create'))->assertOk()->getContent();
+        $this->assertStringContainsString('<option value="other"', $html);
+        $this->assertStringContainsString('Custom karat', $html);
+        $this->assertStringContainsString('<input type="hidden" :name="`items[${i}][purity]`"', $html, 'Alpine names the posted purity field');
+    }
+
     public function test_missing_evidence_is_flagged_not_blocking(): void
     {
         $this->send($this->form());

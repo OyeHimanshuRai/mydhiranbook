@@ -143,6 +143,31 @@ class MobileOldLoansTest extends TestCase
         $this->act('POST', '/old-loans', $this->form(['idempotency_key' => 'key-bad-' . md5('principal_owed'), 'paper_loan_number' => 'P-1']))->assertOk(); // a corrected request reuses the released key
     }
 
+    public function test_a_custom_other_purity_is_kept_within_the_new_loan_range(): void
+    {
+        $items = [
+            ['description' => 'Odd chain', 'metal_type' => 'gold', 'purity' => '21.6', 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000],
+            ['description' => 'Old anklet', 'metal_type' => 'silver', 'purity' => '870.5', 'gross_weight' => 100, 'rate_per_gram_at_pledge' => 80],
+            ['description' => 'Low silver', 'metal_type' => 'silver', 'purity' => '750', 'gross_weight' => 20, 'rate_per_gram_at_pledge' => 80],
+        ];
+        $this->act('POST', '/old-loans', $this->form(['items' => $items, 'silver_rate_on_date' => 80]))->assertOk();
+        $loan = DhiranLoan::withoutGlobalScopes()->where('shop_id', $this->shop->id)->sole();
+        $this->assertSame([21.6, 750.0, 870.5], $loan->items()->withoutGlobalScopes()->pluck('purity')->map(fn ($p) => (float) $p)->sort()->values()->all());
+    }
+
+    public function test_a_custom_purity_outside_the_new_loan_range_is_refused(): void
+    {
+        $bad = [['gold', 25], ['gold', 0.5], ['gold', 22.555], ['gold', -5], ['gold', 'abc'], ['silver', 1000], ['silver', 99], ['silver', 'x9']];
+        foreach ($bad as $i => [$metal, $purity]) {
+            $r = $this->act('POST', '/old-loans', $this->form(['idempotency_key' => "key-purity-$i", 'paper_loan_number' => "P-BAD-$i", 'silver_rate_on_date' => 80,
+                'items' => [['description' => 'Ring', 'metal_type' => $metal, 'purity' => $purity, 'gross_weight' => 5, 'rate_per_gram_at_pledge' => 6000]]]))
+                ->assertStatus(422);
+            $this->assertContains('items.0.purity', array_column($r->json('errors'), 'field'), "$metal $purity: ".json_encode($r->json('errors')));
+        }
+        $this->assertSame(0, $this->loans($this->shop));
+        $this->assertSame(0, $this->keys(), 'refused requests keep no key');
+    }
+
     public function test_another_shops_customer_cannot_be_picked(): void
     {
         $stranger = self::createDhiranShop(['name' => 'Far Co']);

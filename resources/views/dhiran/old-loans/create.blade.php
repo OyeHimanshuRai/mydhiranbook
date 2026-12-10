@@ -7,12 +7,18 @@
     </x-dhiran.page-header>
 
     @php
+        // Standard purities; anything else is "Other" (custom). Gold = karat, silver = fineness.
+        $stdPurity = ['gold' => [24, 22, 20, 18, 14], 'silver' => [999, 958, 925, 900, 800]];
         $oldItems = collect(old('items') ?: [[]])->values()->map(fn ($i) => [
             'description' => (string) ($i['description'] ?? ''), 'metal_type' => (string) ($i['metal_type'] ?? 'gold'),
             'purity' => (string) ($i['purity'] ?? '22'), 'gross_weight' => (string) ($i['gross_weight'] ?? ''),
             'stone_weight' => (string) ($i['stone_weight'] ?? ''), 'rate_per_gram_at_pledge' => (string) ($i['rate_per_gram_at_pledge'] ?? ''),
             'market_value' => (string) ($i['market_value'] ?? ''),
-        ]);
+        ])->map(function ($i) use ($stdPurity) {
+            $std = $stdPurity[$i['metal_type']] ?? [];
+            $i['pick'] = $i['metal_type'] === 'other' || $i['purity'] === '' ? '' : (in_array((float) $i['purity'], array_map('floatval', $std), true) ? (string) (float) $i['purity'] : 'other');
+            return $i;
+        });
         $err = fn ($k) => $errors->first($k);
         // Refusals per pledged item (items.N.field), shown on that item's own card.
         $itemErrors = [];
@@ -67,8 +73,10 @@
                   destroy() { this.search?.cancel() },
                   items: @js($oldItems),
                   itemErrors: @js((object) array_map(fn ($m) => implode(' ', array_unique($m)), $itemErrors)),
-                  purities: { gold: [24, 22, 20, 18, 14], silver: [999, 958, 925, 900, 800] },
-                  add() { this.items.push({ description: '', metal_type: 'gold', purity: '22', gross_weight: '', stone_weight: '', rate_per_gram_at_pledge: '', market_value: '' }) },
+                  purities: @js($stdPurity),
+                  pickPurity(item, i) { item.purity = item.pick === 'other' ? '' : item.pick; if (item.pick === 'other') this.$nextTick(() => document.getElementById('oi-purity-custom-' + i)?.focus()) },
+                  metalChanged(item) { const d = { gold: '22', silver: '925' }[item.metal_type] ?? ''; item.pick = d; item.purity = d },
+                  add() { this.items.push({ description: '', metal_type: 'gold', purity: '22', pick: '22', gross_weight: '', stone_weight: '', rate_per_gram_at_pledge: '', market_value: '' }) },
                   remove(i) { if (this.items.length > 1) this.items.splice(i, 1) },
                   confirmRemove(i) {
                       const t = this.items[i];
@@ -251,15 +259,22 @@
                                 </div>
                                 <div class="fm-field">
                                     <label class="fm-label" :for="'oi-metal-' + i">Metal</label>
-                                    <x-ui.select ::id="'oi-metal-' + i" ::name="`items[${i}][metal_type]`" x-model="item.metal_type" class="fm-control">
+                                    <x-ui.select ::id="'oi-metal-' + i" ::name="`items[${i}][metal_type]`" x-model="item.metal_type" class="fm-control" @change="$nextTick(() => metalChanged(item))">
                                         <option value="gold">Gold</option><option value="silver">Silver</option><option value="other">Other (appraised)</option>
                                     </x-ui.select>
                                 </div>
                                 <div class="fm-field" x-show="item.metal_type !== 'other'">
                                     <label class="fm-label" :for="'oi-purity-' + i">Purity</label>
-                                    <x-ui.select ::id="'oi-purity-' + i" ::name="`items[${i}][purity]`" x-model="item.purity" class="fm-control" ::disabled="item.metal_type === 'other'">
-                                        <template x-for="p in (purities[item.metal_type] || [])" :key="p"><option :value="p" x-text="item.metal_type === 'gold' ? p + 'K' : p" :selected="String(p) === String(item.purity)"></option></template>
+                                    {{-- Standard purities or Other = type any value (same as New Loan). The posted purity is the hidden field. --}}
+                                    <x-ui.select ::id="'oi-purity-' + i" x-model="item.pick" class="fm-control" @change="$nextTick(() => pickPurity(item, i))">
+                                        <template x-for="p in (purities[item.metal_type] || [])" :key="p"><option :value="String(p)" x-text="item.metal_type === 'gold' ? p + 'K' : p" :selected="String(p) === item.pick"></option></template>
+                                        <option value="other" :selected="item.pick === 'other'">Other</option>
                                     </x-ui.select>
+                                    <input type="hidden" :name="`items[${i}][purity]`" :value="item.purity" :disabled="item.metal_type === 'other'">
+                                </div>
+                                <div class="fm-field" x-show="item.metal_type !== 'other' && item.pick === 'other'" x-cloak>
+                                    <label class="fm-label" :for="'oi-purity-custom-' + i" x-text="item.metal_type === 'silver' ? 'Custom fineness' : 'Custom karat'">Custom purity</label>
+                                    <x-ui.input type="number" inputmode="decimal" step="0.01" min="0" ::id="'oi-purity-custom-' + i" x-model="item.purity" class="fm-control" ::placeholder="item.metal_type === 'silver' ? 'e.g. 925.5' : 'e.g. 22.5'" @focus="$event.target.select()" :old="false" />
                                 </div>
                                 <div class="fm-wide fm-grid fm-grid--pair" x-show="item.metal_type !== 'other'">
                                     <div class="fm-field">
