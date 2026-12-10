@@ -100,7 +100,7 @@ class AttachmentController
         if ($request->boolean('thumb') && ($thumb = $this->files->thumbnail($attachment))) {
             [$path, $mime] = [$thumb, 'image/jpeg'];
         }
-        $response = $disk->response($path, $attachment->original_name, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff'], 'inline');
+        $response = $disk->response($path, $attachment->original_name, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff'] + ($mime === 'application/pdf' ? ['Cross-Origin-Resource-Policy' => 'same-origin'] : ['Content-Security-Policy' => 'sandbox']), 'inline');
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;

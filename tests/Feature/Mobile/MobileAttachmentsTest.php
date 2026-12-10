@@ -119,6 +119,7 @@ class MobileAttachmentsTest extends TestCase
         $this->assertStringContainsString('no-store', $r->headers->get('Cache-Control'));
         $this->assertStringContainsString('private', $r->headers->get('Cache-Control'));
         $this->assertSame('nosniff', $r->headers->get('X-Content-Type-Options'));
+        $this->assertSame('sandbox', $r->headers->get('Content-Security-Policy'));
         $this->assertNotSame('', $r->streamedContent());
         $this->act('GET', "/attachments/$id/file?thumb=1")->assertOk();
         $this->act('GET', "/attachments/$id/file", [], $this->viewer())->assertOk();
