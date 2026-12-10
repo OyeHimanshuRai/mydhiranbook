@@ -4,18 +4,15 @@ import { AppLockSwitch } from '../../src/AppLockSwitch';
 import { useAuth } from '../../src/auth';
 import { useT } from '../../src/i18n';
 import { LanguageRow } from '../../src/LanguageRow';
-import { color, font, radius, space, touch } from '../../src/theme';
+import { color, font, radius, space, touch, readable } from '../../src/theme';
 import { GateCard, ScreenHeader, useGate } from '../../src/ui';
 
 // An entry shows only for people who hold the permission the website needs for that page (the server checks again on every call).
 const MENU = [
-  { name: 'Account', hint: 'Your access, referral link, devices', href: '/account', permission: 'dhiran.view' },
-  { name: 'Old loans', hint: 'Bring in paper-book loans', href: '/old-loans', permission: 'dhiran.create' },
+  { name: 'Account', hint: 'Your access, referral link', href: '/account', permission: 'dhiran.view' },
+  { name: 'Old loans', hint: 'Bring in paper-book loans', href: '/old-loans', permission: 'dhiran.import' },
   { name: 'Reports', hint: 'Password protected', href: '/reports', permission: 'dhiran.reports' },
-  { name: 'Settings', hint: 'Defaults, receipts, notifications', href: '/settings', permission: 'dhiran.settings' },
-  { name: 'Staff', hint: 'Add people, change who they are, switch off', href: '/staff', permission: 'staff.view' },
-  { name: 'Roles', hint: 'What each role may do', href: '/roles', permission: 'settings.edit' },
-] as const;
+  { name: 'Settings', hint: 'Defaults, receipts, notifications', href: '/settings', permission: 'dhiran.settings' },] as const;
 
 export default function More() {
   const { profile, signOut } = useAuth();
@@ -59,7 +56,7 @@ export default function More() {
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
-  body: { padding: space.md, gap: space.md },
+  body: { ...readable, padding: space.md, gap: space.md },
   menu: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, overflow: 'hidden' },
   row: { minHeight: touch + space.md, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   name: { color: color.ink, fontSize: font.body, fontWeight: '600' },

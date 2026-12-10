@@ -16,7 +16,7 @@ export function Card({ title, aside, children }: { title: string; aside?: ReactN
   return (
     <View style={s.card}>
       <View style={s.cardHead}>
-        <Text style={s.cardTitle} accessibilityRole="header">{t(title)}</Text>
+        <Text style={s.cardTitle} accessibilityRole="header" maxFontSizeMultiplier={1.3}>{t(title)}</Text>
         {aside}
       </View>
       {children}
@@ -122,7 +122,7 @@ export function SummaryCard({ money, customer, onOpen }: { money: LoanDetail['mo
   );
 }
 
-export function TermsCard({ loan }: { loan: LoanDetail['loan'] }) {
+export function TermsCard({ loan, terms }: { loan: LoanDetail['loan']; terms?: LoanDetail['terms'] }) {
   const t = useT();
   return (
     <Card title="Terms">
@@ -132,9 +132,11 @@ export function TermsCard({ loan }: { loan: LoanDetail['loan'] }) {
       </View>
       <Strip cells={[['Loan date', formatDate(loan.loan_date)], ['Maturity', formatDate(loan.maturity_date)], ['Interest counted to', formatDate(loan.interest_counted_to)]]} />
       <View style={s.chipsRow}>
-        {loan.ltv_percent !== null && loan.ltv_percent !== '' ? <Text style={s.fact}>{`${t('LTV')}  ${loan.ltv_percent}%`}</Text> : null}
-        {loan.gold_rate_at_pledge_formatted ? <Text style={s.fact}>{`${t('Gold rate at pledge')}  ${loan.gold_rate_at_pledge_formatted}`}</Text> : null}
+        {loan.ltv_percent !== null && loan.ltv_percent !== '' ? <Text style={s.fact} maxFontSizeMultiplier={1.3}>{`${t('LTV')}  ${loan.ltv_percent}%`}</Text> : null}
+        {loan.gold_rate_at_pledge_formatted ? <Text style={s.fact} maxFontSizeMultiplier={1.3}>{`${t('Gold rate at pledge')}  ${loan.gold_rate_at_pledge_formatted}`}</Text> : null}
       </View>
+      {terms ? <Text style={s.note}>{terms.interest}</Text> : null}
+      {terms ? <Text style={s.note}>{terms.penalty}</Text> : null}
       {loan.brought_forward ? <Text style={s.note}>{t('Brought forward from an earlier record.')}</Text> : null}
       {loan.notes ? <Text style={s.note}>{loan.notes}</Text> : null}
     </Card>
@@ -154,7 +156,7 @@ function ItemBlock({ item, n }: { item: LoanItem; n: number }) {
           <Text style={s.blockTitle} numberOfLines={2} maxFontSizeMultiplier={1.3}>{item.description}</Text>
           {kind ? <Text style={s.muted} numberOfLines={1}>{kind}</Text> : null}
         </View>
-        <Text style={s.tag}>{item.status_label}</Text>
+        <Text style={s.tag} maxFontSizeMultiplier={1.3}>{item.status_label}</Text>
       </View>
       <View style={s.values}>
         <View style={s.valueMain} accessible accessibilityLabel={`${t('Loan value')}: ${item.loan_value_formatted ?? '-'}`}>
@@ -174,7 +176,7 @@ function ItemBlock({ item, n }: { item: LoanItem; n: number }) {
           </View>
         ))}
       </View>
-      {item.huid ? <Text style={s.huid} accessibilityLabel={`HUID ${item.huid}`}>HUID  {item.huid}</Text> : null}
+      {item.huid ? <Text style={s.huid} maxFontSizeMultiplier={1.3} accessibilityLabel={`HUID ${item.huid}`}>HUID  {item.huid}</Text> : null}
     </View>
   );
 }
@@ -193,7 +195,7 @@ export function InstallmentCard({ inst }: { inst: NonNullable<LoanDetail['instal
   const t = useT();
   const due = formatDate(inst.due_date);
   return (
-    <Card title="Next installment" aside={inst.late ? <Text style={s.late}>{t('Late')}</Text> : null}>
+    <Card title="Next installment" aside={inst.late ? <Text style={s.late} maxFontSizeMultiplier={1.3}>{t('Late')}</Text> : null}>
       <View style={[s.pair, inst.late && s.pairLate]}>
         <Stat label="Amount" value={inst.amount_formatted} sub={due ? `${t('Due')} ${due}` : undefined} tone={inst.late ? color.danger : color.cloth} />
         <Stat label={inst.late ? 'Days late' : 'Days left'} value={String(Math.abs(inst.days))} sub={Math.abs(inst.days) === 1 ? t('day') : t('days')} tone={inst.late ? color.danger : undefined} />
@@ -215,7 +217,7 @@ function PaymentRow({ p, first }: { p: LoanPayment; first: boolean }) {
           <Text style={s.blockTitle} numberOfLines={1}>{p.type_label}</Text>
           {meta ? <Text style={s.muted} numberOfLines={1}>{meta}</Text> : null}
         </View>
-        <Text style={[s.payAmount, { color: p.type === 'disbursement' ? color.ink : color.ok }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{p.amount_formatted}</Text>
+        <Text style={[s.payAmount, { color: p.type === 'disbursement' ? color.ink : color.ok }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>{p.amount_formatted}</Text>
       </View>
       <Strip cells={[['Principal', p.principal_formatted], ['Interest', p.interest_formatted], ['Penalty', p.penalty_formatted]]} small />
     </View>
@@ -236,7 +238,7 @@ function Check({ ok, label }: { ok: boolean; label: string }) {
   return (
     <View style={[s.check, { backgroundColor: ok ? color.okBg : color.dangerBg }]} accessible accessibilityLabel={`${t(label)}: ${ok ? t('done') : t('missing')}`}>
       <Ionicons name={ok ? 'checkmark-circle' : 'close-circle'} size={20} color={ok ? color.ok : color.danger} />
-      <Text style={[s.checkText, { color: ok ? color.ok : color.danger }]}>{t(label)}</Text>
+      <Text style={[s.checkText, { color: ok ? color.ok : color.danger }]} maxFontSizeMultiplier={1.3}>{t(label)}</Text>
     </View>
   );
 }
@@ -280,9 +282,10 @@ export function ActivityCard({ activity, loanId }: { activity: NonNullable<LoanD
 }
 
 /** Renders only what the server lists in `actions` (the app never decides availability). Two equal buttons per line; red ones cannot be undone. */
-export function ActionsCard({ actions, onAction }: { actions: string[]; onAction: (key: string) => void }) {
+export function ActionsCard({ actions, onAction, disabled }: { actions: string[]; onAction: (key: string) => void; disabled?: Record<string, string> }) {
   const t = useT();
-  if (actions.length === 0) return null;
+  const why = Object.entries(disabled ?? {});
+  if (actions.length === 0 && why.length === 0) return null;
   let soon = false;
   return (
     <View style={s.actionsWrap}>
@@ -312,6 +315,9 @@ export function ActionsCard({ actions, onAction }: { actions: string[]; onAction
         })}
       </View>
       {soon ? <Text style={s.muted}>{t('Other actions: coming soon')}</Text> : null}
+      {why.map(([key, reason]) => (
+        <Text key={key} style={s.muted} accessibilityLabel={`${t(ACTION_LABELS[key] ?? key.replace(/_/g, ' '))}: ${reason}`}>{`${t(ACTION_LABELS[key] ?? key.replace(/_/g, ' '))}: ${reason}`}</Text>
+      ))}
     </View>
   );
 }
@@ -344,9 +350,9 @@ const s = StyleSheet.create({
   muted: { color: color.soft, fontSize: font.small, lineHeight: 19 },
   pressed: { opacity: 0.6 },
 
-  pair: { flexDirection: 'row', gap: space.sm },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }, // the two tiles stack on very narrow phones (about 340dp and under)
   pairLate: { },
-  stat: { flex: 1, backgroundColor: color.paper, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.sm + 2, gap: 2 },
+  stat: { flexGrow: 1, flexBasis: 140, backgroundColor: color.paper, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.sm + 2, gap: 2 },
   statValue: { color: color.cloth, fontSize: font.title + 1, lineHeight: 28, fontWeight: '700' },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   fact: { color: color.ink, backgroundColor: color.paper, borderWidth: 1, borderColor: color.line, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, fontSize: 13, lineHeight: 18, fontWeight: '500', overflow: 'hidden' },
@@ -374,7 +380,7 @@ const s = StyleSheet.create({
 
   pay: { gap: 4 },
   payTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  payAmount: { color: color.ink, fontSize: font.body + 2, lineHeight: 24, fontWeight: '700', minWidth: 110, textAlign: 'right' },
+  payAmount: { color: color.ink, fontSize: font.body + 2, lineHeight: 24, fontWeight: '700', maxWidth: '50%', flexShrink: 0, textAlign: 'right' },
   split3: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, rowGap: 2 }, // wraps instead of cutting an amount
   splitText: { color: color.soft, fontSize: 12, lineHeight: 16 },
 

@@ -3,7 +3,7 @@ import { Text, TextInput, View } from 'react-native';
 import { useT } from '../i18n';
 import { color } from '../theme';
 import { ACTION_LABELS, ConfirmAction, isDestructiveAction, LoanDetail } from '../types/loan';
-import { Btn, ErrorBox, OkBox, Sheet, ss, WarnBox } from './SheetShell';
+import { Btn, ErrorBox, OkBox, Sheet, ss, WarnBox, useArmed } from './SheetShell';
 import { RECORDED_ACTION, useAction } from './useAction';
 
 const PATH: Record<ConfirmAction, string> = { cancel: 'cancel', activate: 'activate', send_notice: 'send-notice', forfeit: 'forfeit' };
@@ -29,6 +29,7 @@ export function ConfirmActionSheet({ kind, loanId, detail, onClose }: Props) {
   const t = useT();
   const danger = isDestructiveAction(kind);
   const [sure, setSure] = useState(false);
+  const armed = useArmed(!danger || sure);
   const [reason, setReason] = useState('');
   const locked = act.phase === 'ambiguous';
   const recorded = act.phase === 'conflict';
@@ -96,7 +97,7 @@ export function ConfirmActionSheet({ kind, loanId, detail, onClose }: Props) {
           {danger && !sure ? (
             <Btn label="Continue" danger onPress={() => { act.clearError(); setSure(true); }} />
           ) : (
-            <Btn label={act.pending ? WORKING[kind] : t('Yes, {action}', { action: t(ACTION_LABELS[kind] ?? kind).toLowerCase() })} busy={act.pending} disabled={act.pending} danger={danger} onPress={() => void confirm()} />
+            <Btn label={act.pending ? WORKING[kind] : t('Yes, {action}', { action: t(ACTION_LABELS[kind] ?? kind).toLowerCase() })} busy={act.pending} disabled={act.pending || !armed} danger={danger} onPress={() => void confirm()} />
           )}
         </View>
       </View>
@@ -104,7 +105,7 @@ export function ConfirmActionSheet({ kind, loanId, detail, onClose }: Props) {
   }
 
   return (
-    <Sheet title={TITLE[kind]} sub={detail.loan.number} pending={act.pending} onClose={() => { if (locked) act.refresh(); onClose(); }}>
+    <Sheet title={TITLE[kind]} sub={detail.loan.number} pending={act.pending} locked={locked} onClose={onClose}>
       {body}
     </Sheet>
   );

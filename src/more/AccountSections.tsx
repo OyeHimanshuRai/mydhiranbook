@@ -1,26 +1,87 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
-import { api, ApiError } from '../api';
-import { useAuth } from '../auth';
+import { Linking, Share, StyleSheet, Text, View } from 'react-native';
+import { api } from '../api';
 import { IconBtn } from '../BtnContent';
 import { t, useT } from '../i18n';
 import { color, font, radius, space } from '../theme';
-import { Btn, Card, day, ErrorBox, KV, QueryBody, retryOnce, ui } from './common';
-import { Access, DeviceSession, Referral } from './types';
+import { Card, day, KV, QueryBody, retryOnce, ui } from './common';
+import { Access, Referral } from './types';
+
+// The two things the web offers an account: "Your access" (subscription/status) and "Refer a jeweller" (dhiran/referrals), in the web's words.
+
+type Tone = { fg: string; bg: string };
+const OK: Tone = { fg: color.ok, bg: color.okBg };
+const WARN: Tone = { fg: color.warn, bg: color.warnBg };
+const BAD: Tone = { fg: color.danger, bg: color.dangerBg };
+const MUTED: Tone = { fg: color.soft, bg: color.paper };
+const STATE_TONE: Record<string, Tone> = { active: OK, ending: WARN, grace: BAD, ended: BAD };
+// A referred shop's state as the web words it (a suspended shop was approved once).
+const referredBadge = (status: string): [string, Tone] => (status === 'active' || status === 'suspended' ? ['Approved', OK] : status === 'rejected' ? ['Not approved', MUTED] : ['Waiting', WARN]);
+const STEPS = ['Share your link with a jeweller.', 'They register and send their shop details.', 'We check and approve it. It then counts here.'];
+
+function Head({ icon, tint, ink, title, about }: { icon: keyof typeof Ionicons.glyphMap; tint: string; ink: string; title: string; about?: string | null }) {
+  return (
+    <View style={s.head}>
+      <View style={[s.icon, { backgroundColor: tint }]}><Ionicons name={icon} size={22} color={ink} /></View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={s.title} accessibilityRole="header">{title}</Text>
+        {about ? <Text style={ui.hint}>{about}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+function Badge({ text, tone }: { text: string; tone: Tone }) {
+  return <Text style={[s.badge, { color: tone.fg, backgroundColor: tone.bg }]}>{text}</Text>;
+}
+
+export function AccessCard() {
+  const q = useQuery({ queryKey: ['account', 'access'], queryFn: () => api<Access>('/access'), retry: retryOnce });
+  useT();
+  return (
+    <Card>
+      <Head icon="shield-checkmark-outline" tint={color.okBg} ink={color.ok} title={t('Your access')} about={q.data?.plan} />
+      <QueryBody q={q}>{(a) => <AccessBody a={a} />}</QueryBody>
+    </Card>
+  );
+}
+
+function AccessBody({ a }: { a: Access }) {
+  const { email, phone } = a.contact;
+  const open = (url: string) => void Linking.openURL(url).catch(() => {});
+  return (
+    <View style={s.body}>
+      {a.state === null ? <Text style={ui.hint}>{t('No access term yet.')}</Text> : (
+        <>
+          <View style={s.badgeRow}><Badge text={t(a.state_label ?? '')} tone={STATE_TONE[a.state] ?? MUTED} /></View>
+          <KV label="Access from" value={day(a.from)} />
+          <KV label="Access until" value={day(a.until)} />
+          <KV label="Days left" value={a.days_left} />
+        </>
+      )}
+      <View style={s.line} />
+      <Text style={ui.hint}>{t('To extend your access, contact us')}</Text>
+      {email ? <Text style={s.link} onPress={() => open(`mailto:${email}`)} accessibilityRole="link">{email}</Text> : null}
+      {phone ? <Text style={s.link} onPress={() => open(`tel:${phone.replace(/[^+\d]/g, '')}`)} accessibilityRole="link">{phone}</Text> : null}
+    </View>
+  );
+}
 
 export function ReferralCard() {
   const q = useQuery({ queryKey: ['account', 'referral'], queryFn: () => api<Referral>('/referral'), retry: retryOnce });
+  useT();
   return (
-    <Card title="Refer a jeweller">
+    <Card>
+      <Head icon="gift-outline" tint={color.clothTint} ink={color.cloth} title={t('Refer a jeweller')} about={t('Know another shop that would use MyDhiranBook? Share your link.')} />
       <QueryBody q={q}>{(r) => <ReferralBody r={r} />}</QueryBody>
     </Card>
   );
 }
 
 function ReferralBody({ r }: { r: Referral }) {
-  useT();
   const [note, setNote] = useState<string | null>(null);
   const copy = async () => {
     try { await Clipboard.setStringAsync(r.link); setNote(t('Link copied.')); } catch { setNote(t('Could not copy. Use Share instead.')); }
@@ -29,95 +90,56 @@ function ReferralBody({ r }: { r: Referral }) {
     try { await Share.share({ message: t('Try MyDhiranBook for your pledge loans. Sign up with my link: {link}', { link: r.link }) }); } catch { setNote(t('Could not open sharing.')); }
   };
   return (
-    <View style={{ gap: space.sm }}>
-      <KV label="Your code" value={r.code} />
-      <Text style={s.link} selectable accessibilityLabel={t('Your link {link}', { link: r.link })}>{r.link}</Text>
-      <View style={[ui.row, { justifyContent: 'center' }]}>
+    <View style={s.body}>
+      <View style={s.linkBox}>
+        <Text style={[s.linkText, { flex: 1 }]} selectable accessibilityLabel={t('Your link {link}', { link: r.link })}>{r.link}</Text>
         <IconBtn icon="copy-outline" label={t('Copy link')} onPress={() => void copy()} />
         <IconBtn icon="share-outline" label={t('Share')} onPress={() => void share()} />
       </View>
       {note ? <Text style={ui.hint} accessibilityLiveRegion="polite">{note}</Text> : null}
-      <KV label="Shops approved" value={r.approved} />
-      {r.referred.map((x, i) => <KV key={`${x.name}-${i}`} label={x.name} value={`${x.status}${x.date ? `, ${day(x.date)}` : ''}`} />)}
+      <KV label="Your referral code" value={r.code} />
+      {STEPS.map((step, i) => (
+        <View key={step} style={s.step}>
+          <Text style={s.num}>{i + 1}</Text>
+          <Text style={[ui.hint, { flex: 1 }]}>{t(step)}</Text>
+        </View>
+      ))}
+      <View style={s.line} />
+      <View style={s.listHead}>
+        <Text style={s.sub} accessibilityRole="header">{t('Shops you referred')}</Text>
+        <Text style={ui.hint}>{t('{n} approved', { n: r.approved })}</Text>
+      </View>
+      {r.referred.length === 0 ? <Text style={ui.hint}>{t('No shop has come through your link yet.')}</Text> : r.referred.map((x, i) => {
+        const [label, tone] = referredBadge(x.status);
+        return (
+          <View key={`${x.name}-${i}`} style={s.shop}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.name}>{x.name}</Text>
+              {x.date ? <Text style={ui.hint}>{day(x.date)}</Text> : null}
+            </View>
+            <Badge text={t(label)} tone={tone} />
+          </View>
+        );
+      })}
     </View>
   );
 }
 
-export function AccessCard() {
-  const q = useQuery({ queryKey: ['account', 'access'], queryFn: () => api<Access>('/access'), retry: retryOnce });
-  useT();
-  return (
-    <Card title="Your access">
-      <QueryBody q={q}>{(a) => (
-        a.state === null ? <Text style={ui.hint}>{t('No access term yet.')}</Text> : (
-          <View style={{ gap: space.sm }}>
-            <KV label="Plan" value={a.plan} />
-            <KV label="Status" value={a.state_label} />
-            <KV label="Access from" value={day(a.from)} />
-            <KV label="Access until" value={day(a.until)} />
-            <KV label="Days left" value={a.days_left} />
-            <Text style={ui.hint}>{t('To extend your access, contact us')}{a.contact.email || a.contact.phone ? `: ${[a.contact.email, a.contact.phone].filter(Boolean).join(` ${t('or')} `)}` : '.'}</Text>
-          </View>
-        )
-      )}</QueryBody>
-    </Card>
-  );
-}
-
-export function DevicesCard() {
-  const { signOut } = useAuth();
-  useT();
-  const cache = useQueryClient();
-  const q = useQuery({ queryKey: ['account', 'sessions'], queryFn: () => api<{ sessions: DeviceSession[] }>('/sessions'), retry: retryOnce });
-  const [confirm, setConfirm] = useState<number | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-
-  const m = useMutation({
-    retry: 0,
-    mutationFn: (id: number) => api<{ revoked: boolean; current: boolean }>(`/sessions/${id}`, { method: 'DELETE' }),
-    onSuccess: async (res) => {
-      setConfirm(null);
-      if (res.current) { await signOut(); return; } // this phone's own session just ended
-      void cache.invalidateQueries({ queryKey: ['account', 'sessions'] });
-    },
-    onError: (e) => {
-      const ae = e instanceof ApiError ? e : null;
-      if (ae?.code === 'not_found') { setConfirm(null); void cache.invalidateQueries({ queryKey: ['account', 'sessions'] }); return; } // already signed out elsewhere
-      setErr(ae?.message ?? t('Something went wrong. Try again.'));
-    },
-  });
-
-  return (
-    <Card title="Signed-in devices">
-      <QueryBody q={q}>{(d) => (
-        <View style={{ gap: space.sm }}>
-          {err ? <ErrorBox text={err} /> : null}
-          {d.sessions.map((x) => (
-            <View key={x.id} style={s.device} accessible={false}>
-              <Text style={s.deviceName}>{x.device_name ?? `${x.platform} ${t('phone')}`}{x.current ? `  (${t('this device')})` : ''}</Text>
-              <Text style={ui.hint}>{x.platform === 'ios' ? 'iPhone' : 'Android'}{x.app_version ? `, ${t('app')} ${x.app_version}` : ''}{x.last_seen_at ? `, ${t('last used')} ${day(x.last_seen_at)}` : ''}</Text>
-              {confirm === x.id ? (
-                <View style={{ gap: space.sm }}>
-                  <Text style={ui.hint}>{x.current ? t('You will be signed out of this phone.') : t('That device will be signed out at once.')}</Text>
-                  <View style={ui.row}>
-                    <View style={{ flex: 1 }}><Btn label="Cancel" ghost onPress={() => setConfirm(null)} disabled={m.isPending} /></View>
-                    <View style={{ flex: 1 }}><Btn label="Sign out" busy={m.isPending} onPress={() => { setErr(null); m.mutate(x.id); }} /></View>
-                  </View>
-                </View>
-              ) : (
-                <Btn label="Sign out this device" ghost onPress={() => { setErr(null); setConfirm(x.id); }} />
-              )}
-            </View>
-          ))}
-          {d.sessions.length === 0 ? <Text style={ui.hint}>{t('No devices.')}</Text> : null}
-        </View>
-      )}</QueryBody>
-    </Card>
-  );
-}
-
 const s = StyleSheet.create({
-  link: { color: color.accent, fontSize: font.small },
-  device: { borderTopWidth: 1, borderTopColor: color.line, paddingTop: space.sm, gap: space.xs },
-  deviceName: { color: color.ink, fontSize: font.body, fontWeight: '600', borderRadius: radius.sm },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  icon: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  title: { color: color.ink, fontSize: font.body, fontWeight: '600' },
+  body: { gap: space.sm, marginTop: space.md },
+  badgeRow: { flexDirection: 'row' },
+  badge: { fontSize: font.small, fontWeight: '600', paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.lg, overflow: 'hidden' },
+  line: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.xs },
+  link: { color: color.accent, fontSize: font.body, fontWeight: '600', paddingVertical: space.xs },
+  linkBox: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, backgroundColor: color.paper, paddingLeft: space.md, paddingRight: space.xs, paddingVertical: space.xs },
+  linkText: { color: color.accent, fontSize: font.small },
+  step: { flexDirection: 'row', gap: space.sm },
+  num: { color: color.cloth, fontSize: font.small, fontWeight: '600', width: 16 },
+  listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
+  sub: { color: color.ink, fontSize: font.body, fontWeight: '600' },
+  shop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  name: { color: color.ink, fontSize: font.small },
 });

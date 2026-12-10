@@ -1,11 +1,11 @@
-import { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ReactNode, useState } from 'react';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBar, AppBarFilter, AppBarSearch } from './AppBar';
 import { Profile } from './api';
 import { useAuth } from './auth';
 import { useT } from './i18n';
-import { color, font, radius, space } from './theme';
+import { color, font, radius, space, touch } from './theme';
 
 export const GATES = {
   pending: { tone: 'warn', title: 'Waiting for approval', text: 'Your shop request is being reviewed. You will be able to use the app once it is approved.' },
@@ -14,18 +14,87 @@ export const GATES = {
   expired: { tone: 'warn', title: 'Access has ended', text: 'Your year of access is over. Ask support to extend it and the app will open again.' },
 } as const satisfies Record<Exclude<Profile['access'], 'ok'>, { tone: 'warn' | 'danger'; title: string; text: string }>;
 
-/** The gate message for the signed-in user, or null when access is ok. */
-export function useGate() {
+export type GateInfo = {
+  tone: 'warn' | 'danger';
+  title: string;
+  text: string;
+  reason?: string | null;
+  endedOn?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+};
+
+/** The gate message and server-supplied reason for the signed-in user, or null when access is ok. */
+export function useGate(): GateInfo | null {
   const { profile } = useAuth();
-  return profile && profile.access !== 'ok' ? GATES[profile.access] : null;
+  if (!profile || profile.access === 'ok') return null;
+
+  const detail = profile.access_detail;
+  const contact = detail ? { contactEmail: detail.contact_email, contactPhone: detail.contact_phone } : {};
+  if (detail?.kind === 'account_inactive') {
+    return {
+      tone: 'danger',
+      title: 'Your account is switched off',
+      text: 'Your login was switched off, so you cannot open the software. Nothing was deleted. Ask the owner of your shop to switch it back on.',
+      ...contact,
+    };
+  }
+  if (detail?.kind === 'shop_suspended') {
+    return {
+      tone: 'danger',
+      title: 'This shop is suspended',
+      text: 'This shop was suspended, so nobody of the shop can open the software for now. Nothing was deleted.',
+      reason: detail.reason,
+      ...contact,
+    };
+  }
+  if (detail?.kind === 'shop_rejected') {
+    return { ...GATES.rejected, reason: detail.reason, ...contact };
+  }
+  if (detail?.kind === 'access_expired') {
+    return { ...GATES.expired, endedOn: detail.ended_on, ...contact };
+  }
+  return { ...GATES[profile.access], ...contact };
 }
 
-export function GateCard({ gate }: { gate: (typeof GATES)[keyof typeof GATES] }) {
+export function GateCard({ gate }: { gate: GateInfo }) {
   const t = useT();
+  const { refresh } = useAuth();
+  const [checking, setChecking] = useState(false);
+
+  const recheck = () => {
+    setChecking(true);
+    refresh().catch(() => {}).finally(() => setChecking(false));
+  };
+
   return (
     <View style={[s.gate, gate.tone === 'danger' ? s.gateDanger : s.gateWarn]} accessibilityRole="alert">
       <Text style={s.gateTitle}>{t(gate.title)}</Text>
       <Text style={s.gateText}>{t(gate.text)}</Text>
+      {gate.reason ? (
+        <View style={s.gateReason}>
+          <Text style={s.gateReasonLabel}>{t('Reason')}</Text>
+          <Text style={s.gateReasonText}>{gate.reason}</Text>
+        </View>
+      ) : null}
+      {gate.endedOn ? <Text style={s.gateMeta}>{t('Ended on')}: {gate.endedOn}</Text> : null}
+      {(gate.contactPhone || gate.contactEmail) ? (
+        <View style={s.gateLinks}>
+          {gate.contactPhone ? (
+            <Pressable onPress={() => void Linking.openURL(`tel:${gate.contactPhone}`)} accessibilityRole="link">
+              <Text style={s.gateLink}>{gate.contactPhone}</Text>
+            </Pressable>
+          ) : null}
+          {gate.contactEmail ? (
+            <Pressable onPress={() => void Linking.openURL(`mailto:${gate.contactEmail}`)} accessibilityRole="link">
+              <Text style={s.gateLink}>{gate.contactEmail}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      <Pressable onPress={recheck} disabled={checking} style={[s.gateBtn, checking && s.gateBtnDisabled]} accessibilityRole="button">
+        <Text style={s.gateBtnText}>{checking ? t('Checking…') : t('Check again')}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -69,6 +138,15 @@ const s = StyleSheet.create({
   gateWarn: { backgroundColor: color.warnBg }, gateDanger: { backgroundColor: color.dangerBg },
   gateTitle: { color: color.ink, fontSize: font.title, fontWeight: '600' },
   gateText: { color: color.soft, fontSize: font.body, lineHeight: 22 },
+  gateReason: { backgroundColor: color.card, borderRadius: radius.sm, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.xs },
+  gateReasonLabel: { color: color.ink, fontSize: font.small, fontWeight: '600' },
+  gateReasonText: { color: color.ink, fontSize: font.body, lineHeight: 21 },
+  gateMeta: { color: color.ink, fontSize: font.small, fontWeight: '600' },
+  gateLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  gateLink: { color: color.cloth, fontSize: font.body, fontWeight: '600', textDecorationLine: 'underline' },
+  gateBtn: { alignSelf: 'flex-start', minHeight: touch, paddingHorizontal: space.md, justifyContent: 'center', borderRadius: radius.sm, backgroundColor: color.cloth, marginTop: space.xs },
+  gateBtnDisabled: { opacity: 0.6 },
+  gateBtnText: { color: color.onCloth, fontSize: font.body, fontWeight: '600' },
   soon: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.lg, gap: space.sm },
   soonTitle: { color: color.ink, fontSize: font.body, fontWeight: '600' },
   soonText: { color: color.soft, fontSize: font.body, lineHeight: 22 },

@@ -2,6 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { API, apiForm, APP_VERSION, ApiError } from '../api';
 import { forgetAuthImages } from '../newloan/AuthImage';
 import { getToken } from '../session';
@@ -32,7 +33,8 @@ export async function pickCustomerPhoto(source: 'camera' | 'library'): Promise<s
 /** Upload a prepared photo for a saved customer (multipart, same signed-in token). Throws ApiError. */
 export async function uploadCustomerPhoto(customerId: number | string, uri: string): Promise<void> {
   const form = new FormData();
-  form.append('customer_photo', { uri, name: 'customer.jpg', type: 'image/jpeg' } as unknown as Blob);
+  if (Platform.OS === 'web') form.append('customer_photo', await (await fetch(uri)).blob(), 'customer.jpg');
+  else form.append('customer_photo', { uri, name: 'customer.jpg', type: 'image/jpeg' } as unknown as Blob);
   await apiForm(`/customers/${customerId}/photo`, form);
   forgetAuthImages(`/customers/${customerId}/photo`);
 }

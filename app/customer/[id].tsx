@@ -11,7 +11,7 @@ import { Avatar } from '../../src/CustomerCard';
 import { useCustomerPhoto } from '../../src/customers/photo';
 import { useT } from '../../src/i18n';
 import { LoanCard } from '../../src/LoanCard';
-import { color, font, radius, space, toneFor, touch } from '../../src/theme';
+import { color, font, radius, space, toneFor, touch, readable } from '../../src/theme';
 import type { CustomerDetailResponse } from '../../src/types/customer';
 import { GateCard, useGate } from '../../src/ui';
 
@@ -254,7 +254,7 @@ const s = StyleSheet.create({
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   roundCall: { backgroundColor: color.cloth },
   roundWa: { backgroundColor: color.ok },
-  body: { paddingHorizontal: space.md, gap: space.sm, marginTop: -44 },
+  body: { ...readable, paddingHorizontal: space.md, gap: space.sm, marginTop: -44 },
   float: { backgroundColor: color.card, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.md },
   money: { gap: 2 },
   big: { color: color.cloth, fontSize: 30, lineHeight: 38, fontWeight: '700' },

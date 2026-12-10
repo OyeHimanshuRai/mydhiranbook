@@ -9,7 +9,7 @@ import { FilterSheet } from '../../src/FilterSheet';
 import { IconBtn } from '../../src/BtnContent';
 import { useT } from '../../src/i18n';
 import { Loan, LoanCard } from '../../src/LoanCard';
-import { color, font, radius, space, touch } from '../../src/theme';
+import { color, font, radius, space, touch, readable } from '../../src/theme';
 import { ScreenHeader, TabScreen } from '../../src/ui';
 
 type LoansResponse = {
@@ -212,7 +212,7 @@ const s = StyleSheet.create({
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.sm },
   filterChip: { minHeight: touch, paddingHorizontal: space.md, borderRadius: touch / 2, backgroundColor: color.warnBg, justifyContent: 'center' },
   filterText: { color: color.warn, fontSize: font.small, fontWeight: '600' },
-  list: { padding: space.md, paddingTop: space.sm, gap: space.md },
+  list: { ...readable, padding: space.md, paddingTop: space.sm, gap: space.md },
   dim: { opacity: 0.6 },
   empty: { color: color.soft, fontSize: font.body, textAlign: 'center', paddingVertical: space.xl },
   footer: { paddingVertical: space.md },

@@ -5,7 +5,7 @@ import { api } from '../../../src/api';
 import { IconBtn } from '../../../src/BtnContent';
 import { useT } from '../../../src/i18n';
 import { Btn, Failure, asApiError, retryOnce, Screen, useSessionGuard } from '../../../src/more/common';
-import { color, font, radius, space } from '../../../src/theme';
+import { color, font, radius, space, readable } from '../../../src/theme';
 
 type Line = { id: number; when: string | null; who: string | null; category: string | null; category_label: string | null; summary: string };
 type Page = { events: Line[]; page: { current: number; last: number; per_page: number; total: number } };
@@ -69,7 +69,7 @@ function Log({ id }: { id: string }) {
 }
 
 const s = StyleSheet.create({
-  list: { padding: space.md, gap: space.sm },
+  list: { ...readable, padding: space.md, gap: space.sm },
   line: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, gap: space.xs },
   summary: { color: color.ink, fontSize: font.body, fontWeight: '500' },
   meta: { color: color.soft, fontSize: font.small },

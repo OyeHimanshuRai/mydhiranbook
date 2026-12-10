@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { memo } from 'react';
+import { useRouter } from 'expo-router';
+import { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api } from './api';
 import { useAuth } from './auth';
@@ -18,49 +19,81 @@ export function useNoticeCount(): number | undefined {
   return q.data?.total;
 }
 
-// Urgency shows as one small icon in a tinted circle; the row itself stays plain white.
-const tones: Record<string, { fg: string; bg: string; icon: keyof typeof Ionicons.glyphMap }> = {
-  danger: { fg: color.danger, bg: color.dangerBg, icon: 'alert-circle-outline' },
-  warn: { fg: color.warn, bg: color.warnBg, icon: 'time-outline' },
-  ok: { fg: color.ok, bg: color.okBg, icon: 'checkmark-circle-outline' },
-  info: { fg: color.accent, bg: '#e3eaf7', icon: 'information-circle-outline' },
-};
-const neutral = { fg: color.soft, bg: '#ece7e1', icon: 'notifications-outline' as const };
+/** Opens the Loans list filtered to exactly the loans a notice counted. */
+export function useOpenNotice() {
+  const router = useRouter();
+  return useCallback((n: NoticeLine) => {
+    if (!n.loans_query) return;
+    const params: Record<string, string> = {};
+    for (const [k, v] of Object.entries(n.loans_query)) params[k] = String(v);
+    router.push({ pathname: '/loans', params });
+  }, [router]);
+}
 
-function NoticeRowBase({ notice, onPress }: { notice: NoticeLine; onPress: (n: NoticeLine) => void }) {
+// The list is grouped by urgency: the group heading carries the colour and icon, each row is one line with its count.
+const GROUPS: { severity: string; heading: string; icon: keyof typeof Ionicons.glyphMap; tint: string }[] = [
+  { severity: 'danger', heading: 'Act now', icon: 'alert-circle-outline', tint: color.danger },
+  { severity: 'warn', heading: 'Soon', icon: 'time-outline', tint: color.warn },
+  { severity: 'info', heading: 'Coming up', icon: 'information-circle-outline', tint: color.accent },
+];
+
+export function NoticeGroups({ lines, onPress }: { lines: NoticeLine[]; onPress: (n: NoticeLine) => void }) {
   const t = useT();
-  const tone = tones[notice.severity] ?? neutral;
-  const tappable = notice.loans_query !== null;
-  const content = (
+  // A severity this app does not know yet is listed with the last group rather than lost.
+  const known = GROUPS.map((g) => g.severity);
+  return (
     <>
-      <View style={[s.icon, { backgroundColor: tone.bg }]}><Ionicons name={tone.icon} size={20} color={tone.fg} /></View>
-      <View style={s.text}>
-        <Text style={s.label}>{notice.label}</Text>
-        {notice.hint ? <Text style={s.hint}>{notice.hint}</Text> : null}
-        {tappable ? null : <Text style={s.note}>{t('Open the website to review')}</Text>}
-      </View>
-      {tappable ? <Text style={s.chevron} accessible={false}>›</Text> : null}
+      {GROUPS.map((g, i) => {
+        const rows = lines.filter((n) => n.severity === g.severity || (i === GROUPS.length - 1 && !known.includes(n.severity)));
+        if (!rows.length) return null;
+        return (
+          <View key={g.severity} style={s.group}>
+            <View style={s.head}>
+              <Ionicons name={g.icon} size={18} color={g.tint} />
+              <Text style={s.heading} accessibilityRole="header">{t(g.heading)}</Text>
+            </View>
+            <View style={s.card}>
+              {rows.map((n, j) => <Row key={n.key} notice={n} first={j === 0} onPress={onPress} />)}
+            </View>
+          </View>
+        );
+      })}
     </>
-  );
-  const style = [s.row];
-  return tappable ? (
-    <Pressable style={({ pressed }) => [...style, pressed && s.pressed]} onPress={() => onPress(notice)} accessibilityRole="button" accessibilityLabel={`${notice.label}. ${t('Show these loans')}`}>
-      {content}
-    </Pressable>
-  ) : (
-    <View style={style} accessible accessibilityLabel={`${notice.label}. ${t('Open the website to review')}`}>{content}</View>
   );
 }
 
-export const NoticeRow = memo(NoticeRowBase);
+function Row({ notice, first, onPress }: { notice: NoticeLine; first: boolean; onPress: (n: NoticeLine) => void }) {
+  const t = useT();
+  const tappable = notice.loans_query !== null;
+  const content = (
+    <>
+      <View style={s.text}>
+        <Text style={s.label}>{notice.title}</Text>
+        {tappable ? null : <Text style={s.hint}>{notice.hint}</Text>}
+      </View>
+      {tappable ? <Text style={s.count}>{notice.count}</Text> : null}
+      {tappable ? <Ionicons name="chevron-forward" size={18} color={color.soft} /> : null}
+    </>
+  );
+  return tappable ? (
+    <Pressable style={({ pressed }) => [s.row, !first && s.line, pressed && s.pressed]} onPress={() => onPress(notice)} accessibilityRole="button" accessibilityLabel={`${notice.label}. ${t('Show these loans')}`}>
+      {content}
+    </Pressable>
+  ) : (
+    <View style={[s.row, !first && s.line]} accessible accessibilityLabel={`${notice.label}. ${notice.hint}`}>{content}</View>
+  );
+}
 
 const s = StyleSheet.create({
-  row: { minHeight: touch, flexDirection: 'row', alignItems: 'center', backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.md },
+  group: { gap: space.sm },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.xs },
+  heading: { color: color.soft, fontSize: font.small, fontWeight: '600' },
+  card: { backgroundColor: color.card, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, overflow: 'hidden' },
+  row: { minHeight: touch + 8, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.sm },
+  line: { borderTopWidth: 1, borderTopColor: color.line },
   pressed: { opacity: 0.7 },
-  icon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, paddingVertical: space.md, paddingLeft: space.md, gap: space.xs },
-  label: { color: color.ink, fontSize: font.body, fontWeight: '600' },
+  text: { flex: 1, gap: space.xs },
+  label: { color: color.ink, fontSize: font.body, fontWeight: '500' },
   hint: { color: color.soft, fontSize: font.small, lineHeight: 18 },
-  note: { color: color.soft, fontSize: font.small, fontStyle: 'italic' },
-  chevron: { color: color.soft, fontSize: font.title, paddingLeft: space.sm },
+  count: { color: color.ink, fontSize: font.title, fontWeight: '600', fontVariant: ['tabular-nums'] },
 });

@@ -7,7 +7,7 @@ import { BtnContent, IconBtn } from '../BtnContent';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
-import { color, font, radius, space, touch } from '../theme';
+import { color, font, radius, space, touch, readable } from '../theme';
 import { GateCard, ScreenHeader, useGate } from '../ui';
 
 export const asApiError = (e: unknown) => (e instanceof ApiError ? e : null);
@@ -134,8 +134,8 @@ export function day(iso: string | null | undefined): string {
 }
 
 export const ui = StyleSheet.create({
-  body: { padding: space.md, gap: space.md },
-  list: { padding: space.md, paddingTop: space.sm, gap: space.md },
+  body: { ...readable, padding: space.md, gap: space.md },
+  list: { ...readable, padding: space.md, paddingTop: space.sm, gap: space.md },
   chips: { paddingHorizontal: space.md, alignItems: 'center', gap: space.sm },
   chipScroll: { flexGrow: 0, flexShrink: 0, height: touch + space.md },
   empty: { color: color.soft, fontSize: font.body, textAlign: 'center', paddingVertical: space.xl },

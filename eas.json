@@ -17,6 +17,12 @@
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
       "env": { "EXPO_PUBLIC_API_URL": "https://mydhiranbook.shop" }
+    },
+    "production-apk": {
+      "autoIncrement": true,
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": { "EXPO_PUBLIC_API_URL": "https://mydhiranbook.shop" }
     }
   },
   "submit": { "production": {} }

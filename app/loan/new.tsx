@@ -1,9 +1,12 @@
+import { usePreventRemove } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardSpace } from '../../src/KeyboardSpace';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../../src/api';
+import { useArmed } from '../../src/actions/SheetShell';
 import { AppBar } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
 import { useT } from '../../src/i18n';
@@ -11,8 +14,8 @@ import { Card } from '../../src/loanDetail';
 import { fetchBorrower, useCreateLoan, useLoanDraft, useLoanPreview } from '../../src/newloan/hooks';
 import { uploadPhoto } from '../../src/newloan/photo';
 import { BorrowerKyc, BorrowerStep, Btn, DOCS, ItemsStep, KycStep, PreviewPanel, ReviewStep, Stepper, TermsStep } from '../../src/newloan/Steps';
-import { Borrower, createBody, Docs, draftHasContent, emptyItem, emptyTerms, fromDraft, itemReady, ItemForm, Options, previewBody, TermsForm, toDraft, withDefaults } from '../../src/newloan/types';
-import { color, font, radius, space } from '../../src/theme';
+import { Borrower, createBody, Docs, draftHasContent, emptyItem, emptyTerms, fromDraft, itemReady, ItemForm, Options, previewBody, rateError, TermsForm, toDraft, withDefaults } from '../../src/newloan/types';
+import { color, font, radius, space, readable } from '../../src/theme';
 
 const STEPS = ['Borrower', 'Items', 'Terms', 'KYC', 'Review']; // the web form's sections, then a last look
 const LAST = STEPS.length;
@@ -62,7 +65,7 @@ function Wizard() {
   useEffect(() => { setDocs({}); }, [borrower?.id]); // never carry one borrower's papers to the next
 
   const create = useCreateLoan();
-  const locked = create.phase !== 'idle';
+  const locked = create.pending || create.phase !== 'idle'; // while Create is being sent nothing can be edited either
 
   const draftFields = useMemo(() => toDraft(items, terms), [items, terms]);
   const draft = useLoanDraft(draftFields, !locked && draftHasContent(draftFields));
@@ -74,13 +77,32 @@ function Wizard() {
     draft.accept();
   };
 
-  const preview = useLoanPreview(step >= 2 && items.some((i) => i.description.trim() || i.gross.trim() || i.value.trim()) ? previewBody(items, terms) : null);
+  const validRates = !rateError(terms.rate) && !rateError(terms.penalty);
+  const preview = useLoanPreview(validRates && step >= 2 && items.some((i) => i.description.trim() || i.gross.trim() || i.value.trim()) ? previewBody(items, terms) : null);
 
-  const ready = [!!borrower, items.every((i) => itemReady(i, true)), !!terms.principal.trim() && items.every((i) => itemReady(i))];
+  const validLimit = !preview.loading && !preview.error && preview.data?.itemsDone === true && preview.data.principalProblem === false && preview.data.overLimit === false;
+  const termsReady = validRates && !!terms.principal.trim() && items.every((i) => itemReady(i)) && validLimit;
+  const ready = [!!borrower, items.every((i) => itemReady(i, true)), termsReady, termsReady];
   const shown = locked ? LAST : step;
+  const armed = useArmed(shown === LAST); // Create sits where Next was: a double tap must not skip Review
+
+  // Back goes one step, then asks before leaving; it never leaves while the loan or its photos are being sent.
+  const navigation = useNavigation();
+  const sending = create.pending || (!!uploading && uploading.done < uploading.total);
+  const unsaved = !!borrower || draftHasContent(draftFields) || Object.keys(docs).length > 0 || items.some((i) => i.photos.length > 0);
+  usePreventRemove(sending || create.phase === 'ambiguous' || (create.phase === 'idle' && (step > 1 || unsaved)), ({ data }) => {
+    const leave = () => navigation.dispatch(data.action);
+    if (data.action.type !== 'GO_BACK' && data.action.type !== 'POP') return leave(); // the screen's own buttons
+    if (sending) return Alert.alert(t('Please wait'), t('The loan is still being saved.'));
+    if (create.phase === 'idle' && step > 1) return setStep(step - 1);
+    const [title, text] = create.phase === 'ambiguous'
+      ? [t('Leave this loan?'), t('The loan may already be created. Check the Loans list before making it again.')]
+      : [t('Leave without creating the loan?'), t('The borrower and photos will be lost.')];
+    Alert.alert(title, text, [{ text: t('Stay'), style: 'cancel' }, { text: t('Leave'), style: 'destructive', onPress: leave }]);
+  });
 
   const submit = async () => {
-    if (!borrower) return;
+    if (!borrower || !validRates || (create.phase === 'idle' && !termsReady)) return;
     const d = await create.submit(createBody(borrower, items, terms));
     if (!d) return;
     draft.stop();
@@ -116,7 +138,7 @@ function Wizard() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardSpace style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <Stepper step={shown} names={STEPS} onGo={locked ? undefined : setStep} />
         {options.isError ? (
@@ -141,14 +163,19 @@ function Wizard() {
         {shown === 3 ? (
           <>
             <TermsStep terms={terms} onChange={setTerms} items={items} onItems={setItems} options={options.data} preview={preview.data} />
-            <PreviewPanel data={preview.data} loading={preview.loading} error={preview.error} />
+            {validRates ? <PreviewPanel data={preview.data} loading={preview.loading} error={preview.error} onRetry={preview.retry} /> : null}
           </>
         ) : null}
-        {shown === 4 ? <KycStep kyc={kyc.data} docs={docs} onDocs={setDocs} notes={terms.notes} onNotes={(notes) => setTerms({ ...terms, notes })} /> : null}
+        {shown === 4 ? (
+          <>
+            <KycStep kyc={kyc.data} docs={docs} onDocs={setDocs} notes={terms.notes} onNotes={(notes) => setTerms({ ...terms, notes })} />
+            {preview.error ? <PreviewPanel data={preview.data} loading={preview.loading} error={preview.error} onRetry={preview.retry} /> : null}
+          </>
+        ) : null}
         {shown === LAST ? (
           <>
             <ReviewStep borrower={borrower} items={items} terms={terms} docs={docs} options={options.data} preview={preview.data} onEdit={locked ? undefined : setStep} />
-            <PreviewPanel data={preview.data} loading={preview.loading} error={preview.error} />
+            {validRates ? <PreviewPanel data={preview.data} loading={preview.loading} error={preview.error} onRetry={preview.retry} /> : null}
             {create.phase === 'ambiguous' ? (
               <View style={s.notice} accessibilityRole="alert">
                 <Text style={s.noticeText}>{t('We could not confirm whether the loan was created. Your details are locked. Try again to send the same request safely, or look in the Loans list first.')}</Text>
@@ -170,19 +197,19 @@ function Wizard() {
       <View style={[s.footer, { paddingBottom: insets.bottom + space.sm }]}>
         {!locked && shown > 1 ? <Btn label="Back" kind="plain" onPress={() => setStep(shown - 1)} /> : null}
         <View style={{ flex: 1 }}>
-          {shown < LAST ? <Btn label="Next" disabled={shown < 4 && !ready[shown - 1]} onPress={() => setStep(shown + 1)} />
+          {shown < LAST ? <Btn label="Next" disabled={!ready[shown - 1]} onPress={() => { if (ready[shown - 1]) setStep(shown + 1); }} />
             : create.phase === 'conflict' || create.phase === 'done' ? null
-            : <Btn label={create.phase === 'ambiguous' ? 'Try again' : 'Create loan'} busy={create.pending} onPress={() => void submit()} />}
+            : <Btn label={create.phase === 'ambiguous' ? 'Try again' : 'Create loan'} busy={create.pending} disabled={create.phase === 'idle' && (!armed || !termsReady)} onPress={() => void submit()} />}
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
   denied: { color: color.danger, fontSize: font.body, padding: space.lg, textAlign: 'center' },
-  content: { padding: space.md, gap: space.md, paddingBottom: space.xl },
+  content: { ...readable, padding: space.md, gap: space.md, paddingBottom: space.xl },
   body: { padding: space.md },
   text: { color: color.ink, fontSize: font.body, lineHeight: 22 },
   error: { color: color.danger, fontSize: font.body, fontWeight: '500' },

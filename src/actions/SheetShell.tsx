@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BtnContent } from '../BtnContent';
@@ -25,12 +25,25 @@ export function inr(text: string) {
   return `₹${rest ? `${rest},` : ''}${int.slice(-3)}.${`${d}00`.slice(0, 2)}`;
 }
 
+/** A Confirm that appears under the finger that just pressed Review stays dead for a moment, so a double tap cannot pass the check. */
+export function useArmed(shown: boolean) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    setArmed(false);
+    if (!shown) return;
+    const id = setTimeout(() => setArmed(true), 600);
+    return () => clearTimeout(id);
+  }, [shown]);
+  return armed;
+}
+
 /** Bottom sheet frame shared by the action sheets. Mount it only while open, so every open gets fresh state and a fresh idempotency key. */
-export function Sheet({ title, sub, pending, onClose, children }: { title: string; sub?: string; pending: boolean; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, sub, pending, locked, onClose, children }: { title: string; sub?: string; pending: boolean; locked?: boolean; onClose: () => void; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const t = useT();
   const { height } = useWindowDimensions();
-  const close = () => { if (!pending) onClose(); };
+  // While the outcome is unknown the sheet holds the retry key: a stray tap or Back must not throw it away (the body's own buttons leave).
+  const close = () => { if (!pending && !locked) onClose(); };
   return (
     <Modal visible transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
       <KeyboardAvoidingView style={ss.backdrop} behavior="padding">
@@ -41,7 +54,7 @@ export function Sheet({ title, sub, pending, onClose, children }: { title: strin
               <Text style={ss.title} accessibilityRole="header">{t(title)}</Text>
               {sub ? <Text style={ss.muted}>{t(sub)}</Text> : null}
             </View>
-            <Pressable style={ss.x} onPress={close} disabled={pending} accessibilityRole="button" accessibilityLabel={t('Close')}><Text style={ss.xText}>✕</Text></Pressable>
+            <Pressable style={ss.x} onPress={close} disabled={pending || locked} accessibilityRole="button" accessibilityLabel={t('Close')}><Text style={[ss.xText, locked && { opacity: 0.3 }]}>✕</Text></Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.sm }}>{children}</ScrollView>
         </View>

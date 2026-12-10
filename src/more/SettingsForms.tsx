@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { api, ApiError } from '../api';
 import { useT } from '../i18n';
@@ -86,7 +86,7 @@ const loanValues = (l: LoanSettings): Record<string, string> => ({
   loan_number_prefix: l.loan_number_prefix ?? '', loan_number_digits: String(l.loan_number_digits), advance_interest_default_months: String(l.advance_interest_default_months),
 });
 
-export function LoanDefaultsCard({ loan, canEdit, offline, onSaved }: { loan: LoanSettings; canEdit: boolean; offline: boolean; onSaved: (d: SettingsData) => void }) {
+export function LoanDefaultsCard({ loan, canEdit, offline, onSaved, onDirty }: { loan: LoanSettings; canEdit: boolean; offline: boolean; onSaved: (d: SettingsData) => void; onDirty: (dirty: boolean) => void }) {
   const t = useT();
   const [vals, setVals] = useState(() => loanValues(loan));
   const [adv, setAdv] = useState(loan.advance_interest_enabled);
@@ -94,6 +94,7 @@ export function LoanDefaultsCard({ loan, canEdit, offline, onSaved }: { loan: Lo
   const sv = useSave('/settings/loan', (d) => { setVals(loanValues(d.loan)); setAdv(d.loan.advance_interest_enabled); setBase(JSON.stringify([loanValues(d.loan), d.loan.advance_interest_enabled])); onSaved(d); });
   const set = (k: string, v: string) => { setVals((p) => ({ ...p, [k]: v })); sv.setMsg(null); };
   const dirty = JSON.stringify([vals, adv]) !== base;
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
 
   const check = (): Errs => {
     const e: Errs = {};
@@ -187,7 +188,7 @@ function PrefixField({ value, err, onChange }: { value: string; err?: string; on
 const onKeys = (r: ReceiptSettings) => r.documents.flatMap((d) => d.groups.flatMap((g) => g.fields.filter((f) => f.on).map((f) => f.key)));
 const snap = (r: ReceiptSettings, texts = [r.terms_text ?? '', r.closure_text ?? '']) => JSON.stringify([[...onKeys(r)].sort(), texts]);
 
-export function ReceiptCard({ receipt, canEdit, offline, onSaved }: { receipt: ReceiptSettings; canEdit: boolean; offline: boolean; onSaved: (d: SettingsData) => void }) {
+export function ReceiptCard({ receipt, canEdit, offline, onSaved, onDirty }: { receipt: ReceiptSettings; canEdit: boolean; offline: boolean; onSaved: (d: SettingsData) => void; onDirty: (dirty: boolean) => void }) {
   const t = useT();
   const [on, setOn] = useState(() => new Set(onKeys(receipt)));
   const [terms, setTerms] = useState(receipt.terms_text ?? '');
@@ -198,6 +199,7 @@ export function ReceiptCard({ receipt, canEdit, offline, onSaved }: { receipt: R
     setOn(new Set(onKeys(d.receipt))); setTerms(d.receipt.terms_text ?? ''); setClosure(d.receipt.closure_text ?? ''); setBase(snap(d.receipt)); onSaved(d);
   });
   const dirty = JSON.stringify([[...on].sort(), [terms, closure]]) !== base;
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
   const flip = (key: string, v: boolean) => { sv.setMsg(null); setOn((p) => { const x = new Set(p); if (v) x.add(key); else x.delete(key); return x; }); };
   const save = () => sv.ask('Save receipt settings?', 'New receipts, certificates and notices will print with these choices. Documents already given out do not change.',
     { show: [...on], receipt_terms_text: terms, closure_certificate_text: closure });

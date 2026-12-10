@@ -14,6 +14,9 @@ import { usePushTap } from '../src/push';
 import { getToken } from '../src/session';
 import { color } from '../src/theme';
 
+// A screen opened by a link (not by tapping through the app) still has the tabs under it, so back goes to Loans instead of closing the app.
+export const unstable_settings = { anchor: '(tabs)' };
+
 const DAY = 24 * 60 * 60 * 1000;
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000, gcTime: DAY } } });
 

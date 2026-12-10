@@ -9,20 +9,36 @@
     "icon": "./assets/icon.png",
     "backgroundColor": "#ffffff",
     "newArchEnabled": true,
-    "runtimeVersion": { "policy": "appVersion" },
-    "splash": { "image": "./assets/splash.png", "resizeMode": "contain", "backgroundColor": "#7a1a1d" },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#7a1a1d"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "shop.mydhiranbook.app",
       "buildNumber": "1",
-      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "shop.mydhiranbook.app",
       "versionCode": 1,
       "allowBackup": false,
-      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#7a1a1d" },
-      "permissions": ["CAMERA", "USE_BIOMETRIC", "USE_FINGERPRINT", "POST_NOTIFICATIONS"],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#7a1a1d"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.POST_NOTIFICATIONS"
+      ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -32,15 +48,45 @@
         "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
-    "web": { "bundler": "metro", "output": "single" },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-image-picker", { "cameraPermission": "MyDhiranBook uses the camera to photograph pledged items and ID proof.", "photosPermission": "MyDhiranBook reads photos you choose as item or ID evidence.", "microphonePermission": false }],
-      ["expo-local-authentication", { "faceIDPermission": "Unlock MyDhiranBook with Face ID." }],
-      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#7a1a1d" }]
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "MyDhiranBook uses the camera to photograph pledged items and ID proof.",
+          "photosPermission": "MyDhiranBook reads photos you choose as item or ID evidence.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock MyDhiranBook with Face ID."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#7a1a1d"
+        }
+      ],
+      "@react-native-community/datetimepicker"
     ],
-    "extra": { "eas": { "projectId": "" } },
-    "experiments": { "typedRoutes": false }
+    "extra": {
+      "eas": {
+        "projectId": "a0f3444f-7dd9-4735-9f5c-e8613a2f2633"
+      },
+      "router": {}
+    },
+    "experiments": {
+      "typedRoutes": false
+    },
+    "owner": "sunnybunny"
   }
 }

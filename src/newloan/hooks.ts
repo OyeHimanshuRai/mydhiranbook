@@ -55,24 +55,27 @@ export async function fetchBorrower(id: string): Promise<Borrower | null> {
 export function useLoanPreview(body: object | null) {
   const lost = useAuthLost();
   const seq = useRef(0);
-  const [state, setState] = useState<{ data: Preview | null; error: string | null; loading: boolean }>({ data: null, error: null, loading: false });
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<{ data: Preview | null; error: string | null; loading: boolean; json: string | null }>({ data: null, error: null, loading: false, json: null });
   const json = body ? JSON.stringify(body) : null;
   useEffect(() => {
-    if (json === null) { seq.current++; setState({ data: null, error: null, loading: false }); return; }
+    if (json === null) { seq.current++; setState({ data: null, error: null, loading: false, json }); return; }
     const mine = ++seq.current;
-    setState((s) => ({ ...s, loading: true }));
+    setState({ data: null, error: null, loading: true, json });
     const t = setTimeout(async () => {
       try {
         const d = await api<Preview>('/loans/preview', { method: 'POST', body: JSON.parse(json) });
-        if (seq.current === mine) setState({ data: d, error: null, loading: false });
+        if (seq.current === mine) setState({ data: d, error: null, loading: false, json });
       } catch (e) {
         const err = asError(e); lost(err);
-        if (seq.current === mine) setState((s) => ({ data: s.data, error: err.code === 'validation_failed' ? 'Check the numbers you typed.' : err.message, loading: false }));
+        if (seq.current === mine) setState({ data: null, error: err.code === 'validation_failed' ? 'Check the numbers you typed.' : err.message, loading: false, json });
       }
     }, 400);
     return () => { clearTimeout(t); seq.current++; };
-  }, [json, lost]);
-  return state;
+  }, [json, lost, attempt]);
+  // Invalidate in this render, before useEffect: a queued Next/Create cannot use approval for older input.
+  const current = state.json === json ? state : { data: null, error: null, loading: json !== null };
+  return { ...current, retry: () => setAttempt(n => n + 1) };
 }
 
 /**
@@ -135,7 +138,10 @@ export function useLoanDraft(fields: DraftField[], active: boolean) {
 export type CreatePhase = 'idle' | 'ambiguous' | 'conflict' | 'done';
 
 /** A definite refusal: the server looked and said no, so nothing was created and a fresh key is safe. Everything else (offline, timeout, 5xx, 404...) is unknown. */
-const isDefinite = (e: ApiError) => e.code === 'validation_failed' || e.code === 'business_rule' || e.code === 'forbidden';
+const isDefinite = (e: ApiError) =>
+  e.code === 'validation_failed'
+  || e.code === 'business_rule'
+  || (e.code !== 'request_failed' && e.status >= 400 && e.status < 500 && ![401, 408, 409, 429].includes(e.status));
 
 /**
  * One create attempt = one idempotency key. After an unknown outcome the SAME key and the SAME body are re-sent (the form is locked);

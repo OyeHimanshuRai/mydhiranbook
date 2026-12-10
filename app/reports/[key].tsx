@@ -5,9 +5,9 @@ import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleShe
 import { api } from '../../src/api';
 import { IconButton } from '../../src/AppBar';
 import { CustomerAvatar } from '../../src/CustomerCard';
-import { FilterSheet } from '../../src/FilterSheet';
 import { useT } from '../../src/i18n';
 import { ReportFormat, shareReport } from '../../src/reports/shareReport';
+import { useReportFilters } from '../../src/reports/useReportFilters';
 import { LoanCard } from '../../src/LoanCard';
 import { asApiError, Banner, Card, day, Failure, KV, retryOnce, Screen, ui, useSessionGuard } from '../../src/more/common';
 import { CashRow, InterestRow, ReportKey, ReportPage } from '../../src/more/types';
@@ -16,9 +16,6 @@ import { color, font, radius, space } from '../../src/theme';
 import { Loan } from '../../src/LoanCard';
 
 const LOAN_REPORTS: ReportKey[] = ['active', 'overdue', 'forfeiture', 'profitability'];
-const DEFAULT_MONTH: ReportKey[] = ['interest', 'cashbook', 'profitability']; // the server defaults these to this month
-const PERIODS: [string, string][] = [['today', 'Today'], ['this_month', 'This month'], ['last_month', 'Last month'], ['this_quarter', 'This quarter'], ['this_fy', 'This financial year']];
-const ANY: [string, string] = ['', 'Any time'];
 const isKey = (k: string | undefined): k is ReportKey => ['active', 'overdue', 'interest', 'forfeiture', 'cashbook', 'profitability'].includes(k ?? '');
 
 export default function ReportScreen() {
@@ -30,17 +27,13 @@ export default function ReportScreen() {
 function Report({ rkey }: { rkey: ReportKey }) {
   const tr = useT();
   const cache = useQueryClient();
-  const defPeriod = DEFAULT_MONTH.includes(rkey) ? 'this_month' : '';
-  const [period, setPeriod] = useState(defPeriod);
+  const filters = useReportFilters(rkey);
   const [pulling, setPulling] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
-  // The sheet treats '' as "no filter", so the report's own default period is the '' option.
-  const periods = (defPeriod ? PERIODS : [ANY, ...PERIODS]).map(([k, label]) => ({ value: k === defPeriod ? '' : k, label }));
 
   const q = useInfiniteQuery({
-    queryKey: ['reports', rkey, period],
-    queryFn: ({ pageParam }) => api<ReportPage>(`/reports/${rkey}?page=${pageParam}&per_page=${rkey === 'cashbook' ? 50 : 20}${period ? `&period=${period}` : ''}`),
+    queryKey: ['reports', rkey, filters.query],
+    queryFn: ({ pageParam }) => api<ReportPage>(`/reports/${rkey}?page=${pageParam}&per_page=${rkey === 'cashbook' ? 50 : 20}${filters.query}`),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page.current < last.page.last ? last.page.current + 1 : undefined),
     placeholderData: keepPreviousData,
@@ -54,12 +47,12 @@ function Report({ rkey }: { rkey: ReportKey }) {
   if (err?.code === 'report_locked') return <Screen title="Report"><UnlockCard onUnlocked={() => void cache.invalidateQueries({ queryKey: ['reports'] })} /></Screen>;
 
   const onRefresh = async () => { setPulling(true); try { await q.refetch(); } finally { setPulling(false); } };
-  // Export = the server's own PDF page / CSV for the period on screen, fetched on demand and never stored (not in the query cache); the temp file is deleted after sharing.
+  // Export = the server's own PDF page / CSV for the filters on screen, fetched on demand and never stored (not in the query cache); the temp file is deleted after sharing.
   const share = async (format: ReportFormat) => {
     if (!first) return;
     setSharing(true);
     try {
-      await shareReport(rkey, period, format, first);
+      await shareReport(rkey, filters.query, format, first);
     } catch (e) {
       const a = asApiError(e);
       // The hour ran out (unlock card shows again) or the session ended (the guard above signs out): both come from refetching the report.
@@ -90,7 +83,7 @@ function Report({ rkey }: { rkey: ReportKey }) {
       onEndReached={onEnd}
       onEndReachedThreshold={0.5}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}
-      ListEmptyComponent={<Text style={ui.empty}>{tr('Nothing in this report')}</Text>}
+      ListEmptyComponent={<Text style={ui.empty}>{tr(filters.filtered ? 'Nothing matches these filters' : 'Nothing in this report')}</Text>}
       ListFooterComponent={
         q.isFetchingNextPage ? <ActivityIndicator style={{ paddingVertical: space.md }} color={color.cloth} />
           : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel={tr('Retry loading more')}><Text style={s.retryText}>{tr('Could not load more. Tap to retry')}</Text></Pressable>
@@ -102,10 +95,11 @@ function Report({ rkey }: { rkey: ReportKey }) {
   return (
     <Screen
       title="Report"
-      filter={rkey === 'overdue' ? undefined : { count: period === defPeriod ? 0 : 1, onPress: () => setFilterOpen(true) }}
-      actions={<IconButton name="share-outline" label={tr('Share')} onPress={() => { if (first && !sharing) pickFormat(); }} />}
+      search={filters.search}
+      filter={filters.button}
+      actions={<IconButton name="share-outline" label={tr('Share')} onPress={() => { if (first && !sharing && !q.isPlaceholderData) pickFormat(); }} />}
     >
-      {filterOpen ? <FilterSheet groups={[{ key: 'period', label: 'Period', options: periods, value: period === defPeriod ? '' : period, onChange: (v) => setPeriod(v || defPeriod) }]} onClose={() => setFilterOpen(false)} /> : null}
+      {filters.sheet}
       <View style={s.head}>
         <Text style={s.title} accessibilityRole="header">{first?.label ?? ''}{first?.from && first.to && rkey !== 'overdue' ? `  ${day(first.from)} ${tr('to')} ${day(first.to)}` : ''}</Text>
       </View>

@@ -1,8 +1,10 @@
+import { usePreventRemove } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { ReactNode, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardSpace } from '../KeyboardSpace';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError } from '../api';
 import { BtnContent, IconBtn } from '../BtnContent';
@@ -10,8 +12,9 @@ import { AppBar } from '../AppBar';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
 import { newKey } from '../payments/idempotency';
-import { color, font, radius, space, touch } from '../theme';
+import { color, font, radius, space, touch, readable } from '../theme';
 import { GateCard, useGate } from '../ui';
+import { isAadhaar } from './aadhaar';
 import { pickCustomerPhoto, uploadCustomerPhoto, useCustomerPhoto } from './photo';
 
 type Mode = 'create' | 'edit';
@@ -24,7 +27,7 @@ export type EditCustomer = {
   kyc: { has_pan: boolean; pan_masked: string | null; has_id_number: boolean; aadhaar_masked: string | null };
   has_photo?: boolean;
 };
-type Saved = { replayed?: boolean; duplicate?: boolean; message?: string; customer: { id: number; name: string } };
+type Saved = { replayed?: boolean; duplicate?: boolean; message?: string; warning?: string | null; customer: { id: number; name: string } };
 type Phase = 'idle' | 'ambiguous' | 'conflict';
 
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
@@ -77,6 +80,7 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
     if (v.mobile.length !== 10) e.mobile = t('Enter a 10 digit mobile number.');
     const pan = v.pan.trim().toUpperCase();
     if (pan && !PAN_RE.test(pan)) e.pan = t('PAN looks like ABCDE1234F.');
+    if (v.id_number.trim() && !isAadhaar(v.id_number)) e.id_number = t('Aadhaar number must be 12 digits.');
     setErrors(e);
     if (Object.keys(e).length) return null;
     const body: Body = { first_name: first, last_name: v.last_name.trim(), mobile: v.mobile, address: v.address.trim(), state_code: v.state_code.trim(), notes: v.notes.trim() };
@@ -85,7 +89,23 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
     return body;
   };
 
+  // Back never throws typed details away without asking.
+  const navigation = useNavigation();
+  const leaving = useRef(false); // a saved form leaves without a question
+  const initial = useRef(JSON.stringify(v));
+  const dirty = !!photo || JSON.stringify(v) !== initial.current;
+  usePreventRemove(phase !== 'conflict' && (saving || phase === 'ambiguous' || dirty), ({ data }) => {
+    const leave = () => navigation.dispatch(data.action);
+    if (leaving.current || (data.action.type !== 'GO_BACK' && data.action.type !== 'POP')) return leave();
+    if (busy.current) return Alert.alert(t('Please wait'), t('The customer is still being saved.'));
+    const [title, text] = phaseRef.current === 'ambiguous'
+      ? [t('Leave this form?'), t('The details may already be saved. Check the customer list before adding them again.')]
+      : [t('Discard changes?'), t('What you typed will be lost.')];
+    Alert.alert(title, text, [{ text: t('Stay'), style: 'cancel' }, { text: t('Leave'), style: 'destructive', onPress: leave }]);
+  });
+
   const go = (id: number) => {
+    leaving.current = true;
     if (mode === 'edit') { if (router.canGoBack()) router.back(); else router.replace(`/customer/${id}`); return; }
     if (returnTo === 'newloan') router.replace({ pathname: '/loan/new', params: { customer_id: String(id) } });
     else router.replace(`/customer/${id}`);
@@ -105,7 +125,7 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
       void cache.invalidateQueries({ queryKey: ['customers'] });
       void cache.invalidateQueries({ queryKey: ['customer', String(id)] });
       // A photo never replaces an existing customer's (duplicate mobile); a failed photo never loses the saved customer.
-      let note = data.duplicate ? t('{name} already has this mobile number, so that customer was opened.', { name: data.customer.name }) : '';
+      let note = data.duplicate ? (data.warning ?? t('{name} already has this mobile number, so that customer was opened.', { name: data.customer.name })) : '';
       if (photo && !data.duplicate) {
         try { await uploadCustomerPhoto(id, photo); void cache.invalidateQueries({ queryKey: ['customer', String(id)] }); }
         catch (pe) { note = `${t('Customer saved, but the photo was not:')} ${pe instanceof ApiError ? pe.message : t('try again from the customer page.')}`; }
@@ -156,7 +176,7 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
   const idHint = customer?.kyc.has_id_number ? t('Saved (ends {last4})', { last4: ends(customer.kyc.aadhaar_masked) ?? '****' }) : t('Optional');
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardSpace style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <View style={s.photoBlock}>
           {photo ? <Image source={{ uri: photo }} style={s.photo} accessibilityLabel={t('Selected customer photo')} />
@@ -185,7 +205,7 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
 
         <Section title="KYC">
           <Field label="PAN" value={v.pan} error={errors.pan} locked={locked} onChangeText={(t) => set('pan')(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))} maxLength={10} autoCapitalize="characters" autoCorrect={false} placeholder={panHint} hint={mode === 'edit' && customer?.kyc.has_pan ? t('Leave blank to keep the saved PAN.') : undefined} />
-          <Field label="Aadhaar card number" value={v.id_number} error={errors.id_number} locked={locked} onChangeText={set('id_number')} maxLength={50} keyboardType="number-pad" autoCorrect={false} placeholder={idHint} hint={mode === 'edit' && customer?.kyc.has_id_number ? t('Leave blank to keep the saved number.') : undefined} />
+          <Field label="Aadhaar card number" value={v.id_number} error={errors.id_number} locked={locked} onChangeText={set('id_number')} maxLength={14} keyboardType="number-pad" autoCorrect={false} placeholder={idHint} hint={mode === 'edit' && customer?.kyc.has_id_number ? t('Leave blank to keep the saved number.') : undefined} />
         </Section>
       </ScrollView>
 
@@ -203,7 +223,7 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
           </Pressable>
         )}
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }
 
@@ -257,7 +277,7 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
   pad: { padding: space.md },
   message: { color: color.soft, fontSize: font.body, textAlign: 'center', padding: space.lg },
-  scroll: { padding: space.md, gap: space.md, paddingBottom: space.xl },
+  scroll: { ...readable, padding: space.md, gap: space.md, paddingBottom: space.xl },
   banner: { borderRadius: radius.md, padding: space.md, fontSize: font.small, fontWeight: '500' },
   bannerError: { backgroundColor: color.dangerBg, color: color.danger }, bannerWarn: { backgroundColor: color.warnBg, color: color.warn },
   photoBlock: { alignItems: 'center', gap: space.md, paddingVertical: space.sm },

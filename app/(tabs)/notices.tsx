@@ -1,14 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { IconBtn } from '../../src/BtnContent';
 import { useT } from '../../src/i18n';
-import { fetchNotices, NOTICES_KEY, NoticeRow } from '../../src/NoticeRow';
-import { color, font, radius, space, touch } from '../../src/theme';
-import { NoticeLine } from '../../src/types/notice';
+import { fetchNotices, NOTICES_KEY, NoticeGroups, useOpenNotice } from '../../src/NoticeRow';
+import { color, font, radius, space, touch, readable } from '../../src/theme';
 import { ScreenHeader, TabScreen } from '../../src/ui';
 
 export default function Notices() {
@@ -21,7 +19,6 @@ export default function Notices() {
 function NoticeList() {
   const { signOut } = useAuth();
   const t = useT();
-  const router = useRouter();
   const cache = useQueryClient();
   const [pulling, setPulling] = useState(false);
   const q = useQuery({ queryKey: NOTICES_KEY, queryFn: fetchNotices });
@@ -44,13 +41,7 @@ function NoticeList() {
     if (unseen && !fired.current) { fired.current = true; markSeen.mutate(); }
   }, [unseen, markSeen]);
 
-  const open = useCallback((n: NoticeLine) => {
-    if (!n.loans_query) return;
-    const params: Record<string, string> = {};
-    for (const [k, v] of Object.entries(n.loans_query)) params[k] = String(v);
-    router.push({ pathname: '/loans', params });
-  }, [router]);
-  const renderItem = useCallback(({ item }: { item: NoticeLine }) => <NoticeRow notice={item} onPress={open} />, [open]);
+  const open = useOpenNotice();
   const onRefresh = async () => { setPulling(true); try { await q.refetch(); } finally { setPulling(false); } };
 
   const data = q.data;
@@ -60,19 +51,16 @@ function NoticeList() {
   if (q.isPending) body = <Skeleton />;
   else if (!data) body = <ErrorState message={err?.message ?? t('Something went wrong. Try again.')} onRetry={() => void q.refetch()} />;
   else body = (
-    <FlatList
-      data={data.lines}
-      keyExtractor={(n) => n.key}
-      renderItem={renderItem}
-      contentContainerStyle={s.list}
-      refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}
-      ListEmptyComponent={data.total === 0 ? (
+    // At most a dozen rows exist, so no virtual list.
+    <ScrollView contentContainerStyle={s.list} refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}>
+      <NoticeGroups lines={data.lines} onPress={open} />
+      {data.total === 0 ? (
         <View style={s.clear}>
           <Text style={s.clearTitle}>{t('All clear today')}</Text>
           <Text style={s.clearText}>{t('Nothing needs your attention right now.')}</Text>
         </View>
       ) : null}
-    />
+    </ScrollView>
   );
 
   return (
@@ -120,7 +108,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
-  list: { padding: space.md, gap: space.md },
+  list: { ...readable, padding: space.md, gap: space.md },
   badgeRow: { paddingHorizontal: space.md, paddingTop: space.sm, alignItems: 'flex-start' },
   badge: { backgroundColor: color.cloth, color: color.onCloth, fontSize: font.small, fontWeight: '600', paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.lg, overflow: 'hidden' },
   clear: { backgroundColor: color.okBg, borderRadius: radius.md, padding: space.lg, gap: space.sm, alignItems: 'center' },

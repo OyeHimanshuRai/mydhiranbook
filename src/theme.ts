@@ -8,6 +8,10 @@ export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
 export const radius = { sm: 8, md: 12, lg: 16 };
 export const font = { body: 15, small: 12.5, title: 20, big: 26 }; // body text is regular weight; bold is kept for the one number or title that matters on a screen
 export const touch = 44; // minimum touch target
+// Tablets: content stops at a readable width and sits in the middle instead of stretching edge to edge. Spread into a scroll/list contentContainerStyle.
+export const readable = { width: '100%', maxWidth: 640, alignSelf: 'center' } as const;
+export const display = 34; // the one big title on the sign-in screen
+export const placeholder = '#a8a29e';
 
 // Loan status pill colours: active green, awaiting evidence amber, closed/renewed grey, forfeited/cancelled red.
 const grey = { fg: color.soft, bg: '#ece7e1' };

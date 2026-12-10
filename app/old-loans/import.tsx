@@ -2,11 +2,16 @@ import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useT } from '../../src/i18n';
 import { Btn, Card, ErrorBox, KV, Screen, ui } from '../../src/more/common';
+import { ImportGate } from '../../src/more/ImportGate';
 import { ImportLoan, useOldLoanImport } from '../../src/more/useOldLoanImport';
 import { color, font, space } from '../../src/theme';
 
 /** Bring in old loans from a CSV: get the template, fill it in on a computer or phone, pick it here, read the check, confirm. */
 export default function ImportOldLoans() {
+  return <ImportGate title="Import old loans"><ImportOldLoansScreen /></ImportGate>;
+}
+
+function ImportOldLoansScreen() {
   const router = useRouter();
   const t = useT();
   const { pick, confirm, reset, shareTemplate, preview, done, error, busy, final } = useOldLoanImport();

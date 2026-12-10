@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Alert, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { useT } from '../../src/i18n';
@@ -17,7 +17,18 @@ export default function Settings() {
   const offline = asApiError(q.error)?.code === 'offline';
   const [pulling, setPulling] = useState(false);
   const [rev, setRev] = useState(0); // bumped by a pull-to-refresh: the forms start again from what the server has
-  const onRefresh = async () => { setPulling(true); try { await q.refetch(); setRev((r) => r + 1); } finally { setPulling(false); } };
+  const dirty = useRef({ loan: false, receipt: false });
+  const loanDirty = useCallback((d: boolean) => { dirty.current.loan = d; }, []);
+  const receiptDirty = useCallback((d: boolean) => { dirty.current.receipt = d; }, []);
+  const t = useT();
+  // The forms restart only after a refresh that worked, and never over unsaved typing without asking.
+  const reload = async () => { setPulling(true); try { const r = await q.refetch(); if (r.isSuccess) setRev((n) => n + 1); } finally { setPulling(false); } };
+  const onRefresh = () => {
+    if (!dirty.current.loan && !dirty.current.receipt) return void reload();
+    Alert.alert(t('Discard changes?'), t('Refreshing replaces what you typed with the saved settings.'), [
+      { text: t('Stay'), style: 'cancel' }, { text: t('Refresh'), style: 'destructive', onPress: () => void reload() },
+    ]);
+  };
   const saved = (d: SettingsData) => cache.setQueryData<SettingsData>(['settings'], (old) => (old ? { ...old, loan: d.loan, receipt: d.receipt } : d));
   return (
     <Screen title="Settings">
@@ -25,8 +36,8 @@ export default function Settings() {
         <QueryBody q={q}>{(d) => (
           <>
             <Notifications n={d.notifications} onSaved={(n) => { cache.setQueryData<SettingsData>(['settings'], (old) => (old ? { ...old, notifications: n } : old)); void cache.invalidateQueries({ queryKey: ['notices'] }); }} />
-            <LoanDefaultsCard key={`loan${rev}`} loan={d.loan} canEdit={canEdit} offline={offline} onSaved={saved} />
-            <ReceiptCard key={`rcpt${rev}`} receipt={d.receipt} canEdit={canEdit} offline={offline} onSaved={saved} />
+            <LoanDefaultsCard key={`loan${rev}`} onDirty={loanDirty} loan={d.loan} canEdit={canEdit} offline={offline} onSaved={saved} />
+            <ReceiptCard key={`rcpt${rev}`} onDirty={receiptDirty} receipt={d.receipt} canEdit={canEdit} offline={offline} onSaved={saved} />
           </>
         )}</QueryBody>
       </ScrollView>

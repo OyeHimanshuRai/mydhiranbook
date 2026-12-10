@@ -15,7 +15,7 @@ import { ConfirmActionSheet } from '../../src/actions/ConfirmActionSheet';
 import { ReleaseSheet } from '../../src/actions/ReleaseSheet';
 import { RenewSheet } from '../../src/actions/RenewSheet';
 import { isPaymentKind } from '../../src/payments/types';
-import { color, font, radius, space, toneFor, touch } from '../../src/theme';
+import { color, font, radius, space, toneFor, touch, readable } from '../../src/theme';
 import { isConfirmAction, LoanDetail } from '../../src/types/loan';
 
 export default function LoanDetailScreen() {
@@ -62,9 +62,9 @@ export default function LoanDetailScreen() {
           </View>
         ) : null}
         <SummaryCard money={d.money} customer={d.customer} onOpen={() => router.push(`/customer/${d.customer?.id}`)} />
-        <ActionsCard actions={d.actions} onAction={setSheet} />
+        <ActionsCard actions={d.actions} disabled={d.disabled_actions} onAction={setSheet} />
         {d.installment ? <InstallmentCard inst={d.installment} /> : null}
-        <TermsCard loan={d.loan} />
+        <TermsCard loan={d.loan} terms={d.terms} />
         <ItemsCard items={d.items} />
         <PaymentsCard payments={d.payments} />
         <ReadOnlyEvidence detail={d} />
@@ -131,7 +131,7 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   pillText: { fontSize: 12, fontWeight: '600' },
-  content: { padding: space.md, gap: space.md, paddingBottom: space.xl },
+  content: { ...readable, padding: space.md, gap: space.md, paddingBottom: space.xl },
   banner: { borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: touch },
   bannerCalm: { backgroundColor: color.warnBg }, bannerError: { backgroundColor: color.dangerBg },
   bannerText: { flex: 1, fontSize: font.small, fontWeight: '500', paddingVertical: space.sm },

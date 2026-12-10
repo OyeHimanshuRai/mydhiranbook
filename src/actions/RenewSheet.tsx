@@ -5,7 +5,7 @@ import { useT } from '../i18n';
 import { METHODS, PaymentMethod } from '../payments/types';
 import { color } from '../theme';
 import { LoanDetail } from '../types/loan';
-import { Btn, ErrorBox, Line, MethodChips, OkBox, Sheet, ss, WarnBox } from './SheetShell';
+import { Btn, ErrorBox, Line, MethodChips, OkBox, Sheet, ss, WarnBox, useArmed } from './SheetShell';
 import { loanToOpen, RECORDED_ACTION, useAction, useRenewPreview } from './useAction';
 
 const TENURE_RE = /^\d{1,2}$/;
@@ -25,6 +25,7 @@ export function RenewSheet({ loanId, detail, onClose, onOpenLoan }: Props) {
   const [rate, setRate] = useState(plain(detail.loan.interest_rate_monthly));
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [confirming, setConfirming] = useState(false);
+  const armed = useArmed(confirming);
   const [summary, setSummary] = useState('');
   const [note, setNote] = useState(''); // frozen "advance months" line
 
@@ -90,7 +91,7 @@ export function RenewSheet({ loanId, detail, onClose, onOpenLoan }: Props) {
             {boxErr ? <ErrorBox text={boxErr} /> : null}
             <View style={ss.rowBtns}>
               <Btn label="Back" kind="ghost" disabled={act.pending} onPress={() => { setConfirming(false); act.clearError(); }} />
-              <Btn label={act.pending ? 'Sending' : 'Confirm renewal'} busy={act.pending} disabled={act.pending} onPress={() => void confirm()} />
+              <Btn label={act.pending ? 'Sending' : 'Confirm renewal'} busy={act.pending} disabled={act.pending || !armed} onPress={() => void confirm()} />
             </View>
           </>
         )}
@@ -148,7 +149,7 @@ export function RenewSheet({ loanId, detail, onClose, onOpenLoan }: Props) {
   }
 
   return (
-    <Sheet title="Renew loan" sub={detail.loan.number} pending={act.pending} onClose={() => { if (act.result) openNew(); else { if (locked) act.refresh(); onClose(); } }}>
+    <Sheet title="Renew loan" sub={detail.loan.number} pending={act.pending} locked={locked} onClose={() => { if (act.result) openNew(); else onClose(); }}>
       {body}
     </Sheet>
   );

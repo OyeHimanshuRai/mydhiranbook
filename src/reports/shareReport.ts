@@ -18,17 +18,15 @@ export function reportFileName(meta: ReportMeta): string {
   return safe(`${meta.label}-${when}`) || 'report';
 }
 
-const query = (period: string, format: 'csv' | 'html') => `?format=${format}${period ? `&period=${encodeURIComponent(period)}` : ''}`;
-
 /**
  * Share a report from the server's own export (same filters and numbers as the screen): the CSV as text, or the self-contained
  * printable page turned into a PDF on the phone. The report is held only in memory and in one temp file, deleted as soon as the
  * share sheet closes; it never goes into the query cache or the offline cache.
  * Throws ApiError (locked, offline, 4xx...) from the fetch; any other failure becomes a plain sentence.
  */
-export async function shareReport(rkey: ReportKey, period: string, format: ReportFormat, meta: ReportMeta): Promise<void> {
+export async function shareReport(rkey: ReportKey, filters: string, format: ReportFormat, meta: ReportMeta): Promise<void> {
   const name = reportFileName(meta);
-  const body = await apiText(`/reports/${rkey}/export${query(period, format === 'csv' ? 'csv' : 'html')}`); // ApiError passes through untouched
+  const body = await apiText(`/reports/${rkey}/export?format=${format === 'csv' ? 'csv' : 'html'}${filters}`); // ApiError passes through untouched
   let file: File | null = null;
   try {
     if (!(await Sharing.isAvailableAsync())) throw new Error(NO_SHARING);

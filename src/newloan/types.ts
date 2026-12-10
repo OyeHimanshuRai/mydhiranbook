@@ -7,7 +7,7 @@ export type ValueMode = 'metal' | 'appraised';
 /** GET /new-loan/options: what the web New Loan page is built from. */
 export type Options = {
   purity: Record<'gold' | 'silver', { value: string; label: string }[]>;
-  defaults: { interest_rate_monthly: string; interest_type: InterestType; tenure_months: string; penalty_rate_monthly: string };
+  defaults: { interest_rate_monthly: string; interest_type: InterestType; tenure_months: string; penalty_rate_monthly: string; grace_period_days: string };
   advance: { enabled: boolean; default_months: number };
 };
 
@@ -46,6 +46,13 @@ export type Docs = Partial<Record<DocKey, Photo>>;
 
 export const MAX_ITEMS = 20;
 export const emptyTerms: TermsForm = { principal: '', rate: '', penalty: '', tenure: '', interestType: '', advance: '', goldRate: '', silverRate: '', notes: '' };
+
+/** Rates must survive the database's two-decimal storage unchanged. Blank keeps the shop default. */
+export function rateError(value: string): string | null {
+  const v = value.trim();
+  if (v === '' || (/^(?:\d+|\d*\.\d{1,2})$/.test(v) && Number(v) >= 0 && Number(v) <= 10)) return null;
+  return 'Enter a rate from 0 to 10 with at most 2 decimal places.';
+}
 
 /** The web's rule: only what is still empty takes the shop's setting. */
 export function withDefaults(t: TermsForm, o: Options): TermsForm {

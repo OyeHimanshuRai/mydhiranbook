@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api } from '../../src/api';
 import { IconButton } from '../../src/AppBar';
@@ -8,12 +8,17 @@ import { FilterSheet } from '../../src/FilterSheet';
 import { LoanCard } from '../../src/LoanCard';
 import { Banner, Failure, Screen, asApiError, retryOnce, ui, useSessionGuard } from '../../src/more/common';
 import { useT } from '../../src/i18n';
+import { ImportGate } from '../../src/more/ImportGate';
 import { OldLoan, OldLoansResponse } from '../../src/more/types';
 import { color, font, space } from '../../src/theme';
 
 const EVIDENCE = [{ value: '', label: 'All' }, { value: 'missing', label: 'Evidence missing' }, { value: 'done', label: 'Evidence complete' }];
 
 export default function OldLoans() {
+  return <ImportGate title="Old loans"><OldLoansScreen /></ImportGate>;
+}
+
+function OldLoansScreen() {
   const router = useRouter();
   const t = useT();
   const [evidence, setEvidence] = useState<string>('');
@@ -42,6 +47,10 @@ export default function OldLoans() {
   const needle = search.trim().toLowerCase();
   const shown = useMemo(() => (needle ? loans.filter((l) => l.number.toLowerCase().includes(needle) || (l.customer?.name ?? '').toLowerCase().includes(needle)) : loans), [loans, needle]);
   const total = q.data?.pages[q.data.pages.length - 1].page.total;
+  // ponytail: search runs on the phone, so it loads the remaining pages first; a server search if a shop ever has thousands.
+  useEffect(() => {
+    if (needle && q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError) void q.fetchNextPage();
+  }, [needle, q]);
 
   const onRefresh = async () => { setPulling(true); try { await q.refetch(); } finally { setPulling(false); } };
   const onEnd = () => { if (q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError) void q.fetchNextPage(); };
@@ -64,7 +73,7 @@ export default function OldLoans() {
       onEndReached={onEnd}
       onEndReachedThreshold={0.5}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}
-      ListEmptyComponent={<Text style={ui.empty}>{t('No old loans yet')}</Text>}
+      ListEmptyComponent={needle && q.hasNextPage ? null : <Text style={ui.empty}>{t(needle || evidence ? 'Nothing matches these filters' : 'No old loans yet')}</Text>}
       ListFooterComponent={
         q.isFetchingNextPage ? <ActivityIndicator style={{ paddingVertical: space.md }} color={color.cloth} />
           : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel={t('Retry loading more')}><Text style={s.retryText}>{t('Could not load more. Tap to retry')}</Text></Pressable>

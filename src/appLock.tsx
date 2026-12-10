@@ -9,8 +9,8 @@ import { color, font, radius, space, touch } from './theme';
 const PREF = 'mdb_applock';
 const LOCK_AFTER_MS = 60_000;
 
-type Lock = { enabled: boolean; setEnabled: (on: boolean) => Promise<string | null> };
-const Ctx = createContext<Lock>({ enabled: false, setEnabled: async () => t('App lock is not available.') });
+type Lock = { enabled: boolean; locked: boolean; setEnabled: (on: boolean) => Promise<string | null> };
+const Ctx = createContext<Lock>({ enabled: false, locked: false, setEnabled: async () => t('App lock is not available.') });
 export const useAppLock = () => useContext(Ctx);
 
 const unlock = async () => (await LocalAuthentication.authenticateAsync({ promptMessage: t('Unlock MyDhiranBook'), cancelLabel: t('Cancel') })).success;
@@ -73,7 +73,7 @@ export function AppLockProvider({ children }: { children: ReactNode }) {
 
   if (!loaded) return <View style={s.fill} />;
   return (
-    <Ctx.Provider value={{ enabled, setEnabled }}>
+    <Ctx.Provider value={{ enabled, locked: shown, setEnabled }}>
       <View style={[s.fill, shown && s.hidden]}>{children}</View>
       <Modal visible={shown} animationType="none" statusBarTranslucent onRequestClose={() => {}}>
         <View style={s.lock} accessibilityViewIsModal>

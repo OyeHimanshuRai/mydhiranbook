@@ -9,7 +9,6 @@ export type Access = {
   from: string | null; until: string | null; access_until: string | null; days_left: number | null;
   contact: { email: string | null; phone: string | null };
 };
-export type DeviceSession = { id: number; device_name: string | null; platform: string; app_version: string | null; last_seen_at: string | null; current: boolean };
 
 export type OldLoan = Loan & { evidence_ok: boolean };
 export type OldLoansResponse = { loans: OldLoan[]; page: PageInfo };

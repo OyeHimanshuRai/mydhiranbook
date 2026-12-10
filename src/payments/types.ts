@@ -43,6 +43,8 @@ export type PreclosePreview = {
   through_date: string;
   allowed: boolean;
   reason: string | null;
+  unused_advance_formatted?: string;
+  unused_advance_note?: string | null;
 };
 
 /**

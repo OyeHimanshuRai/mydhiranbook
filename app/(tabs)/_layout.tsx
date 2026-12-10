@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '../../src/auth';
 import { useT } from '../../src/i18n';
+import { NoticePopup } from '../../src/NoticePopup';
 import { useNoticeCount } from '../../src/NoticeRow';
 import { color } from '../../src/theme';
 import { useSecureScreen } from '../../src/useSecureScreen';
@@ -32,10 +34,13 @@ const tabLabel = (text: string) =>
 export default function TabsLayout() {
   useSecureScreen(); // the whole signed-in app: no screenshots in release builds
   const notices = useNoticeCount();
+  const { profile } = useAuth();
+  const canView = !profile || profile.permissions.includes('dhiran.view');
   const t = useT();
   const insets = useSafeAreaInsets();
   const badge = notices ? (notices > 99 ? '99+' : notices) : undefined;
   return (
+    <>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -53,8 +58,9 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: color.paper },
       }}
     >
-      <Tabs.Screen name="loans" options={{ title: t('Loans'), tabBarIcon: tabIcon('wallet'), tabBarLabel: tabLabel(t('Loans')), tabBarAccessibilityLabel: t('Loans') }} />
-      <Tabs.Screen name="customers" options={{ title: t('Customers'), tabBarIcon: tabIcon('people'), tabBarLabel: tabLabel(t('Customers')), tabBarAccessibilityLabel: t('Customers') }} />
+      {/* Loans and Customers are read with dhiran.view: without it the tab is not there (the server refuses those calls anyway). */}
+      <Tabs.Screen name="loans" options={{ href: canView ? undefined : null, title: t('Loans'), tabBarIcon: tabIcon('wallet'), tabBarLabel: tabLabel(t('Loans')), tabBarAccessibilityLabel: t('Loans') }} />
+      <Tabs.Screen name="customers" options={{ href: canView ? undefined : null, title: t('Customers'), tabBarIcon: tabIcon('people'), tabBarLabel: tabLabel(t('Customers')), tabBarAccessibilityLabel: t('Customers') }} />
       <Tabs.Screen
         name="notices"
         options={{
@@ -68,5 +74,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen name="more" options={{ title: t('More'), tabBarIcon: tabIcon('ellipsis-horizontal'), tabBarLabel: tabLabel(t('More')), tabBarAccessibilityLabel: t('More') }} />
     </Tabs>
+    <NoticePopup />
+    </>
   );
 }

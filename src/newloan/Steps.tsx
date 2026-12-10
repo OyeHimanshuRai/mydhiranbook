@@ -9,10 +9,10 @@ import { Card, Cell, Row } from '../loanDetail';
 import { color, font, radius, space, touch } from '../theme';
 import { useBorrowerSearch } from './hooks';
 import { pickPhoto } from './photo';
-import { applyGoldRate, Borrower, DocKey, Docs, emptyItem, InterestType, isAppraised, ItemForm, MAX_ITEMS, MAX_PHOTOS, Metal, metalDefaults, Options, Preview, TermsForm, ValueMode } from './types';
+import { applyGoldRate, Borrower, DocKey, Docs, emptyItem, InterestType, isAppraised, ItemForm, MAX_ITEMS, MAX_PHOTOS, Metal, metalDefaults, Options, Preview, rateError, TermsForm, ValueMode } from './types';
 
-export function Field({ label: en, value, onChange, keyboard = 'default', placeholder, max = 60, locked, hint, icon, prefix, big, multi }: {
-  label: string; value: string; onChange: (v: string) => void; keyboard?: KeyboardTypeOptions; placeholder?: string; max?: number; locked?: boolean; hint?: string;
+export function Field({ label: en, value, onChange, keyboard = 'default', placeholder, max = 60, locked, hint, error, icon, prefix, big, multi }: {
+  label: string; value: string; onChange: (v: string) => void; keyboard?: KeyboardTypeOptions; placeholder?: string; max?: number; locked?: boolean; hint?: string; error?: string | null;
   icon?: keyof typeof Ionicons.glyphMap; prefix?: string; big?: boolean; multi?: boolean;
 }) {
   const t = useT();
@@ -29,6 +29,7 @@ export function Field({ label: en, value, onChange, keyboard = 'default', placeh
         />
       </View>
       {hint ? <Text style={s.hint}>{t(hint)}</Text> : null}
+      {error ? <Text style={s.err} accessibilityRole="alert">{t(error)}</Text> : null}
     </View>
   );
 }
@@ -84,7 +85,7 @@ function BorrowerLine({ borrower }: { borrower: Borrower }) {
   );
 }
 
-export function BorrowerStep({ borrower, onPick, onAddNew }: { borrower: Borrower | null; onPick: (b: Borrower | null) => void; onAddNew: () => void }) {
+export function BorrowerStep({ borrower, onPick, onAddNew, label = 'Search by name or mobile' }: { borrower: Borrower | null; onPick: (b: Borrower | null) => void; onAddNew?: () => void; label?: string }) {
   const t = useT();
   const [text, setText] = useState('');
   const { rows, busy, error } = useBorrowerSearch(borrower ? '' : text);
@@ -98,7 +99,7 @@ export function BorrowerStep({ borrower, onPick, onAddNew }: { borrower: Borrowe
   }
   return (
     <>
-      <Field label="Search by name or mobile" icon="search" value={text} onChange={setText} placeholder="Type at least 2 letters" max={100} />
+      <Field label={label} icon="search" value={text} onChange={setText} placeholder="Type at least 2 letters" max={100} />
       {busy ? <ActivityIndicator color={color.cloth} /> : null}
       {error ? <Text style={s.err} accessibilityRole="alert">{t(error)}</Text> : null}
       {rows.map((b) => (
@@ -108,7 +109,7 @@ export function BorrowerStep({ borrower, onPick, onAddNew }: { borrower: Borrowe
         </Pressable>
       ))}
       {!busy && !error && text.trim().length >= 2 && rows.length === 0 ? <Text style={s.hint}>{t('No customer found.')}</Text> : null}
-      <Btn label="Add new customer" kind="plain" onPress={onAddNew} />
+      {onAddNew ? <Btn label="Add new customer" kind="plain" onPress={onAddNew} /> : null}
     </>
   );
 }
@@ -241,8 +242,8 @@ export function TermsStep({ terms, onChange, items, onItems, options, preview, l
         </View>
       ) : null}
       <Two>
-        <Field label="Interest rate (% / month)" value={terms.rate} onChange={(v) => set({ rate: v })} keyboard="decimal-pad" max={6} locked={locked} />
-        <Field label="Penalty rate (% / month)" value={terms.penalty} onChange={(v) => set({ penalty: v })} keyboard="decimal-pad" max={6} locked={locked} />
+        <Field label="Interest rate (% / month)" value={terms.rate} error={rateError(terms.rate)} onChange={(v) => set({ rate: v })} keyboard="decimal-pad" max={6} locked={locked} />
+        <Field label="Penalty rate (% / month)" value={terms.penalty} error={rateError(terms.penalty)} onChange={(v) => set({ penalty: v })} keyboard="decimal-pad" max={6} locked={locked} />
       </Two>
       <Two>
         <Chips label="Interest type" value={terms.interestType} options={TYPE_OPTIONS} onChange={(interestType) => set({ interestType })} locked={locked} />
@@ -346,11 +347,12 @@ export function ReviewStep({ borrower, items, terms, docs, options, preview, onE
 
 /* ---------- the server's numbers ---------- */
 
-export function PreviewPanel({ data, loading, error }: { data: Preview | null; loading: boolean; error: string | null }) {
+export function PreviewPanel({ data, loading, error, onRetry }: { data: Preview | null; loading: boolean; error: string | null; onRetry?: () => void }) {
   const t = useT();
   return (
     <Card title="Loan summary" aside={loading ? <ActivityIndicator color={color.cloth} /> : null}>
       {error ? <Text style={s.err} accessibilityRole="alert">{t(error)}</Text> : null}
+      {error && onRetry ? <Btn label="Try again" kind="plain" onPress={onRetry} /> : null}
       {data ? (
         <View style={{ gap: space.xs }}>
           <Row label="Total market value" value={data.formatted.totalMarketValue} />

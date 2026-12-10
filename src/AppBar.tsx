@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from './i18n';
 import { color, font, radius, space } from './theme';
 
-export type AppBarSearch = { value: string; onChange: (v: string) => void; placeholder: string; maxLength?: number };
+export type AppBarSearch = { value: string; onChange: (v: string) => void; placeholder: string; maxLength?: number; keepActions?: boolean };
 export type AppBarFilter = { count: number; onPress: () => void };
 
 /**
@@ -30,12 +31,12 @@ export function AppBar({ title, sub, search, filter, actions, children }: { titl
 
   const close = () => { search?.onChange(''); setOpen(false); };
   // The phone's back button first closes an open search, then leaves the screen.
-  useEffect(() => {
+  useFocusEffect(useCallback(() => { // only while this screen is the one on show
     if (!open) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; });
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open]));
 
   return (
     <View style={[s.bar, { paddingTop: insets.top + space.sm }]}>
@@ -71,7 +72,7 @@ export function AppBar({ title, sub, search, filter, actions, children }: { titl
             {filter.count ? <View style={s.badge} pointerEvents="none"><Text style={s.badgeText}>{filter.count}</Text></View> : null}
           </View>
         ) : null}
-        {!open ? actions : null}
+        {!open || search?.keepActions ? actions : null}
       </View>
       {children}
     </View>

@@ -9,7 +9,7 @@ import { IconBtn } from '../../src/BtnContent';
 import { CustomerCard } from '../../src/CustomerCard';
 import { useT } from '../../src/i18n';
 import { forgetAuthImages } from '../../src/newloan/AuthImage';
-import { color, font, radius, space, touch } from '../../src/theme';
+import { color, font, radius, space, touch, readable } from '../../src/theme';
 import type { CustomerListItem, CustomersResponse } from '../../src/types/customer';
 import { ScreenHeader, TabScreen } from '../../src/ui';
 
@@ -148,7 +148,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: color.paper },
-  list: { padding: space.md, gap: space.sm },
+  list: { ...readable, padding: space.md, gap: space.sm },
   dim: { opacity: 0.6 },
   empty: { color: color.soft, fontSize: font.body, textAlign: 'center', paddingVertical: space.xl },
   footer: { paddingVertical: space.md },

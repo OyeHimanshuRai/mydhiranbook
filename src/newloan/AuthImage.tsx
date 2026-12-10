@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Image, ImageStyle, StyleProp, StyleSheet, Text, View } from 'react-native';
-import { API } from '../api';
+import { API, APP_VERSION, REQUEST_TIMEOUT_MS } from '../api';
 import { useT } from '../i18n';
 import { getToken } from '../session';
 import { color, font } from '../theme';
@@ -26,7 +26,17 @@ async function load(path: string): Promise<string> {
   if (token !== cacheToken) { cache.clear(); cacheToken = token; }
   const hit = cache.get(path);
   if (hit) return hit;
-  const res = await fetch(`${API}/api/mobile/v1${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'image/*' } });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${API}/api/mobile/v1${path}`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'image/*', 'X-App-Version': APP_VERSION },
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) throw new Error(String(res.status));
   const uri = await toDataUri(await res.blob());
   if (cache.size >= LIMIT) cache.delete(cache.keys().next().value as string);

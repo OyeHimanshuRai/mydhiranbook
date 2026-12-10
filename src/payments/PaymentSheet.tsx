@@ -9,6 +9,7 @@ import { formatDate } from '../LoanCard';
 import { color, font, radius, space, touch } from '../theme';
 import { LoanDetail } from '../types/loan';
 import { isFixedAmount, METHODS, PaymentKind, PaymentMethod } from './types';
+import { useArmed } from '../actions/SheetShell';
 import { RECORDED, useInterestPreview, usePayment, usePreclosePreview } from './usePayment';
 
 const TITLE: Record<PaymentKind, string> = { pay_interest: 'Pay interest', repay: 'Repay principal', pre_close: 'Pre-close loan', pay_installment: 'Collect installment' };
@@ -46,6 +47,7 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [localErr, setLocalErr] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const armed = useArmed(confirming);
   const [summary, setSummary] = useState(''); // frozen at Review so a background refetch cannot change what a retry says
 
   const isClose = kind === 'pre_close';
@@ -63,7 +65,7 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
   const pv = preview.data;
   const blocked = (isClose && (!pv || !pv.allowed)) || (isInst && !inst);
   const checkLoan = () => { pay.refresh(); onClose(); };
-  const close = () => { if (pay.pending) return; if (locked) pay.refresh(); onClose(); };
+  const close = () => { if (!pay.pending && !locked) onClose(); }; // unknown outcome: only the body's own buttons leave
 
   const review = () => {
     if (!noAmount && !(AMOUNT_RE.test(text) && Number(text) > 0)) { setLocalErr(t('Enter an amount like 250 or 250.50, more than zero.')); return; }
@@ -124,7 +126,7 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
             {boxErr ? <ErrorBox text={boxErr} /> : null}
             <View style={s.rowBtns}>
               <Btn label="Back" kind="ghost" disabled={pay.pending} onPress={() => { setConfirming(false); pay.clearError(); }} />
-              <Btn label={pay.pending ? 'Sending' : 'Confirm'} busy={pay.pending} disabled={pay.pending} onPress={() => void confirm()} />
+              <Btn label={pay.pending ? 'Sending' : 'Confirm'} busy={pay.pending} disabled={pay.pending || !armed} onPress={() => void confirm()} />
             </View>
           </>
         )}
@@ -178,7 +180,7 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
               <Text style={s.title} accessibilityRole="header">{t(TITLE[kind])}</Text>
               <Text style={s.muted}>{detail.loan.number}</Text>
             </View>
-            <Pressable style={s.x} onPress={close} disabled={pay.pending} accessibilityRole="button" accessibilityLabel={t('Close')}><Text style={s.xText}>✕</Text></Pressable>
+            <Pressable style={s.x} onPress={close} disabled={pay.pending || locked} accessibilityRole="button" accessibilityLabel={t('Close')}><Text style={[s.xText, locked && { opacity: 0.3 }]}>✕</Text></Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.sm }}>{body}</ScrollView>
         </View>
@@ -197,7 +199,7 @@ function Line({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Preview({ loading, error, data, onRetry }: { loading: boolean; error: string | null; data: { collect_formatted: string; through_date: string; allowed: boolean; reason: string | null } | undefined; onRetry: () => void }) {
+function Preview({ loading, error, data, onRetry }: { loading: boolean; error: string | null; data: { collect_formatted: string; through_date: string; allowed: boolean; reason: string | null; unused_advance_formatted?: string; unused_advance_note?: string | null } | undefined; onRetry: () => void }) {
   const t = useT();
   if (loading) return <ActivityIndicator color={color.cloth} accessibilityLabel={t('Loading pre-close amount')} />;
   if (!data) {
@@ -209,7 +211,10 @@ function Preview({ loading, error, data, onRetry }: { loading: boolean; error: s
     );
   }
   return data.allowed ? (
-    <Text style={s.confirm}>{t('Collect {amount} to close this loan (up to {date})', { amount: data.collect_formatted, date: formatDate(data.through_date) ?? data.through_date })}</Text>
+    <View style={s.stack}>
+      <Text style={s.confirm}>{t('Collect {amount} to close this loan (up to {date})', { amount: data.collect_formatted, date: formatDate(data.through_date) ?? data.through_date })}</Text>
+      {data.unused_advance_note ? <Text style={s.confirm}>{`${data.unused_advance_note} (${data.unused_advance_formatted ?? ''})`}</Text> : null}
+    </View>
   ) : (
     <ErrorBox text={data.reason ?? t('This loan cannot be pre-closed right now.')} />
   );

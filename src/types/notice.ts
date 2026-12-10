@@ -2,6 +2,7 @@
 export type NoticeLine = {
   key: string;
   label: string; // human sentence incl. the count, shown as is
+  title: string; // short name without the count
   count: number;
   severity: string; // danger | warn | info | ok; unknown values are shown neutral
   hint: string;

@@ -28,6 +28,9 @@ export type LoanDetail = {
   evidence: { item_photo: boolean; id_proof: boolean; ok: boolean };
   installment: null | { due_date: string | null; days: number; late: boolean; collectable: boolean; amount: N; amount_formatted: string };
   actions: string[];
+  /** action key -> why it is off right now (the server's wording). */
+  disabled_actions?: Record<string, string>;
+  terms?: { interest: string; penalty: string };
   activity: null | { when: string; who: string | null; category: string | null; summary: string }[];
 };
 

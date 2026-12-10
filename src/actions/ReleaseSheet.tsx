@@ -5,7 +5,7 @@ import { formatDate } from '../LoanCard';
 import { METHODS, PaymentMethod } from '../payments/types';
 import { color } from '../theme';
 import { LoanDetail } from '../types/loan';
-import { AMOUNT_RE, Btn, ErrorBox, inr, Line, MethodChips, OkBox, Sheet, sanitize, ss, WarnBox } from './SheetShell';
+import { AMOUNT_RE, Btn, ErrorBox, inr, Line, MethodChips, OkBox, Sheet, sanitize, ss, WarnBox, useArmed } from './SheetShell';
 import { RECORDED_ACTION, useAction, useReleasePreview } from './useAction';
 
 type Props = { loanId: string; detail: LoanDetail; onClose: () => void };
@@ -23,6 +23,7 @@ export function ReleaseSheet({ loanId, detail, onClose }: Props) {
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [localErr, setLocalErr] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const armed = useArmed(confirming);
   const [summary, setSummary] = useState(''); // frozen at Review so a refetch cannot change what a retry says
 
   const min = preview.data?.minimum ?? null;
@@ -89,7 +90,7 @@ export function ReleaseSheet({ loanId, detail, onClose }: Props) {
             {boxErr ? <ErrorBox text={boxErr} /> : null}
             <View style={ss.rowBtns}>
               <Btn label="Back" kind="ghost" disabled={act.pending} onPress={() => { setConfirming(false); act.clearError(); }} />
-              <Btn label={act.pending ? 'Sending' : 'Confirm release'} busy={act.pending} disabled={act.pending} onPress={() => void confirm()} />
+              <Btn label={act.pending ? 'Sending' : 'Confirm release'} busy={act.pending} disabled={act.pending || !armed} onPress={() => void confirm()} />
             </View>
           </>
         )}
@@ -156,7 +157,7 @@ export function ReleaseSheet({ loanId, detail, onClose }: Props) {
   }
 
   return (
-    <Sheet title="Release item" sub={detail.loan.number} pending={act.pending} onClose={() => { if (locked) act.refresh(); onClose(); }}>
+    <Sheet title="Release item" sub={detail.loan.number} pending={act.pending} locked={locked} onClose={onClose}>
       {body}
     </Sheet>
   );

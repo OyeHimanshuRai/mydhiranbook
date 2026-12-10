@@ -5,7 +5,7 @@ import { useAuth } from '../auth';
 import { t } from '../i18n';
 import { newKey } from '../payments/idempotency';
 
-export type OldLoanResult = { replayed: boolean; loan: { loan: { id: number; number: string } } };
+export type OldLoanResult = { replayed: boolean; warning?: string | null; loan: { loan: { id: number; number: string } } };
 export type SubmitPhase = 'idle' | 'ambiguous' | 'conflict';
 
 export const RECORDED = 'This old loan may already be saved. Open Old loans and check before adding it again.';
