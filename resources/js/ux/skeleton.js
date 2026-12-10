@@ -3,18 +3,20 @@
 //    a live-search refresh of turbo-frame#dh-results slower than 150 ms shows 5 skeleton rows. Fast loads show nothing.
 //  - Which skeleton: data-skeleton="table|cards|form|detail" on the link or form that started it, else a guess from the
 //    URL, else 'table' when the current page has a [data-list-scroll] table, else 'detail'.
+//  - Once shown, a cover stays at least 300 ms (MIN_SHOWN): a frame keeps it until then, a page visit holds Turbo's render until then,
+//    so a reply that lands just after the delay never makes it flash. A list page's cover also draws the search/filter row (the page title band sits outside .dh-content and stays).
 //  - Submit buttons without data-turbo-submits-with get "Working…" while the request runs.
 // One set of document listeners (guarded); nothing is kept per page except the covers, which are dropped on render.
 
 const VARIANTS = ['table', 'cards', 'form', 'detail'];
 const PAGE_DELAY = 200;
 const FRAME_DELAY = 150;
+const MIN_SHOWN = 300;
 const FAILSAFE = 20000; // a cover never outlives this: recovery.js tells the user what went wrong
 const TAG = '[ux:skeleton]';
 
 const covers = new Map(); // host element -> { overlay, inerted, timer }
 let pageTimer = null;
-let pageFailsafe = null;
 let linkHint = null; // { variant, at } from the last Turbo link click
 
 // ---- markup (mirrors components/dhiran/skeleton.blade.php) ----
@@ -27,12 +29,22 @@ function el(tag, cls, attrs = {}) {
 const line = (w, extra = '') => el('span', `ux-skel ux-skel-line ${extra} ${w}`.replace(/\s+/g, ' ').trim());
 const WIDTHS = ['ux-w-35', 'ux-w-80', 'ux-w-50', 'ux-w-65'];
 
-export function buildSkeleton(variant, rows) {
+/** How long a cover shown at shownAt must still stay at now (0 = remove it now; null shownAt = it never showed). */
+export function holdFor(shownAt, now, min = MIN_SHOWN) {
+    return shownAt == null ? 0 : Math.max(0, Math.round(min - (now - shownAt)));
+}
+
+export function buildSkeleton(variant, rows, page = false) {
     variant = VARIANTS.includes(variant) ? variant : 'table';
     rows = Math.max(1, Math.min(30, rows | 0));
     const wrap = el('div', 'ux-skel-wrap', { 'data-skeleton-variant': variant });
     const status = el('span', 'ux-sr', { role: 'status' });
     status.textContent = 'Loading';
+    if (page && variant === 'table') { // a list's search + filter row sits above its table, so the real list lands where the placeholder was
+        const bar = el('div', 'ux-skel-fbar', { 'aria-hidden': 'true' });
+        bar.append(el('span', 'ux-skel ux-skel-box'), el('span', 'ux-skel ux-skel-box ux-skel-select'));
+        wrap.append(bar);
+    }
     const body = el('div', variant === 'table' ? 'ux-skel-card ux-skel-table' : `ux-skel-${variant}`, { 'aria-hidden': 'true' });
     if (variant === 'table') {
         const head = el('div', 'ux-skel-head');
@@ -51,29 +63,35 @@ export function buildSkeleton(variant, rows) {
         else row.append(line('ux-w-25'), line('ux-w-80'));
         body.append(row);
     }
-    wrap.append(status, body);
+    wrap.prepend(status);
+    wrap.append(body);
     return wrap;
 }
 
 // ---- cover / uncover a host element ----
-function cover(host, variant, rows) {
+function cover(host, variant, rows, page = false) {
     if (!host || !host.isConnected || covers.has(host)) return;
     const inerted = [];
     for (const child of host.children) {
         if (!child.inert) { child.inert = true; inerted.push(child); }
     }
     const overlay = el('div', 'ux-skel-overlay');
-    overlay.append(buildSkeleton(variant, rows));
+    const sk = buildSkeleton(variant, rows, page);
+    const status = sk.querySelector('[role="status"]');
+    status.textContent = ''; // filled a frame later: a live region that arrives already full is often not announced
+    overlay.append(sk);
     host.append(overlay);
+    requestAnimationFrame(() => { status.textContent = 'Loading'; });
     if (host.matches('turbo-frame')) host.setAttribute('data-ux-skel', '');
     else host.setAttribute('aria-busy', 'true');
-    covers.set(host, { overlay, inerted });
+    covers.set(host, { overlay, inerted, at: performance.now(), failsafe: window.setTimeout(() => uncover(host), FAILSAFE) });
 }
 
 function uncover(host) {
     const c = covers.get(host);
     if (!c) return;
     covers.delete(host);
+    window.clearTimeout(c.failsafe);
     c.overlay.remove();
     c.inerted.forEach((n) => { n.inert = false; });
     host.removeAttribute(host.matches('turbo-frame') ? 'data-ux-skel' : 'aria-busy');
@@ -81,8 +99,7 @@ function uncover(host) {
 
 function uncoverAll() {
     window.clearTimeout(pageTimer);
-    window.clearTimeout(pageFailsafe);
-    pageTimer = pageFailsafe = null;
+    pageTimer = null;
     frameTimers.forEach((t) => window.clearTimeout(t));
     frameTimers.clear();
     [...covers.keys()].forEach(uncover);
@@ -93,21 +110,22 @@ function variantFor(url, hint) {
     if (hint && VARIANTS.includes(hint)) return hint;
     let path = '';
     try { path = new URL(url, location.href).pathname; } catch { /* keep '' */ }
+    return variantForPath(path, !!document.querySelector('[data-list-scroll]'));
+}
+export function variantForPath(path, onList = false) {
     if (/\/(create|upload|settings)(\/|$)/.test(path)) return 'form';
     if (/\/(loans|borrowers|items|customers)\/[^/]+$/.test(path) && !/\/(loans|borrowers)\/(create|search)$/.test(path)) return 'detail';
     if (/\/(loans|borrowers|old-loans|reports\/[^/]+)$/.test(path)) return 'table';
-    return document.querySelector('[data-list-scroll]') ? 'table' : 'detail';
+    return onList ? 'table' : 'detail';
 }
 
 // ---- page visits ----
 function startPage(url, hint) {
     window.clearTimeout(pageTimer);
-    window.clearTimeout(pageFailsafe);
     const variant = variantFor(url, hint);
     pageTimer = window.setTimeout(() => {
         pageTimer = null;
-        cover(document.querySelector('.dh-content'), variant, variant === 'cards' ? 6 : 8);
-        pageFailsafe = window.setTimeout(uncoverAll, FAILSAFE);
+        cover(document.querySelector('.dh-content'), variant, variant === 'cards' ? 6 : 8, true);
     }, PAGE_DELAY);
 }
 
@@ -118,14 +136,15 @@ function startFrame(frame) {
     frameTimers.set(frame, window.setTimeout(() => {
         frameTimers.delete(frame);
         cover(frame, frame.dataset.skeleton || 'table', 5);
-        window.setTimeout(() => uncover(frame), FAILSAFE);
     }, FRAME_DELAY));
 }
-function stopFrame(frame) {
+function stopFrame(frame, now = false) {
     if (!frame) return;
     window.clearTimeout(frameTimers.get(frame));
     frameTimers.delete(frame);
-    uncover(frame);
+    const c = covers.get(frame);
+    const wait = c && !now ? holdFor(c.at, performance.now()) : 0;
+    if (wait) window.setTimeout(() => { if (covers.get(frame) === c) uncover(frame); }, wait); else uncover(frame);
 }
 
 const isPrefetch = (req) => req?.headers?.['X-Sec-Purpose'] === 'prefetch';
@@ -174,7 +193,7 @@ function clearBusy(submitter) {
     submitter.disabled = false;
 }
 
-if (!window.__uxSkeleton) {
+if (typeof window !== 'undefined' && !window.__uxSkeleton) {
     window.__uxSkeleton = true;
     const d = document;
 
@@ -189,8 +208,15 @@ if (!window.__uxSkeleton) {
         pageTimer = null;
         if (e.target.matches?.('turbo-frame')) window.clearTimeout(frameTimers.get(e.target));
     });
+    // A page cover that only just appeared holds the new page back until it has been seen for MIN_SHOWN (never a preview, never an error).
+    d.addEventListener('turbo:before-render', (e) => {
+        if (e.detail?.isPreview) return;
+        const c = covers.get(document.querySelector('.dh-content'));
+        const wait = c ? holdFor(c.at, performance.now()) : 0;
+        if (wait && typeof e.detail?.resume === 'function') { e.preventDefault(); window.setTimeout(() => e.detail.resume(), wait); }
+    });
     ['turbo:load', 'turbo:render', 'turbo:before-cache', 'turbo:fetch-request-error', 'turbo:frame-missing'].forEach((n) => d.addEventListener(n, (e) => {
-        if (n === 'turbo:frame-missing' || (n === 'turbo:fetch-request-error' && e.target.matches?.('turbo-frame'))) stopFrame(e.target);
+        if (n === 'turbo:frame-missing' || (n === 'turbo:fetch-request-error' && e.target.matches?.('turbo-frame'))) stopFrame(e.target, true);
         else uncoverAll();
     }));
     ['turbo:frame-render', 'turbo:frame-load'].forEach((n) => d.addEventListener(n, (e) => stopFrame(e.target)));

@@ -1,7 +1,7 @@
-{{-- Loading placeholder: <x-dhiran.skeleton variant="table|cards|form|detail" :rows="8" />.
+{{-- Loading placeholder: <x-dhiran.skeleton variant="table|cards|form|detail" page (adds a list's search/filter row) :rows="8" />.
      Every placeholder is aria-hidden; one visually hidden status says "Loading". Each unit counts as one row (data-skel-row).
      resources/js/ux/skeleton.js builds the same markup for slow Turbo visits: keep the two in step. --}}
-@props(['variant' => 'table', 'rows' => 8])
+@props(['variant' => 'table', 'rows' => 8, 'page' => false])
 @php
     $variant = in_array($variant, ['table', 'cards', 'form', 'detail'], true) ? $variant : 'table';
     $rows = max(1, min(30, (int) $rows));
@@ -9,6 +9,7 @@
 @endphp
 <div class="ux-skel-wrap" data-skeleton-variant="{{ $variant }}">
     <span class="ux-sr" role="status">Loading</span>
+    @if($page && $variant === 'table')<div class="ux-skel-fbar" aria-hidden="true"><span class="ux-skel ux-skel-box"></span><span class="ux-skel ux-skel-box ux-skel-select"></span></div>@endif
     <div class="ux-skel-{{ $variant === 'table' ? 'card ux-skel-table' : ($variant === 'cards' ? 'cards' : $variant) }}" aria-hidden="true">
         @if($variant === 'table')
             <div class="ux-skel-head">@foreach($w as $c)<span class="ux-skel ux-skel-line ux-w-50"></span>@endforeach</div>

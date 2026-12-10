@@ -96,6 +96,17 @@
     @endforeach
 </x-ui.table>
 
+<x-ui.card title="Skeletons (the placeholders a slow page shows)" id="skeletons">
+    <p class="kc-hint">Each variant at phone, tablet and desktop width. In the app they appear only when a page takes longer than 200 ms (150 ms for live search) and then stay at least 300 ms.</p>
+    @foreach(['table' => 3, 'cards' => 3, 'form' => 2, 'detail' => 2] as $v => $n)
+        <h3 class="kc-label" style="margin-top:var(--sp-4)">{{ $v }}</h3>
+        <div style="display:flex;gap:var(--sp-4);flex-wrap:wrap;align-items:flex-start">
+            @foreach(['360px', '768px', '100%'] as $w)
+                <div style="flex:0 1 {{ $w }};min-width:0;max-width:100%;padding:var(--sp-3);background:var(--kh-paper);border-radius:var(--kh-radius-card)"><x-dhiran.skeleton :variant="$v" :rows="$n" :page="$v === 'table'" /></div>
+            @endforeach
+        </div>
+    @endforeach
+</x-ui.card>
 <x-ui.card title="Overlays">
     <div class="kc-btn-group">
         <x-ui.button data-ui="md" onclick="document.getElementById('demoSheet').showModal()">Open sheet</x-ui.button>
