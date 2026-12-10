@@ -8,7 +8,7 @@ use App\Http\Controllers\Mobile\CustomerController;
 use App\Http\Controllers\Mobile\CustomerWriteController;
 
 Route::get('/customers', [CustomerController::class, 'index'])->middleware('can:dhiran.view');
-Route::get('/customers/{customer}', [CustomerController::class, 'show'])->middleware('can:dhiran.view');
+Route::get('/customers/{customer}', [CustomerController::class, 'show'])->middleware('can:dhiran.view')->whereNumber('customer');
 
 // Writes: permission first (an unauthorised caller never burns a key), then a per-user throttle, then submit-once (idempotency_key).
 Route::middleware(['can:dhiran.create', 'throttle:20,1,mobile-customer-write', \App\Http\Middleware\Mobile\MobileSubmitOnce::class])->group(function () {

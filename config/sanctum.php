@@ -3,7 +3,9 @@
 return [
     'stateful' => [],
     'guard' => [],
-    'expiration' => (int) env('MOBILE_TOKEN_DAYS', 30) * 1440, // minutes; the middleware slides it forward on use
+    // null: Sanctum's expiration counts from token creation and would end active sessions on day N. Every token gets expires_at
+    // at login (Mobile\AuthController) and MobileSession slides it forward on use, so idle tokens still die after token_days.
+    'expiration' => null,
     'token_prefix' => 'mdb_',
     'middleware' => [],
 ];

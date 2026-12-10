@@ -10,6 +10,7 @@ use App\Support\MobileApi;
 use App\Support\ShopAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
@@ -39,6 +40,9 @@ class AuthController
         LoginCap::checkMobile('shop', $identity, fn () => $provider->retrieveByCredentials([$column => $identity]), $in['device_id'], $in['device_token'] ?? null);
 
         $user = $provider->retrieveByCredentials([$column => $identity, 'is_active' => true]);
+        if (! $user) {
+            Hash::make($in['password']); // same hashing cost as a real check, so response time does not reveal which accounts exist
+        }
         if (! $user || ! $provider->validateCredentials($user, ['password' => $in['password']])) {
             RateLimiter::hit($key, 60);
             LoginCap::failed('shop', $identity);

@@ -224,4 +224,25 @@ class MobileOldLoansTest extends TestCase
         }
         $this->act('POST', '/old-loans', $this->form())->assertStatus(429)->assertJsonPath('errors.0.code', 'rate_limited');
     }
+
+    public function test_an_import_only_role_gets_the_form_numbers_and_borrower_picker_but_not_the_new_loan_routes(): void
+    {
+        $importer = $this->limitedToken('dhiran.import');
+        $this->act('GET', '/old-loans/options', [], $importer)->assertOk();
+        $this->act('GET', '/old-loans/borrowers?q=Pa', [], $importer)->assertOk()->assertJsonStructure(['data' => ['borrowers']]);
+        $this->act('GET', '/new-loan/options', [], $importer)->assertStatus(403);
+        $this->act('GET', '/borrowers/search?q=Pa', [], $importer)->assertStatus(403);
+
+        $viewer = $this->limitedToken2('dhiran.view');
+        $this->act('GET', '/old-loans/options', [], $viewer)->assertStatus(403);
+        $this->act('GET', '/old-loans/borrowers?q=Pa', [], $viewer)->assertStatus(403);
+    }
+
+    private function limitedToken2(string $permission): string
+    {
+        $role = new Role(); $role->forceFill(['name' => 'limited2_' . $permission, 'display_name' => 'Limited 2', 'shop_id' => $this->shop->id])->save();
+        $role->permissions()->sync(Permission::where('name', $permission)->pluck('id'));
+        User::create(['mobile_number' => '9000000931', 'email' => 'w@x.test', 'password' => self::PASS, 'realm' => 'dhiran', 'is_active' => true, 'email_verified_at' => now(), 'shop_id' => $this->shop->id, 'role_id' => $role->id]);
+        return $this->login('w@x.test', 'device-cccccccc');
+    }
 }

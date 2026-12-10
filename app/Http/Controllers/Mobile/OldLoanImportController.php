@@ -56,15 +56,17 @@ class OldLoanImportController
     /** Bring in every loan without problems (each on its own); skip the others. The file is used once. */
     public function confirm(string $token)
     {
-        abort_unless(Str::isUuid($token) && Storage::disk('local')->exists($rel = "{$this->folder()}/{$token}.csv"), 404);
-        try {
-            $loans = $this->oldLoans->read(Storage::disk('local')->path($rel), 'csv', $this->shopId());
-        } catch (HistoricalParseException $e) {
-            throw ValidationException::withMessages(['file' => $e->getMessage()]);
-        }
-        $lock = \Illuminate\Support\Facades\Cache::lock('old-import:' . $token, 120); // two confirms of one file at once would collide on the loan numbers
+        abort_unless(Str::isUuid($token), 404);
+        // lock before the file check and read: a second confirm must not read the file, wait, then import it again after the first one finished
+        $lock = \Illuminate\Support\Facades\Cache::lock('old-import:' . $token, 120);
         abort_unless($lock->get(), 409);
         try {
+            abort_unless(Storage::disk('local')->exists($rel = "{$this->folder()}/{$token}.csv"), 404);
+            try {
+                $loans = $this->oldLoans->read(Storage::disk('local')->path($rel), 'csv', $this->shopId());
+            } catch (HistoricalParseException $e) {
+                throw ValidationException::withMessages(['file' => $e->getMessage()]);
+            }
             [$in, $skipped] = $this->oldLoans->bringInAll($loans, $this->shopId());
             Storage::disk('local')->delete($rel);
         } finally {

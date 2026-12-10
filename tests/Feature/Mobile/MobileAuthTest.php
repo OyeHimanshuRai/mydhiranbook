@@ -120,4 +120,21 @@ class MobileAuthTest extends TestCase
         $this->owner->forceFill(['password' => 'Changed-pass-123456'])->save();
         $this->login(['device_token' => $deviceToken, 'password' => 'Changed-pass-123456'])->assertStatus(422); // a password change voids it
     }
+
+    public function test_a_phone_in_use_stays_signed_in_past_token_days_but_an_idle_one_expires(): void
+    {
+        $days = config('mobile.token_days');
+        $active = $this->token();
+        $idle = $this->token('device-bbbbbbbb');
+        for ($used = 0; $used < $days + 5; $used += 7) { // used every week
+            $this->travel(7)->days();
+            $this->assertNotSame(401, $this->api('GET', '/me', $active)->status()); // a subscription may lapse in the test shop; only the session matters here
+        }
+        $this->api('GET', '/me', $idle)->assertStatus(401);
+    }
+
+    public function test_a_non_numeric_customer_id_is_a_clean_404(): void
+    {
+        $this->api('GET', '/customers/abc', $this->token())->assertStatus(404);
+    }
 }
