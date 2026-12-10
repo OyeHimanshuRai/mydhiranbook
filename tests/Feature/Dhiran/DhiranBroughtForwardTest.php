@@ -193,6 +193,22 @@ class DhiranBroughtForwardTest extends TestCase
         $this->assertStringContainsString('<input type="hidden" :name="`items[${i}][purity]`"', $html, 'Alpine names the posted purity field');
     }
 
+    public function test_a_blank_other_purity_comes_back_as_other_not_22_after_a_refusal(): void
+    {
+        $items = [
+            ['description' => 'Odd chain', 'metal_type' => 'gold', 'purity' => '', 'gross_weight' => 10, 'rate_per_gram_at_pledge' => 6000],
+            ['description' => 'Old anklet', 'metal_type' => 'silver', 'purity' => '', 'gross_weight' => 100, 'rate_per_gram_at_pledge' => 80],
+            ['description' => 'Watch', 'metal_type' => 'other', 'market_value' => 5000],
+        ];
+        $this->send($this->form(['items' => $items, 'silver_rate_on_date' => 80]))->assertSessionHasErrors(['items.0.purity', 'items.1.purity']);
+        $html = str_replace('"', '"', $this->in(fn () => $this->get(self::HOST . '/dhiran/old-loans/create'))->assertOk()->getContent());
+
+        $this->assertStringContainsString('"metal_type":"gold","purity":""', $html, 'blank gold purity is not refilled as 22');
+        $this->assertStringContainsString('"metal_type":"silver","purity":""', $html, 'blank silver fineness is not refilled as 22');
+        $this->assertSame(2, substr_count($html, '"pick":"other"'), 'both items keep "Other" chosen with an empty box');
+        $this->assertSame(0, DhiranLoan::withoutGlobalScopes()->where('shop_id', $this->shop->id)->count());
+    }
+
     public function test_missing_evidence_is_flagged_not_blocking(): void
     {
         $this->send($this->form());

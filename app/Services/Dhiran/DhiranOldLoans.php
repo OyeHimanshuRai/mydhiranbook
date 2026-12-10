@@ -235,6 +235,7 @@ final class DhiranOldLoans
                 continue;
             }
             $metal = strtolower(trim((string) ($r['metal'] ?? ''))) ?: 'gold';
+            $metal = $metal === 'others' ? 'other' : $metal;
             $rate = self::number($r['rate_per_gram'] ?? null);
             $appraised = self::number($r['appraised_value'] ?? null);
             $items[] = [

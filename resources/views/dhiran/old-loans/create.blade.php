@@ -11,12 +11,13 @@
         $stdPurity = ['gold' => [24, 22, 20, 18, 14], 'silver' => [999, 958, 925, 900, 800]];
         $oldItems = collect(old('items') ?: [[]])->values()->map(fn ($i) => [
             'description' => (string) ($i['description'] ?? ''), 'metal_type' => (string) ($i['metal_type'] ?? 'gold'),
-            'purity' => (string) ($i['purity'] ?? '22'), 'gross_weight' => (string) ($i['gross_weight'] ?? ''),
+            // Posted but blank (null after ConvertEmptyStringsToNull) = "Other" left empty: keep it blank, never refill 22.
+            'purity' => array_key_exists('purity', $i) ? (string) $i['purity'] : '22', 'gross_weight' => (string) ($i['gross_weight'] ?? ''),
             'stone_weight' => (string) ($i['stone_weight'] ?? ''), 'rate_per_gram_at_pledge' => (string) ($i['rate_per_gram_at_pledge'] ?? ''),
             'market_value' => (string) ($i['market_value'] ?? ''),
         ])->map(function ($i) use ($stdPurity) {
             $std = $stdPurity[$i['metal_type']] ?? [];
-            $i['pick'] = $i['metal_type'] === 'other' || $i['purity'] === '' ? '' : (in_array((float) $i['purity'], array_map('floatval', $std), true) ? (string) (float) $i['purity'] : 'other');
+            $i['pick'] = $i['metal_type'] === 'other' ? '' : ($i['purity'] === '' ? 'other' : (in_array((float) $i['purity'], array_map('floatval', $std), true) ? (string) (float) $i['purity'] : 'other'));
             return $i;
         });
         $err = fn ($k) => $errors->first($k);

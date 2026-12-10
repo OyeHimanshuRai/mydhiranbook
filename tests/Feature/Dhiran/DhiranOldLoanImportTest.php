@@ -131,6 +131,15 @@ class DhiranOldLoanImportTest extends TestCase
         $this->assertSame(2, DhiranLoan::withoutGlobalScopes()->where('shop_id', $this->shop->id)->count());
     }
 
+    public function test_others_in_the_metal_column_is_read_as_other(): void
+    {
+        $row = $this->book()[2]; // T-2, the appraised watch
+        $row[15] = ' Others ';
+        $preview = $this->upload($this->csv([$row]))->assertRedirect();
+        $page = $this->in(fn () => $this->get($preview->headers->get('Location')))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/data-ticket="T-2"[^>]*data-ok="1"/', $page);
+    }
+
     public function test_an_excel_file_works_too(): void
     {
         $sheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
