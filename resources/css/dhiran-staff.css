@@ -33,7 +33,7 @@ body.dh-app .settings-shell :is(button, a):focus-visible {
 
 
 body.dh-app .settings-shell [data-settings-tab="profile"] :is(input[type="text"], input[type="email"], input[type="password"]) {
-    border-color: var(--settings-border-strong) !important;
+    border-color: var(--settings-border-strong, currentColor) !important;
     border-radius: var(--kh-radius);
     background: #fff !important;
 }

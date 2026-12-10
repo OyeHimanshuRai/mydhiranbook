@@ -521,7 +521,7 @@ body.dh-modal-open {
 .dh-evidence-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; }
 .dh-evidence-tile { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .dh-evidence-remove { position: absolute; top: 4px; right: 4px; margin: 0; }
-.dh-evidence-remove button { display: grid; place-items: center; cursor: pointer; color: var(--dh-ink-soft); border: 1px solid var(--dh-line); border-radius: var(--dh-radius-sm); background: #fff; }
+.dh-evidence-remove button { display: grid; place-items: center; cursor: pointer; color: var(--dh-ink-soft); border: 1px solid var(--dh-line); border-radius: var(--dh-radius-sm); background: var(--kh-panel); }
 .dh-evidence-remove button:focus-visible { outline: 2px solid var(--dh-focus); outline-offset: 2px; }
 .dh-evidence-thumb {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
