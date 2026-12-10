@@ -12,6 +12,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 MOBILE_DIR="${MOBILE_DIR:-../dhiran mobile app}"
 
 declare -a SUMMARY
+PHP_RESULT=""; PHP_LOG=""
 fail=0
 pass()  { SUMMARY+=("PASS  $1"); }
 failed(){ SUMMARY+=("FAIL  $1"); fail=1; }
@@ -26,6 +27,7 @@ run() { # run "label" cmd...
 summary() {
   echo; echo "=== Summary"
   printf '%s\n' "${SUMMARY[@]}"
+  if [ -n "${PHP_RESULT:-}" ]; then echo; echo "PHP test result (${PHP_LOG}):"; echo "$PHP_RESULT"; fi
   [ "$fail" -eq 0 ] && echo "Everything that ran passed." || echo "Some steps FAILED (see above)."
   exit "$fail"
 }
@@ -51,7 +53,15 @@ before_build="$(git status --short -- public/build)"
 if [ ! -f vendor/autoload.php ]; then skip "PHP tests" "vendor/ missing: composer install"
 elif [ ! -S ".runtime/postgres/socket/.s.PGSQL.55439" ]; then skip "PHP tests" "the local Postgres is not running"
 elif [ -e public/hot ] || pgrep -f vite >/dev/null 2>&1; then skip "PHP tests" "npm run dev is running (public/hot present): stop it and run again"
-else run "PHP tests (scripts/test, unit + feature)" scripts/test; fi
+else
+  # the whole output goes to a new log (never an existing file); the failing test names are repeated in the summary
+  PHP_LOG=".runtime/verify-php-$(date +%s).log"
+  while [ -e "$PHP_LOG" ]; do PHP_LOG=".runtime/verify-php-$(date +%s)-$RANDOM.log"; done
+  echo; echo "=== PHP tests (scripts/test, unit + feature) -> $PHP_LOG"
+  if (set -o noclobber; scripts/test > "$PHP_LOG" 2>&1); then pass "PHP tests (scripts/test, unit + feature)"; else failed "PHP tests (scripts/test, unit + feature), full output: $PHP_LOG"; fi
+  PHP_RESULT="$(grep -E '^[0-9]+\) |^Tests:|^OK' "$PHP_LOG")"
+  echo "$PHP_RESULT"
+fi
 
 # ---- web: front end
 run "JS tests (incl. the control-size ratchet)" node --test tests/js/*.test.mjs tests/js/ui-size.check.mjs

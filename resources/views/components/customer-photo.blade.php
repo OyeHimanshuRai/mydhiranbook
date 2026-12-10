@@ -34,12 +34,12 @@
     @error('customer_photo_version')<p class="customer-photo__error" role="alert">{{ $message }}</p>@enderror
     @if($canChange)
         @if($mode === 'form')
-            <input type="file" name="customer_photo" data-photo-form-file hidden accept="image/jpeg,image/png,image/webp">
+            <input type="file" name="customer_photo" data-photo-form-file hidden aria-label="Customer photo" accept="image/jpeg,image/png,image/webp">
             <input type="hidden" name="customer_photo_version" data-photo-form-version value="{{ old('customer_photo_version', $photo?->version ?? '') }}">
             <input type="hidden" name="customer_photo_remove" data-photo-form-remove value="0">
-            <noscript><p>JavaScript is needed for camera previews. Choose a photo here:</p><input type="file" name="customer_photo" accept="image/jpeg,image/png,image/webp"></noscript>
+            <noscript><p>JavaScript is needed for camera previews.</p><label>Choose a customer photo <input type="file" name="customer_photo" accept="image/jpeg,image/png,image/webp"></label></noscript>
         @endif
-        <input type="file" data-photo-picker hidden accept="image/jpeg,image/png,image/webp">
+        <input type="file" data-photo-picker hidden aria-label="Choose a customer photo" accept="image/jpeg,image/png,image/webp">
         <dialog class="customer-photo-dialog" data-photo-dialog aria-labelledby="{{ $id }}-title">
             <header class="customer-photo-dialog__header">
                 <h2 id="{{ $id }}-title">Customer photo</h2>
