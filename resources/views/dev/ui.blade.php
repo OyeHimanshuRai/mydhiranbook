@@ -26,7 +26,7 @@
                 @endforeach
                 <x-ui.button :size="$size" icon="download" data-ui="{{ $size }}">With icon</x-ui.button>
                 <x-ui.button :size="$size" loading data-ui="{{ $size }}">Loading</x-ui.button>
-                <x-ui.button :size="$size" disabled reason="Fill the amount first" data-ui="{{ $size }}">Disabled</x-ui.button>
+                <x-ui.button :size="$size" id="ui-disabled-{{ $size }}" disabled reason="Fill the amount first" data-ui="{{ $size }}">Disabled</x-ui.button>
                 <x-ui.icon-button icon="x" label="Close" :size="$size" bordered data-ui="{{ $size }}" />
             </div>
         @endforeach

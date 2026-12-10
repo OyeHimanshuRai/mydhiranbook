@@ -67,16 +67,16 @@
                             <input type="hidden" name="owner_type" value="dhiran_loan_item">
                             <input type="hidden" name="owner_id" value="{{ $item->id }}">
                             <div>
-                                <label class="kc-label">Document type</label>
-                                <x-ui.select name="document_type" :id="null" class="dh-form-control dh-native-select">
+                                <label class="kc-label" for="item-doc-type">Document type</label>
+                                <x-ui.select name="document_type" id="item-doc-type" class="dh-form-control dh-native-select">
                                     <option value="item_photo">Item photo</option>
                                     <option value="valuation_proof">Valuation proof</option>
                                     <option value="loan_document">Loan document</option>
                                 </x-ui.select>
                             </div>
                             <div>
-                                <label class="kc-label">File <span class="kc-muted">(JPG/PNG/PDF, max 8 MB)</span></label>
-                                <x-ui.file-input name="file" accept=".jpg,.jpeg,.png,.pdf" />
+                                <label class="kc-label" for="item-doc-file">File <span class="kc-muted">(JPG/PNG/PDF, max 8 MB)</span></label>
+                                <x-ui.file-input name="file" id="item-doc-file" accept=".jpg,.jpeg,.png,.pdf" />
                             </div>
                             <x-ui.button legacy variant="dark" type="submit">Upload</x-ui.button>
                         </form>

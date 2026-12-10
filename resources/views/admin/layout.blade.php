@@ -34,7 +34,7 @@
     <header class="adm-top">
         <button type="button" class="adm-burger" id="adm-burger" aria-expanded="false" aria-controls="adm-side">Menu</button>
         <a href="/admin" class="adm-brand" aria-label="mydhiranbook platform admin home">mydhiranbook<span>.</span></a>
-        <div class="adm-account"><span title="{{ $u->name }}">{{ $u->name }}</span><form action="/admin/logout" method="post">@csrf<button class="adm-btn adm-btn--ghost">Sign out</button></form></div>
+        <div class="adm-account"><span title="{{ $u->name }}">{{ $u->name }}</span><form action="/admin/logout" method="post">@csrf<button type="submit" class="adm-btn adm-btn--ghost">Sign out</button></form></div>
     </header>
     <main class="adm-content" id="main" tabindex="-1">
         @include('flash')

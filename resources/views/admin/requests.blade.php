@@ -34,14 +34,14 @@
     </div>
     <div class="rq-decide">
       <form method="post" action="/admin/requests/{{ $shop->id }}/approve" data-once data-rq-confirm="{{ 'Approve '.$shop->name.' for one year?' }}">@csrf
-        <button class="adm-btn adm-btn--block">Approve for 1 year</button>
+        <button type="submit" class="adm-btn adm-btn--block">Approve for 1 year</button>
         <p class="rq-note">Opens the software until {{ $until }}. Extend it from the dashboard when the year ends.</p>
       </form>
       <form method="post" action="/admin/requests/{{ $shop->id }}/reject" class="rq-reject" data-once data-rq-confirm="{{ 'Turn down '.$shop->name.'? The owner is told the reason.' }}">@csrf
         <h3 class="rq-label">Turn down</h3>
         <div class="adm-field"><label for="rq-reason-{{ $shop->id }}">Reason (the owner sees this)</label>
           <input id="rq-reason-{{ $shop->id }}" name="reason" required maxlength="500" placeholder="e.g. Phone number does not match the business"></div>
-        <button class="adm-btn adm-btn--danger adm-btn--block">Reject</button>
+        <button type="submit" class="adm-btn adm-btn--danger adm-btn--block">Reject</button>
       </form>
     </div>
   </div>

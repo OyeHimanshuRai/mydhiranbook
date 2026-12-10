@@ -12,7 +12,7 @@
 <tr><td class="adm-key"><a href="/admin/shops/{{ $shop->id }}">{{ $shop->name }}</a><span class="adm-sub">Shop #{{ $shop->id }}</span></td>
 <td data-label="Access until" class="num">{{ $end?->format('d M Y') ?? '—' }}</td>
 <td data-label="State">@if($left===null)@include('admin._badge',['s'=>'expired','label'=>'No access term'])@elseif($left<0)@include('admin._badge',['s'=>'expired','label'=>'Ended '.abs($left).' d ago'])@else @include('admin._badge',['s'=>'grace','label'=>'Ends in '.$left.' d'])@endif</td>
-<td>@if($u->hasPermission('can_manage_subscriptions'))<form method="post" action="/admin/shops/{{ $shop->id }}/extend" data-once>@csrf<button class="adm-btn adm-btn--ghost">Extend 1 year</button></form>@endif</td></tr>
+<td>@if($u->hasPermission('can_manage_subscriptions'))<form method="post" action="/admin/shops/{{ $shop->id }}/extend" data-once>@csrf<button type="submit" class="adm-btn adm-btn--ghost">Extend 1 year</button></form>@endif</td></tr>
 @endforeach</tbody></table></div></section>@endif
 <section class="adm-panel"><div class="adm-panel-head"><h2>Go to</h2><p>{{ $adminCount }} active platform admin(s).</p></div><div class="adm-panel-body"><div class="adm-actions" style="margin:0">
 @if($u->hasPermission('can_manage_shops'))<a class="adm-btn adm-btn--ghost" href="/admin/shops">Shops</a>@endif

@@ -9,11 +9,12 @@
     $classes = 'kc-btn kc-btn--'.$look.($size === 'md' ? '' : ' kc-btn--'.$size).($block ? ' kc-btn--block' : '').($legacy ? ' btn btn-'.($variant === 'ghost' ? 'secondary' : $variant) : '');
     $tag = $href && ! $disabled ? 'a' : 'button';
     $iconSize = ['sm' => 16, 'md' => 20, 'lg' => 24][$size];
+    $why = ($attributes->get('id') ?? 'kc-btn-'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(6))).'-why'; // unique even when two buttons with a reason have no id
 @endphp
 @if($reason && $disabled)<span class="kc-cluster">@endif
 <{{ $tag }} {{ $attributes->class($classes) }}
     @if($tag === 'a') href="{{ $href }}" @else type="{{ $type }}" @disabled($disabled) @endif
     @if($loading) aria-busy="true" @endif @if($disabled && $tag === 'a') aria-disabled="true" @endif
-    @if($reason && $disabled) aria-describedby="{{ $attributes->get('id', 'kc-btn') }}-why" @endif
+    @if($reason && $disabled) aria-describedby="{{ $why }}" @endif
     >@if($icon)<x-icon :name="$icon" :size="$iconSize" />@endif{{ $slot }}</{{ $tag }}>
-@if($reason && $disabled)<span class="kc-reason" id="{{ $attributes->get('id', 'kc-btn') }}-why">{{ $reason }}</span></span>@endif
+@if($reason && $disabled)<span class="kc-reason" id="{{ $why }}">{{ $reason }}</span></span>@endif
