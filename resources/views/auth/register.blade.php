@@ -1,5 +1,5 @@
 @extends('auth.base') @section('title','Create an account') @section('content')
-<h1>Your own book.</h1><p class="lede">Create your MyDhiranBook owner account. You add your business details next; we approve each new shop before it opens.</p>
+<h1>Your own book.</h1><p class="lede">Create your owner account first. You add your shop details next, and we check each new shop before it opens.</p>
 <form method="post" action="/register" data-once data-validate>@csrf
 <fieldset class="ui-group"><legend>About you</legend>
 <x-site.field name="name" label="Your name" req :value="old('name')" required autocomplete="name" />
@@ -10,6 +10,6 @@
 <x-site.field name="password_confirmation" label="Confirm password" password required autocomplete="new-password" /></fieldset>
 <label class="ui-check{{ $errors->has('terms') ? ' has-err' : '' }}"><input type="checkbox" name="terms" value="1" required @checked(old('terms')) @if($errors->has('terms')) aria-invalid="true" aria-describedby="terms-err" @endif><span>I accept the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a><span class="sr-only"> (open in new tabs)</span>.</span></label>
 @error('terms')<p id="terms-err" class="ui-err" role="alert">{{ $message }}</p>@enderror
-<button class="ui-btn ui-btn--block ui-submit" data-busy="Creating account…">Create account</button></form>
-<div class="auth-alt"><span>Already have an account?</span><a href="/login" class="ui-btn ui-btn--ghost ui-btn--block">Sign in</a></div>
+<x-ui.button type="submit" variant="primary" block class="auth-submit" data-busy="Creating account…">Create account</x-ui.button></form>
+<div class="auth-alt"><span>Already have an account?</span><x-ui.button href="/login" block>Sign in</x-ui.button></div>
 @endsection

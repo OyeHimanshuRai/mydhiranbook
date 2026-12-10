@@ -173,10 +173,10 @@
 /* ---- auth: split screen; brand panel becomes a compact header on <=900px ---- */
 .site.auth { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); background: var(--dh-bg); }
 .auth-brand { position: relative; overflow: hidden; background:
-    repeating-linear-gradient(to bottom, transparent 0 39px, color-mix(in srgb, #fff 7%, transparent) 39px 40px), var(--kh-cloth);
-    color: #fff; padding: var(--sp-6) clamp(32px, 7vw, 88px); display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-7); min-height: 100vh; min-height: 100dvh; position: sticky; top: 0; align-self: start; }
-.auth-brand::before { content: ""; position: absolute; top: 0; bottom: 0; left: clamp(20px, 4.5vw, 56px); width: 1px; background: color-mix(in srgb, #fff 38%, transparent); }
-.auth-brand .brand { font-size: 38px; color: #fff; }
+    repeating-linear-gradient(to bottom, transparent 0 39px, color-mix(in srgb, var(--kh-on-cloth) 7%, transparent) 39px 40px), var(--kh-cloth);
+    color: var(--kh-on-cloth); padding: var(--sp-6) clamp(32px, 7vw, 88px); display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-7); min-height: 100vh; min-height: 100dvh; position: sticky; top: 0; align-self: start; }
+.auth-brand::before { content: ""; position: absolute; top: 0; bottom: 0; left: clamp(20px, 4.5vw, 56px); width: 1px; background: color-mix(in srgb, var(--kh-on-cloth) 38%, transparent); }
+.auth-brand .brand { font-size: 38px; color: var(--kh-on-cloth); }
 .auth-brand h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(36px, 4.4vw, 58px); letter-spacing: -.02em; line-height: 1.08; margin: var(--sp-5) 0 var(--sp-4); max-width: 9em; }
 .auth-brand h2 + p { color: var(--ui-on-navy-soft); max-width: 24em; margin: 0; }
 .auth-rule { height: 1px; width: 60px; background: var(--kh-on-cloth-soft); }
@@ -205,6 +205,56 @@
 }
 @media (max-width: 560px) { .auth-main { padding-top: var(--sp-5); padding-bottom: var(--sp-7); } }
 @media (max-width: 400px) { .auth-brand .ui-eyebrow { display: none; } .auth-main { padding-left: max(var(--sp-4), env(safe-area-inset-left)); padding-right: max(var(--sp-4), env(safe-area-inset-right)); } }
+
+/* ---- auth, design system pass (2026-12-10). Scoped to the auth body (.site-public-auth); the extra class beats public-pages.css, which loads later.
+   Controls are md (components.css makes every auth input lg); only an input carrying .kc-size-lg (the login identity field) is lg. Tokens only. ---- */
+:where(.site-public-auth .ui-input) { --_h: var(--ctl-md); --_px: var(--ctl-px-md); }
+.site-public-auth .public-auth-layout { margin: var(--sp-5) auto var(--sp-7); box-shadow: var(--elev-1); }
+.site-public-auth .public-auth-layout .auth-brand { padding: var(--sp-6); gap: var(--sp-7); }
+.site-public-auth .auth-brand h2 { margin: 0 0 var(--sp-4); }
+.site-public-auth .auth-product figcaption { padding-top: var(--sp-3); }
+.site-public-auth .public-auth-layout .auth-main { padding: var(--sp-6) var(--sp-5); }
+@media (min-width: 1024px) { .site-public-auth .public-auth-layout .auth-brand, .site-public-auth .public-auth-layout .auth-main { padding: var(--sp-7); } }
+.site-public-auth .auth-card h1 { margin: 0 0 var(--sp-3); }
+.site-public-auth .auth-card .lede { margin: 0 0 var(--sp-2); color: var(--kh-text-2); }
+.site-public-auth .auth-card .auth-notice { margin: 0 0 var(--sp-5); }
+.site-public-auth .auth-card .ui-field { margin-top: var(--sp-4); }
+.site-public-auth .auth-card .ui-group { margin-top: var(--sp-5); }
+.site-public-auth .auth-card .ui-group .ui-field:first-of-type { margin-top: var(--sp-2); }
+.site-public-auth .auth-card .ui-field label { color: var(--kh-text); }
+.site-public-auth .auth-card .ui-hint { color: var(--kh-text-3); }
+.site-public-auth .auth-card .ui-err { color: var(--kh-err); }
+.site-public-auth .auth-card .ui-field.has-err input { border-color: var(--kh-err); }
+.site-public-auth .auth-card .ui-reveal { color: var(--kh-ink); }
+.site-public-auth .auth-card .ui-check { margin-top: var(--sp-5); }
+.site-public-auth .auth-card .ui-check.has-err { color: var(--kh-err); }
+.site-public-auth .auth-card .auth-submit { margin-top: var(--sp-5); }
+/* verify-email still uses the old .ui-submit button: same ink look and md size as x-ui.button (public-pages paints it cloth at 48px). */
+.site-public-auth .auth-card .ui-submit { margin-top: var(--sp-5); min-height: var(--_h); background: var(--kh-ink); border-color: var(--kh-ink); color: var(--kh-on-cloth); }
+.site-public-auth .auth-card .ui-submit:hover { background: var(--kh-ink-2); border-color: var(--kh-ink-2); }
+.site-public-auth .auth-card .auth-alt { margin-top: var(--sp-5); padding-top: var(--sp-4); border-top-color: var(--kh-rule); color: var(--kh-text-2); gap: var(--sp-2); }
+.site-public-auth .auth-card .linkbtn { color: var(--kh-ink); }
+
+/* ---- error pages (errors/_layout): cloth bar, one 12px card on the paper ground ---- */
+.site.err-page { background: var(--kh-paper); color: var(--kh-text); }
+.err-main { flex: 1 0 auto; display: flex; align-items: flex-start; justify-content: center; padding: var(--sp-6) max(var(--sp-4), env(safe-area-inset-right)) var(--sp-7) max(var(--sp-4), env(safe-area-inset-left)); }
+@media (min-width: 768px) { .err-main { align-items: center; padding-block: var(--sp-7); } }
+.err-card { width: 100%; max-width: 560px; }
+.site .err-card { padding: var(--sp-6) var(--sp-5); }
+@media (min-width: 640px) { .site .err-card { padding: var(--sp-6); } }
+.site .err-code { margin: 0 0 var(--sp-3); font: 400 var(--fs-2xl)/1 var(--kh-font-serif); color: var(--kh-cloth); font-variant-numeric: tabular-nums lining-nums; }
+.site .err-card h1 { margin: 0 0 var(--sp-2); font: 600 var(--fs-xl)/1.2 var(--kh-font); letter-spacing: -.01em; color: var(--kh-text); }
+.site .err-text { margin: 0 0 var(--sp-5); color: var(--kh-text-2); max-width: var(--measure); }
+.site .err-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: 0; }
+.err-actions > a { flex: 1 1 200px; }
+.site .err-actions a.ui-btn--ghost { color: var(--kh-ink); }
+.site .err-help { margin: var(--sp-5) 0 0; padding-top: var(--sp-4); border-top: 1px solid var(--kh-rule); font-size: var(--fs-sm); color: var(--kh-text-2); overflow-wrap: anywhere; }
+
+/* ---- subscription status outside the app shell (no shop yet) ---- */
+.sub-status .sub-plan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0; }
+.sub-status .sub-plan-name { font-weight: 600; }
+.site .sub-status .sub-none { margin: 0; color: var(--kh-text-2); }
+.site .sub-status .sub-contact { margin: var(--sp-4) 0 0; padding-top: var(--sp-4); border-top: 1px solid var(--kh-rule); color: var(--kh-text-2); }
 
 /* ---- checkout + onboarding (also rendered inside the app shell for shops) ---- */
 .ck-main { max-width: 1120px; margin: 0 auto; padding: var(--sp-5) max(var(--sp-4), env(safe-area-inset-right)) var(--sp-7) max(var(--sp-4), env(safe-area-inset-left)); }

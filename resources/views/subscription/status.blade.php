@@ -6,6 +6,7 @@
     elseif ($days !== null && $days < 0) { $chip = ['Ended, grace period', 'bad']; }
     elseif ($days !== null && $days <= 30) { $chip = ['Ends in '.$days.' '.\Illuminate\Support\Str::plural('day', $days), 'warn']; }
     else { $chip = ['Active', 'ok']; }
+    $tone = $chip ? ['bad' => 'err', 'warn' => 'warn', 'ok' => 'ok'][$chip[1]] : null;
     $email = config('business.email');
     $phone = config('business.phone');
     $contact = collect([
@@ -39,21 +40,21 @@
     </div>
     </turbo-frame>
 @else
-<div class="ck">
+<div class="ck ck-narrow sub-status">
     <h1>Your access</h1>
-    <div class="ui-card ck-card">
+    <x-ui.card class="ck-card">
         @if($subscription)
-            <p>{{ $subscription->plan?->name }}: {{ $chip[0] }}</p>
+            <p class="sub-plan"><span class="sub-plan-name">{{ $subscription->plan?->name }}</span> <x-ui.badge :tone="$tone">{{ $chip[0] }}</x-ui.badge></p>
             <dl class="ck-facts">
                 <div><dt>Access from</dt><dd>{{ $subscription->starts_at?->format('d M Y') }}</dd></div>
                 <div><dt>Access until</dt><dd>{{ $subscription->ends_at?->format('d M Y') }}</dd></div>
                 <div><dt>Days left</dt><dd>{{ $days !== null ? max($days, 0) : '' }}</dd></div>
             </dl>
         @else
-            <p class="lede">No access term yet.</p>
+            <p class="sub-none">No access term yet.</p>
         @endif
-        <p>To extend your access, contact us{!! $contact ? ': '.$contact : '.' !!}</p>
-    </div>
+        <p class="sub-contact">To extend your access, contact us{!! $contact ? ': '.$contact : '.' !!}</p>
+    </x-ui.card>
 </div>
 @endif
 </x-subscription-page>
