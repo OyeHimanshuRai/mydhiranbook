@@ -77,7 +77,7 @@ function Report({ rkey }: { rkey: ReportKey }) {
       data={rows}
       keyExtractor={(r, i) => `${(r as { id: number }).id}-${i}`}
       renderItem={({ item }) => <Row rkey={rkey} item={item} />}
-      ListHeaderComponent={first ? <Totals rkey={rkey} totals={first.totals} /> : null}
+      ListHeaderComponent={first ? <Totals rkey={rkey} totals={first.totals} /> : undefined}
       contentContainerStyle={ui.list}
       style={q.isPlaceholderData ? { opacity: 0.6 } : undefined}
       onEndReached={onEnd}
@@ -87,7 +87,7 @@ function Report({ rkey }: { rkey: ReportKey }) {
       ListFooterComponent={
         q.isFetchingNextPage ? <ActivityIndicator style={{ paddingVertical: space.md }} color={color.cloth} />
           : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel={tr('Retry loading more')}><Text style={s.retryText}>{tr('Could not load more. Tap to retry')}</Text></Pressable>
-          : null
+          : undefined
       }
     />
   );

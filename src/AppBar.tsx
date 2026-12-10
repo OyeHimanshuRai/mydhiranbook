@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, BackHandler, Pressable, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from './i18n';
 import { color, font, radius, space } from './theme';
@@ -19,7 +19,7 @@ export function AppBar({ title, sub, search, filter, actions, children }: { titl
   const t = useT();
   const [open, setOpen] = useState(!!search?.value);
   const grow = useRef(new Animated.Value(search?.value ? 1 : 0)).current;
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
 
   // A search that arrives from outside (e.g. a notice link) opens the field so the person can see and clear it.
   useEffect(() => { if (search?.value && !open) setOpen(true); }, [search?.value, open]);

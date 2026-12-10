@@ -73,11 +73,11 @@ function OldLoansScreen() {
       onEndReached={onEnd}
       onEndReachedThreshold={0.5}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={color.cloth} colors={[color.cloth]} />}
-      ListEmptyComponent={needle && q.hasNextPage ? null : <Text style={ui.empty}>{t(needle || evidence ? 'Nothing matches these filters' : 'No old loans yet')}</Text>}
+      ListEmptyComponent={needle && q.hasNextPage ? undefined : <Text style={ui.empty}>{t(needle || evidence ? 'Nothing matches these filters' : 'No old loans yet')}</Text>}
       ListFooterComponent={
         q.isFetchingNextPage ? <ActivityIndicator style={{ paddingVertical: space.md }} color={color.cloth} />
           : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel={t('Retry loading more')}><Text style={s.retryText}>{t('Could not load more. Tap to retry')}</Text></Pressable>
-          : null
+          : undefined
       }
     />
   );

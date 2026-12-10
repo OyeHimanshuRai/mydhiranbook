@@ -81,7 +81,7 @@ export function useOldLoanImport() {
     if (!(await Sharing.isAvailableAsync())) throw new ApiError('sharing_unavailable', 'Sharing is not available on this device.', 0);
     const file = new File(Paths.cache, tpl.filename);
     try {
-      file.create({ overwrite: true }); file.write(tpl.csv);
+      file.create({ overwrite: true }); file.writeSync(tpl.csv);
       await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text', dialogTitle: t('Old loans template') });
     } finally {
       try { file.delete(); } catch { /* temp file; the system cleans the cache anyway */ }

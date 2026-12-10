@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Text, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/auth';
 import { useT } from '../../src/i18n';
@@ -13,17 +13,17 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 // Icon + label on every tab (the active one gets a filled icon on a soft pill): never colour alone, thumb-sized, labels never clipped.
 const tabIcon = (name: string) =>
-  function TabIcon({ focused, color: tint }: { focused: boolean; color: string }) {
+  function TabIcon({ focused, color: tint }: { focused: boolean; color: ColorValue }) {
     return (
       <View style={{ width: 60, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? color.clothTint : 'transparent' }}>
-        <Ionicons name={(focused ? name : `${name}-outline`) as IconName} size={24} color={tint} />
+        <Ionicons name={(focused ? name : `${name}-outline`) as IconName} size={24} color={tint as string} />
       </View>
     );
   };
 
 // A label that follows the phone's text size up to 1.3x, with a line height that keeps Devanagari and Gujarati marks from clipping.
 const tabLabel = (text: string) =>
-  function TabLabel({ focused, color: tint }: { focused: boolean; color: string }) {
+  function TabLabel({ focused, color: tint }: { focused: boolean; color: ColorValue }) {
     return (
       <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ color: tint, fontSize: 12, lineHeight: 18, fontWeight: focused ? '600' : '500', marginTop: 2 }}>
         {text}

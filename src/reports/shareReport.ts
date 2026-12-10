@@ -33,7 +33,7 @@ export async function shareReport(rkey: ReportKey, filters: string, format: Repo
     if (format === 'csv') {
       file = new File(Paths.cache, `${name}.csv`);
       file.create({ overwrite: true });
-      file.write(`﻿${body.replace(/^﻿/, '')}`); // the BOM makes Excel read the rupee sign and Indian names right
+      file.writeSync(`﻿${body.replace(/^﻿/, '')}`); // the BOM makes Excel read the rupee sign and Indian names right
       await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text', dialogTitle: name });
     } else {
       file = new File((await Print.printToFileAsync({ html: body, ...A4 })).uri);

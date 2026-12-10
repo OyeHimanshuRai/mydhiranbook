@@ -93,7 +93,7 @@ function CustomersList() {
       ListFooterComponent={
         q.isFetchingNextPage ? <ActivityIndicator style={s.footer} color={color.cloth} />
           : q.isFetchNextPageError ? <Pressable style={s.retry} onPress={() => void q.fetchNextPage()} accessibilityRole="button" accessibilityLabel={t('Retry loading more customers')}><Text style={s.retryText}>{t('Could not load more. Tap to retry')}</Text></Pressable>
-          : null
+          : undefined
       }
     />
   );

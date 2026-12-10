@@ -29,7 +29,7 @@ const react = { useEffect() {}, useMemo: fn => fn(), useState: () => {
 } };
 const wizard = load('app/loan/new.tsx', {
   'react/jsx-runtime': { jsx, jsxs: jsx }, react,
-  '@react-navigation/native': { usePreventRemove() {} },
+  'expo-router/react-navigation': { usePreventRemove() {} },
   '@tanstack/react-query': { useQuery: () => ({}) },
   'expo-router': { useLocalSearchParams: () => ({}), useRouter: () => ({}), useNavigation: () => ({}) },
   'react-native': { Alert: {}, ScrollView: 'ScrollView', Text: 'Text', View: 'View', StyleSheet: { create: v => v } },

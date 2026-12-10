@@ -62,7 +62,7 @@ function Log({ id }: { id: string }) {
         q.isFetchingNextPage ? <ActivityIndicator style={s.spinner} color={color.cloth} accessibilityLabel={t('Loading more')} />
         : q.isFetchNextPageError ? <View style={s.foot}><Text style={s.error}>{asApiError(q.error)?.message ?? t('Could not load more.')}</Text><IconBtn icon="refresh" label={t('Try again')} onPress={() => void q.fetchNextPage()} /></View>
         : q.hasNextPage ? <View style={s.foot}><Btn label="Load more" ghost onPress={() => void q.fetchNextPage()} /></View>
-        : lines.length ? <Text style={s.end}>{t('{n} lines in all.', { n: q.data.pages[0].page.total })}</Text> : null
+        : lines.length ? <Text style={s.end}>{t('{n} lines in all.', { n: q.data.pages[0].page.total })}</Text> : undefined
       }
     />
   );
