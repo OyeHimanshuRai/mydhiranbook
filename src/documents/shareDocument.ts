@@ -1,4 +1,4 @@
-import { File } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { apiText } from '../api';
@@ -15,16 +15,27 @@ const tagSize = (d: DocRow) => {
 };
 const NO_SHARING = 'Sharing is not available on this device.';
 
-// The share sheet closes before the receiving app (WhatsApp, Gmail, Drive) has finished reading the file, so a shared temp file is
-// kept until the next share starts (or the system clears the cache), never deleted the moment shareAsync resolves.
-let lastShared: string[] = [];
-/** Deletes the files of the previous share; call before making a new one. */
+// The share sheet closes before the receiving app (WhatsApp, Gmail, Drive) has finished reading the file, so shared files are not
+// deleted when shareAsync resolves. They all live in one cache folder that is emptied at the next share, at app start and on sign-out,
+// so a crash or restart never leaves an old PDF or CSV with customer data behind.
+const shareDir = () => new Directory(Paths.cache, 'share');
+/** Empties the share folder (the previous share's files). */
 export function dropPreviousShare(): void {
-  for (const uri of lastShared) { try { const f = new File(uri); if (f.exists) f.delete(); } catch { /* the system clears the cache anyway */ } }
-  lastShared = [];
+  try { const d = shareDir(); if (d.exists) d.delete(); } catch { /* the system clears the cache anyway */ }
 }
-/** Keeps this file until the next share. */
-export function keepUntilNextShare(uri: string): void { lastShared.push(uri); }
+/** Moves a new file into the share folder (named `name` when given) and returns it; on failure the file is deleted and the error rethrown. */
+export function toShareFolder(file: File, name?: string): File {
+  try {
+    const d = shareDir();
+    if (!d.exists) d.create({ intermediates: true });
+    file.move(d);
+    if (name) { try { file.rename(name); } catch { /* keep the random name; sharing still works */ } }
+    return file;
+  } catch (e) {
+    try { if (file.exists) file.delete(); } catch { /* nothing more to do */ }
+    throw e;
+  }
+}
 
 export const rowId = (d: DocRow) => `${d.key}:${d.payment_id ?? ''}`;
 
@@ -42,16 +53,11 @@ export async function shareDocument(loanId: number, d: DocRow, title: string): P
   let uri: string | null = null;
   try {
     if (!(await Sharing.isAvailableAsync())) throw new Error(NO_SHARING);
-    uri = (await Print.printToFileAsync({ html, ...(d.key === 'item_tag' ? tagSize(d) : A4) })).uri;
-    try { // the share sheet shows the file name, so give it a readable one instead of the random id
-      const file = new File(uri);
-      file.rename(`${title.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '') || 'document'}.pdf`);
-      uri = file.uri;
-    } catch { /* keep the random name; sharing still works */ }
+    const printed = new File((await Print.printToFileAsync({ html, ...(d.key === 'item_tag' ? tagSize(d) : A4) })).uri);
+    // the share sheet shows the file name, so give it a readable one instead of the random id
+    uri = toShareFolder(printed, `${title.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '') || 'document'}.pdf`).uri;
     await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: title });
   } catch (e) {
     throw e instanceof Error && e.message === NO_SHARING ? e : new Error('Could not create the PDF. Try again.');
-  } finally {
-    if (uri) keepUntilNextShare(uri);
   }
 }

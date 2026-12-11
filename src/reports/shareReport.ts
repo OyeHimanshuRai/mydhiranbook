@@ -2,7 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { apiText } from '../api';
-import { dropPreviousShare, keepUntilNextShare } from '../documents/shareDocument';
+import { dropPreviousShare, toShareFolder } from '../documents/shareDocument';
 import { todayYmd } from '../dateFormat';
 import { ReportKey } from '../more/types';
 
@@ -30,24 +30,20 @@ export async function shareReport(rkey: ReportKey, filters: string, format: Repo
   const name = reportFileName(meta);
   const body = await apiText(`/reports/${rkey}/export?format=${format === 'csv' ? 'csv' : 'html'}${filters}`); // ApiError passes through untouched
   dropPreviousShare();
-  let file: File | null = null;
   try {
     if (!(await Sharing.isAvailableAsync())) throw new Error(NO_SHARING);
     if (format === 'csv') {
-      file = new File(Paths.cache, `${name}.csv`);
-      file.create({ overwrite: true });
-      file.writeSync(`﻿${body.replace(/^﻿/, '')}`); // the BOM makes Excel read the rupee sign and Indian names right
+      const csv = new File(Paths.cache, `${name}.csv`);
+      csv.create({ overwrite: true });
+      csv.writeSync(`﻿${body.replace(/^﻿/, '')}`); // the BOM makes Excel read the rupee sign and Indian names right
+      const file = toShareFolder(csv);
       await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text', dialogTitle: name });
     } else {
-      file = new File((await Print.printToFileAsync({ html: body, ...A4 })).uri);
-      try { // the share sheet shows the file name, so give it a readable one instead of the random id
-        file.rename(`${name}.pdf`);
-      } catch { /* keep the random name; sharing still works */ }
+      // the share sheet shows the file name, so give it a readable one instead of the random id
+      const file = toShareFolder(new File((await Print.printToFileAsync({ html: body, ...A4 })).uri), `${name}.pdf`);
       await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: name });
     }
   } catch (e) {
     throw e instanceof Error && e.message === NO_SHARING ? e : new Error(format === 'csv' ? 'Could not create the CSV. Try again.' : 'Could not create the PDF. Try again.'); // English keys: the screen translates e.message
-  } finally {
-    if (file) keepUntilNextShare(file.uri);
   }
 }

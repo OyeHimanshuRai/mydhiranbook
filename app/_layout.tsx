@@ -12,6 +12,7 @@ import { AppLockProvider } from '../src/appLock';
 import { AuthProvider, useAuth } from '../src/auth';
 import { encStore } from '../src/cacheStore';
 import { dropPreviousShare } from '../src/documents/shareDocument';
+dropPreviousShare(); // a crash or restart never leaves an old shared PDF or CSV behind
 import { useT } from '../src/i18n';
 import { useOnline, wireQueryOnline } from '../src/network';
 import { usePushTap } from '../src/push';
