@@ -39,7 +39,15 @@ export const SecureStore = {
 };
 `);
 writeFileSync(join(out, 'rn.mjs'), `export const Platform = { OS: 'android' };`);
-writeFileSync(join(out, 'i18n.mjs'), `export const t = (s) => s;`);
+writeFileSync(join(out, 'expo-network.mjs'), `
+export const net = { state: { isConnected: true, isInternetReachable: true }, listeners: new Set() };
+export const setNet = (state) => { net.state = state; net.listeners.forEach((f) => f(state)); };
+export const getNetworkStateAsync = async () => ({ ...net.state });
+export const addNetworkStateListener = (f) => { net.listeners.add(f); return { remove: () => net.listeners.delete(f) }; };
+`);
+writeFileSync(join(out, 'query.mjs'), `export const onlineManager = { setEventListener() {} };`);
+writeFileSync(join(out, 'react.mjs'), `export const useSyncExternalStore = () => true;`);
+writeFileSync(join(out, 'i18n.mjs'), `export const t = (s, v) => (v ? s.replace(/\\{(\\w+)\\}/g, (_, k) => v[k]) : s);`);
 writeFileSync(join(out, 'constants.mjs'), `export default { expoConfig: { version: '9.9.9' } };`);
 writeFileSync(join(out, 'crypto.mjs'), `
 import { createHash, randomBytes } from 'node:crypto';
@@ -62,12 +70,22 @@ const apiJs = compile(read('src/api.ts'))
   .replace(/from 'react-native';/, "from './rn.mjs';")
   .replace(/from 'expo-constants';/, "from './constants.mjs';")
   .replace(/from '\.\/i18n';/, "from './i18n.mjs';")
-  .replace(/from '\.\/session';/, "from './session.mjs';");
+  .replace(/from '\.\/session';/, "from './session.mjs';")
+  .replace(/from 'expo-network';/, "from './expo-network.mjs';")
+  .replace(/from '\.\/dateFormat';/, "from './dateFormat.mjs';")
+  .replace(/from '\.\/network';/, "from './network.mjs';");
 writeFileSync(join(out, 'api.mjs'), apiJs);
+writeFileSync(join(out, 'dateFormat.mjs'), compile(read('src/dateFormat.ts')));
+writeFileSync(join(out, 'network.mjs'), compile(read('src/network.ts'))
+  .replace(/from 'expo-network';/, "from './expo-network.mjs';")
+  .replace(/from '@tanstack\/react-query';/, "from './query.mjs';")
+  .replace(/from 'react';/, "from './react.mjs';"));
 
 const { store } = await import(pathToFileURL(join(out, 'store.mjs')).href);
+const { setNet } = await import(pathToFileURL(join(out, 'expo-network.mjs')).href);
+const { isOnlineNow, offlineState, noNetwork } = await import(pathToFileURL(join(out, 'network.mjs')).href);
 const session = await import(pathToFileURL(join(out, 'session.mjs')).href);
-const { api, apiForm, apiText, loginRequest, onAccessDenied, onUpdateRequired, isDefiniteRefusal, retryWaitMs, ApiError, APP_VERSION } = await import(pathToFileURL(join(out, 'api.mjs')).href);
+const { api, apiForm, apiText, loginRequest, isNetworkError, cachedNote, onAccessDenied, onUpdateRequired, isDefiniteRefusal, retryWaitMs, ApiError, APP_VERSION } = await import(pathToFileURL(join(out, 'api.mjs')).href);
 
 // 1. CSPRNG device_id length/format
 const devId = await session.getDeviceId();
@@ -102,11 +120,36 @@ assert.equal(sentHeaders[0]['X-App-Version'], APP_VERSION);
 await loginRequest('stranger@shop.com', 'pw');
 assert.equal('device_token' in sentBodies[1], false);
 
-// 4. Stalled socket aborts at timeout and throws ApiError('offline', ..., 0) rather than hanging
+// 4. Stalled socket aborts at timeout and throws ApiError('timeout', ..., 0) rather than hanging
 globalThis.fetch = (_url, init) => new Promise((_, reject) => {
   init.signal.addEventListener('abort', () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })));
 });
-await assert.rejects(() => api('/loans', { timeoutMs: 25 }), (e) => e instanceof ApiError && e.code === 'offline' && e.status === 0);
+await assert.rejects(() => api('/loans', { timeoutMs: 25 }), (e) => e instanceof ApiError && e.code === 'timeout' && e.status === 0);
+
+// 4b. Network classification: unknown state = online; offline = isConnected false OR isInternetReachable false
+assert.equal(offlineState({}), false); assert.equal(offlineState({ isConnected: true }), false); assert.equal(offlineState(null), false);
+assert.equal(offlineState({ isConnected: false }), true); assert.equal(offlineState({ isConnected: true, isInternetReachable: false }), true);
+// a failed connectivity probe alone never blocks sends or shows the offline banner
+assert.equal(noNetwork({ isConnected: true, isInternetReachable: false }), false); assert.equal(noNetwork({ isConnected: false }), true); assert.equal(noNetwork(undefined), false);
+let calls = 0;
+globalThis.fetch = async () => { calls++; throw new TypeError('Network request failed'); };
+await assert.rejects(() => api('/loans'), (e) => e.code === 'unreachable' && e.status === 0); // fetch throws while online
+setNet({ isConnected: false, isInternetReachable: false }); assert.equal(isOnlineNow(), false);
+calls = 0;
+for (const call of [() => api('/loans'), () => apiForm('/x', new FormData()), () => apiText('/x')]) {
+  await assert.rejects(call, (e) => e.code === 'no_network' && e.status === 0 && isDefiniteRefusal(e));
+}
+assert.equal(calls, 0, 'no_network must be thrown without calling fetch');
+setNet({ isConnected: true, isInternetReachable: true }); assert.equal(isOnlineNow(), true);
+globalThis.fetch = async () => { setNet({ isConnected: true, isInternetReachable: false }); throw new TypeError('Network request failed'); };
+await assert.rejects(() => api('/loans'), (e) => e.code === 'offline' && e.status === 0); // connection dropped mid-request
+setNet({ isConnected: true, isInternetReachable: true });
+for (const code of ['no_network', 'offline', 'timeout', 'unreachable']) assert.equal(isNetworkError(new ApiError(code, 'x', 0)), true);
+assert.equal(isNetworkError(new ApiError('server_error', 'x', 500)), false); assert.equal(isNetworkError(null), false);
+for (const code of ['offline', 'timeout', 'unreachable']) assert.equal(isDefiniteRefusal(new ApiError(code, 'x', 0)), false, code + ' must stay ambiguous');
+assert.match(cachedNote(new ApiError('offline', 'm', 0), 'OFF', 'SHOW', 1700000000000), /^OFF Last updated \d/);
+assert.equal(cachedNote(new ApiError('timeout', 'm', 0), 'OFF', 'SHOW', 0), 'm SHOW');
+assert.equal(cachedNote(new ApiError('server_error', 'boom', 500), 'OFF', 'SHOW', 5), 'boom');
 
 // 5. Non-JSON 502 HTML gateway response becomes ApiError('request_failed', ..., 502) without throwing SyntaxError
 globalThis.fetch = async () => new Response('<html>502 Bad Gateway</html>', { status: 502 });

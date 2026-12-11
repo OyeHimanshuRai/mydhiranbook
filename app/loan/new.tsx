@@ -10,6 +10,8 @@ import { useArmed } from '../../src/actions/SheetShell';
 import { AppBar } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
 import { useT } from '../../src/i18n';
+import { useOnline } from '../../src/network';
+import { OfflineHint } from '../../src/ui';
 import { Card } from '../../src/loanDetail';
 import { fetchBorrower, useCreateLoan, useLoanDraft, useLoanPreview } from '../../src/newloan/hooks';
 import { uploadPhoto } from '../../src/newloan/photo';
@@ -35,6 +37,7 @@ export default function NewLoan() {
 
 function Wizard() {
   const t = useT();
+  const online = useOnline();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ customer_id?: string | string[] }>();
@@ -199,7 +202,7 @@ function Wizard() {
         <View style={{ flex: 1 }}>
           {shown < LAST ? <Btn label="Next" disabled={!ready[shown - 1]} onPress={() => { if (ready[shown - 1]) setStep(shown + 1); }} />
             : create.phase === 'conflict' || create.phase === 'done' ? null
-            : <Btn label={create.phase === 'ambiguous' ? 'Try again' : 'Create loan'} busy={create.pending} disabled={create.phase === 'idle' && (!armed || !termsReady)} onPress={() => void submit()} />}
+            : <><OfflineHint /><Btn label={create.phase === 'ambiguous' ? 'Try again' : 'Create loan'} busy={create.pending} disabled={!online || (create.phase === 'idle' && (!armed || !termsReady))} onPress={() => void submit()} /></>}
         </View>
       </View>
     </KeyboardSpace>

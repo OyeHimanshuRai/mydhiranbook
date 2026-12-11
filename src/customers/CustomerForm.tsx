@@ -11,9 +11,10 @@ import { BtnContent, IconBtn } from '../BtnContent';
 import { AppBar } from '../AppBar';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
+import { useOnline } from '../network';
 import { newKey } from '../payments/idempotency';
 import { color, font, radius, space, touch, readable } from '../theme';
-import { GateCard, useGate } from '../ui';
+import { GateCard, OfflineHint, useGate } from '../ui';
 import { isAadhaar } from './aadhaar';
 import { pickCustomerPhoto, uploadCustomerPhoto, useCustomerPhoto } from './photo';
 
@@ -46,6 +47,7 @@ const isDefinite = (e: ApiError) => isDefiniteRefusal(e);
 export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; customer?: EditCustomer; returnTo?: string }) {
   const router = useRouter();
   const t = useT();
+  const online = useOnline();
   const cache = useQueryClient();
   const { signOut } = useAuth();
   const [v, setV] = useState({
@@ -217,9 +219,9 @@ export function CustomerForm({ mode, customer, returnTo }: { mode: Mode; custome
         {phase === 'conflict' ? (
           <Pressable style={s.save} onPress={() => (customer ? go(customer.id) : router.replace('/customers'))} accessibilityRole="button" accessibilityLabel={t('Close')}><BtnContent en="Close" label={t('Close')} icon="close" tint={color.onCloth} textStyle={s.saveText} /></Pressable>
         ) : (
-          <Pressable style={[s.save, saving && s.off]} disabled={saving} onPress={() => void submit()} accessibilityRole="button" accessibilityLabel={phase === 'ambiguous' ? t('Retry saving') : mode === 'edit' ? t('Save changes') : t('Save customer')}>
+          <><OfflineHint /><Pressable style={[s.save, (saving || !online) && s.off]} disabled={saving || !online} onPress={() => void submit()} accessibilityRole="button" accessibilityLabel={phase === 'ambiguous' ? t('Retry saving') : mode === 'edit' ? t('Save changes') : t('Save customer')}>
             {saving ? <ActivityIndicator color={color.onCloth} /> : <BtnContent en={phase === 'ambiguous' ? 'Retry' : 'Save'} label={phase === 'ambiguous' ? t('Retry') : mode === 'edit' ? t('Save changes') : t('Save customer')} tint={color.onCloth} textStyle={s.saveText} />}
-          </Pressable>
+          </Pressable></>
         )}
       </View>
     </KeyboardSpace>

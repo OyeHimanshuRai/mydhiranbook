@@ -4,7 +4,8 @@ import { Alert, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput,
 import { api, ApiError } from '../../src/api';
 import { useAuth } from '../../src/auth';
 import { useT } from '../../src/i18n';
-import { asApiError, Btn, Card, ErrorBox, QueryBody, retryOnce, Screen, ui } from '../../src/more/common';
+import { useOnline } from '../../src/network';
+import { Btn, Card, ErrorBox, QueryBody, retryOnce, Screen, ui } from '../../src/more/common';
 import { LoanDefaultsCard, ReceiptCard } from '../../src/more/SettingsForms';
 import { NotificationSettings, SettingsData } from '../../src/more/types';
 import { color, font, space, touch } from '../../src/theme';
@@ -14,7 +15,7 @@ export default function Settings() {
   const { profile } = useAuth();
   const canEdit = !!profile?.permissions.includes('dhiran.settings'); // the server enforces it again on every save
   const q = useQuery({ queryKey: ['settings'], queryFn: () => api<SettingsData>('/settings'), retry: retryOnce });
-  const offline = asApiError(q.error)?.code === 'offline';
+  const offline = !useOnline();
   const [pulling, setPulling] = useState(false);
   const [rev, setRev] = useState(0); // bumped by a pull-to-refresh: the forms start again from what the server has
   const dirty = useRef({ loan: false, receipt: false });

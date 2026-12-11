@@ -7,6 +7,8 @@ import { KeyboardSpace } from '../KeyboardSpace';
 import { api } from '../api';
 import { Dropdown } from '../Dropdown';
 import { useT } from '../i18n';
+import { useOnline } from '../network';
+import { OfflineHint } from '../ui';
 import { BorrowerStep } from '../newloan/Steps';
 import { Borrower, Options } from '../newloan/types';
 import { tenDigits } from '../customers/CustomerForm';
@@ -37,6 +39,7 @@ const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
   const router = useRouter();
   const t = useT();
+  const online = useOnline();
   const { submit, pending, error, result, phase } = useOldLoanSubmit();
   // null = untouched: the shop's own default shows (and is sent) until the person types over it, as the web prefills them.
   const [f, setF] = useState({ ticket: '', loanDate: '', lent: '', owed: '', rate: null as string | null, type: null as string | null, tenure: null as string | null, penalty: null as string | null, grace: null as string | null, goldRate: '', silverRate: '', paidUntil: '', unpaid: '', first: '', last: '', mobile: '', address: '', pan: '', aadhaar: '', notes: '' });
@@ -198,9 +201,10 @@ export function OldLoanForm({ onAnother }: { onAnother: () => void }) {
 
         {shown ? <ErrorBox text={shown} /> : null}
         {phase === 'ambiguous' ? <Text style={ui.hint} accessibilityLiveRegion="polite">{t('No answer from the server. Tap Send again: the same request is sent and it is never saved twice.')}</Text> : null}
+        {phase === 'conflict' ? null : <OfflineHint />}
         {phase === 'conflict'
           ? <Btn label="Back to old loans" onPress={() => (router.canGoBack() ? router.back() : router.replace('/old-loans'))} />
-          : <Btn label={phase === 'ambiguous' ? 'Send again' : 'Bring in loan'} busy={pending} onPress={send} />}
+          : <Btn label={phase === 'ambiguous' ? 'Send again' : 'Bring in loan'} busy={pending} disabled={!online} onPress={send} />}
       </ScrollView>
     </KeyboardSpace>
   );

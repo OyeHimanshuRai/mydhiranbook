@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { isNetworkError } from '../../src/api';
 import { useT } from '../../src/i18n';
 import { Btn, Card, ErrorBox, KV, Screen, ui } from '../../src/more/common';
 import { ImportGate } from '../../src/more/ImportGate';
@@ -56,7 +57,7 @@ function ImportOldLoansScreen() {
           <>
             {final
               ? <Btn label="Back to old loans" onPress={toList} />
-              : <Btn label={error && error.code === 'offline' ? 'Send again' : preview.ready === 1 ? 'Bring in 1 loan' : t('Bring in {n} loans', { n: preview.ready })} busy={busy} disabled={preview.ready === 0} onPress={() => void confirm()} />}
+              : <Btn label={error && isNetworkError(error) && error.code !== 'no_network' ? 'Send again' : preview.ready === 1 ? 'Bring in 1 loan' : t('Bring in {n} loans', { n: preview.ready })} busy={busy} disabled={preview.ready === 0} onPress={() => void confirm()} />}
             {final ? null : <Btn label="Choose another file" ghost disabled={busy} onPress={reset} />}
           </>
         ) : null}

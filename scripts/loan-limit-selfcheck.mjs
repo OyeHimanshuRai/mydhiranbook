@@ -41,6 +41,7 @@ const wizard = load('app/loan/new.tsx', {
     useCreateLoan: () => ({ phase, pending: false, submit: async () => { submitted++; return null; } }),
     useLoanDraft: () => ({ found: null }), useLoanPreview: () => preview,
   },
+  '../../src/network': { useOnline: () => true }, '../../src/ui': { OfflineHint: 'OfflineHint' },
   '../../src/newloan/photo': {},
   '../../src/newloan/Steps': Object.fromEntries(['Btn', 'Stepper', 'TermsStep', 'PreviewPanel', 'ReviewStep', 'KycStep', 'ItemsStep', 'BorrowerStep'].map(n => [n, n])),
   '../../src/newloan/types': types,

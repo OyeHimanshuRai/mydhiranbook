@@ -19,3 +19,9 @@ export const parseYmd = (ymd: string): Date | null => {
 
 /** Today as YYYY-MM-DD on the phone's calendar. */
 export const todayYmd = () => fromDate(new Date());
+
+/** Epoch ms -> "10 Dec, 4:05 pm" in the phone's local time. */
+export const formatDateTime = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase()}`;
+};

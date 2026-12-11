@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { api, ApiError } from '../api';
+import { api, ApiError, isNetworkError } from '../api';
 import { useAuth } from '../auth';
 import { IconBtn } from '../BtnContent';
 import { useT } from '../i18n';
@@ -26,7 +26,7 @@ export function DocumentsCard({ detail }: { detail: LoanDetail }) {
   const listErr = q.error instanceof ApiError ? q.error : null;
   const shown: Error | null = fail?.error ?? listErr;
   const apiErr = shown instanceof ApiError ? shown : null;
-  const offline = apiErr?.code === 'offline';
+  const offline = isNetworkError(apiErr);
   useEffect(() => {
     if (apiErr && (apiErr.status === 401 || apiErr.code === 'session_revoked')) void signOut();
   }, [apiErr, signOut]);
@@ -42,7 +42,7 @@ export function DocumentsCard({ detail }: { detail: LoanDetail }) {
   const docs = q.data?.documents ?? [];
   const ready = docs.filter((d) => d.available);
   const later = docs.filter((d) => !d.available);
-  const message = shown ? (offline ? t('You are offline. Connect to the internet to load or make documents.') : t(shown.message)) : null;
+  const message = shown ? (apiErr?.code === 'no_network' || apiErr?.code === 'offline' ? t('You are offline. Connect to the internet to load or make documents.') : t(shown.message)) : null;
 
   return (
     <Card title="Documents">

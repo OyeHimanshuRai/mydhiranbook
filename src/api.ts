@@ -1,6 +1,9 @@
 import Constants from 'expo-constants';
+import { getNetworkStateAsync } from 'expo-network';
 import { Platform } from 'react-native';
+import { formatDateTime } from './dateFormat';
 import { t } from './i18n';
+import { isOnlineNow, offlineState } from './network';
 import { getDeviceId, getDeviceToken, getToken } from './session';
 
 // Local development server; override with EXPO_PUBLIC_API_URL (production: https://mydhiranbook.shop).
@@ -45,8 +48,18 @@ export function onUpdateRequired(fn: () => void) {
  * `unknown` = statuses that still leave the outcome open (default 401/408/409; old loans also 404).
  */
 export const isDefiniteRefusal = (e: ApiError, unknown: number[] = [401, 408, 409]) =>
-  e.code === 'validation_failed' || e.code === 'business_rule' || e.status === 429
+  e.code === 'no_network' || e.code === 'validation_failed' || e.code === 'business_rule' || e.status === 429
   || (e.code !== 'request_failed' && e.status >= 400 && e.status < 500 && !unknown.includes(e.status));
+
+/** Network trouble (no request sent, or no answer): a screen with older data keeps showing it. */
+export const isNetworkError = (e: unknown) => e instanceof ApiError && ['no_network', 'offline', 'timeout', 'unreachable'].includes(e.code);
+
+/** Banner text for older data kept on screen after a failed refresh: the offline wording, or the message plus `showing`; ` Last updated {time}` when a time is known. */
+export function cachedNote(err: ApiError | null, offlineText: string, showing: string, updatedAt: number): string {
+  if (!err || !isNetworkError(err)) return err?.message ?? t('Something went wrong. Try again.');
+  const text = err.code === 'no_network' || err.code === 'offline' ? offlineText : `${err.message} ${showing}`;
+  return updatedAt > 0 ? `${text} ${t('Last updated {time}', { time: formatDateTime(updatedAt) })}` : text;
+}
 
 /** Seconds to wait before retrying a 429 upload: the server's Retry-After if it sent one, else 15, never more than 60. */
 export const retryWaitMs = (seconds?: number) => Math.min(seconds && seconds > 0 ? seconds : 15, 60) * 1000;
@@ -62,12 +75,17 @@ function failApi(status: number, json: Envelope<unknown> | null, headers?: Heade
 }
 
 async function timedFetch(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  if (!isOnlineNow()) throw new ApiError('no_network', t('No internet. Check mobile data or Wi-Fi.'), 0); // nothing was sent
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch {
-    throw new ApiError('offline', t('No connection. Check your internet and try again.'), 0);
+    if (timedOut) throw new ApiError('timeout', t('The server is taking too long to answer. Try again.'), 0);
+    const down = await getNetworkStateAsync().then((n) => offlineState(n), () => false);
+    throw down ? new ApiError('offline', t('No internet. Check mobile data or Wi-Fi.'), 0)
+      : new ApiError('unreachable', t('Could not reach MyDhiranBook. Try again. If it keeps happening, contact support.'), 0);
   } finally {
     clearTimeout(timer);
   }

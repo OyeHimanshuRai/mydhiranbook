@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { useT } from '../i18n';
+import { useOnline } from '../network';
+import { OfflineHint } from '../ui';
 import { formatDate } from '../LoanCard';
 import { METHODS, PaymentMethod } from '../payments/types';
 import { color } from '../theme';
@@ -14,6 +16,7 @@ type Props = { loanId: string; detail: LoanDetail; onClose: () => void };
 export function ReleaseSheet({ loanId, detail, onClose }: Props) {
   const items = detail.items.filter((i) => i.status === 'pledged');
   const act = useAction(loanId, 'release-item');
+  const online = useOnline();
   const t = useT();
   const [itemId, setItemId] = useState<number | null>(items.length === 1 ? items[0].id : null);
   const preview = useReleasePreview(loanId, itemId);
@@ -80,17 +83,19 @@ export function ReleaseSheet({ loanId, detail, onClose }: Props) {
           <>
             <ErrorBox text={`${boxErr ?? t('Something went wrong.')} ${t('We could not confirm whether this release was recorded.')}`} />
             <Text style={ss.muted}>{t('The values are locked so a retry is exactly the same release. Retrying is safe: it cannot be recorded twice.')}</Text>
+            <OfflineHint />
             <View style={ss.rowBtns}>
               <Btn label="Check the loan first" kind="ghost" disabled={act.pending} onPress={checkLoan} />
-              <Btn label={act.pending ? 'Sending' : 'Retry the same release'} busy={act.pending} disabled={act.pending} onPress={() => void confirm()} />
+              <Btn label={act.pending ? 'Sending' : 'Retry the same release'} busy={act.pending} disabled={act.pending || !online} onPress={() => void confirm()} />
             </View>
           </>
         ) : (
           <>
             {boxErr ? <ErrorBox text={boxErr} /> : null}
+            <OfflineHint />
             <View style={ss.rowBtns}>
               <Btn label="Back" kind="ghost" disabled={act.pending} onPress={() => { setConfirming(false); act.clearError(); }} />
-              <Btn label={act.pending ? 'Sending' : 'Confirm release'} busy={act.pending} disabled={act.pending || !armed} onPress={() => void confirm()} />
+              <Btn label={act.pending ? 'Sending' : 'Confirm release'} busy={act.pending} disabled={act.pending || !armed || !online} onPress={() => void confirm()} />
             </View>
           </>
         )}

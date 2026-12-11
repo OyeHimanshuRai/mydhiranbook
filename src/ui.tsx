@@ -5,6 +5,7 @@ import { AppBar, AppBarFilter, AppBarSearch } from './AppBar';
 import { Profile } from './api';
 import { useAuth } from './auth';
 import { useT } from './i18n';
+import { useOnline } from './network';
 import { color, font, radius, space, touch } from './theme';
 
 export const GATES = {
@@ -151,3 +152,9 @@ const s = StyleSheet.create({
   soonTitle: { color: color.ink, fontSize: font.body, fontWeight: '600' },
   soonText: { color: color.soft, fontSize: font.body, lineHeight: 22 },
 });
+
+/** Under a save button: why it is switched off while the phone has no internet. */
+export function OfflineHint() {
+  const t = useT();
+  return useOnline() ? null : <Text style={{ color: color.soft, fontSize: font.small }} accessibilityLiveRegion="polite">{t('Connect to the internet to save.')}</Text>;
+}

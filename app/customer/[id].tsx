@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { api, ApiError } from '../../src/api';
+import { api, ApiError, cachedNote, isNetworkError } from '../../src/api';
 import { AppBar, IconButton } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
 import { IconBtn } from '../../src/BtnContent';
@@ -56,7 +56,8 @@ function Detail({ id }: { id: string }) {
   });
 
   const err = q.error instanceof ApiError ? q.error : null;
-  const offline = err?.code === 'offline';
+  const offline = isNetworkError(err);
+  const noNet = err?.code === 'no_network' || err?.code === 'offline'; // a retry only helps once the phone is back online
   useEffect(() => {
     if (err && (err.status === 401 || err.code === 'session_revoked')) void signOut();
   }, [err, signOut]);
@@ -100,9 +101,9 @@ function Detail({ id }: { id: string }) {
         {q.isError ? (
           <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
             <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>
-              {offline ? t('You are offline. Showing the last loaded details.') : err?.message ?? t('Something went wrong. Try again.')}
+              {cachedNote(err, t('You are offline. Showing the last loaded details.'), t('Showing the last loaded details.'), q.dataUpdatedAt)}
             </Text>
-            {offline ? null : <IconBtn icon="refresh" label={t('Retry')} plain onPress={() => void q.refetch()} />}
+            {noNet ? null : <IconBtn icon="refresh" label={t('Retry')} plain onPress={() => void q.refetch()} />}
           </View>
         ) : null}
 

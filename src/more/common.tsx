@@ -4,7 +4,7 @@ import { ReactNode, useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppBarFilter, AppBarSearch } from '../AppBar';
 import { BtnContent, IconBtn } from '../BtnContent';
-import { ApiError } from '../api';
+import { ApiError, cachedNote, isNetworkError } from '../api';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
 import { color, font, radius, space, touch, readable } from '../theme';
@@ -100,19 +100,20 @@ export function QueryBody<T>({ q, children }: { q: UseQueryResult<T, Error>; chi
   if (q.data === undefined) return <Failure error={err} onRetry={() => void q.refetch()} />;
   return (
     <>
-      {q.isError ? <Banner err={err} onRetry={() => void q.refetch()} /> : null}
+      {q.isError ? <Banner err={err} updatedAt={q.dataUpdatedAt} onRetry={() => void q.refetch()} /> : null}
       {children(q.data)}
     </>
   );
 }
 
-export function Banner({ err, onRetry }: { err: ApiError | null; onRetry: () => void }) {
+export function Banner({ err, onRetry, updatedAt = 0 }: { err: ApiError | null; onRetry: () => void; updatedAt?: number }) {
   const t = useT();
-  const offline = err?.code === 'offline';
+  const offline = isNetworkError(err);
+  const noNet = err?.code === 'no_network' || err?.code === 'offline'; // a retry only helps once the phone is back online
   return (
     <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
-      <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>{offline ? t('You are offline. Showing what was loaded last.') : err?.message ?? t('Something went wrong. Try again.')}</Text>
-      {offline ? null : <IconBtn icon="refresh" label={t('Retry')} plain onPress={onRetry} />}
+      <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>{cachedNote(err, t('You are offline. Showing what was loaded last.'), t('Showing what was loaded last.'), updatedAt)}</Text>
+      {noNet ? null : <IconBtn icon="refresh" label={t('Retry')} plain onPress={onRetry} />}
     </View>
   );
 }

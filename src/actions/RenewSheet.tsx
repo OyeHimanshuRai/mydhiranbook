@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import { IconBtn } from '../BtnContent';
 import { useT } from '../i18n';
+import { useOnline } from '../network';
+import { OfflineHint } from '../ui';
 import { METHODS, PaymentMethod } from '../payments/types';
 import { color } from '../theme';
 import { LoanDetail } from '../types/loan';
@@ -20,6 +22,7 @@ type Props = { loanId: string; detail: LoanDetail; onClose: () => void; onOpenLo
 /** Renew with new terms. The amount comes from the server's renew-preview (the same helpers the renewal charges with) and is frozen at Review. Mounted only while open. */
 export function RenewSheet({ loanId, detail, onClose, onOpenLoan }: Props) {
   const act = useAction(loanId, 'renew');
+  const online = useOnline();
   const t = useT();
   const [tenure, setTenure] = useState(plain(detail.loan.tenure_months));
   const [rate, setRate] = useState(plain(detail.loan.interest_rate_monthly));
@@ -81,17 +84,19 @@ export function RenewSheet({ loanId, detail, onClose, onOpenLoan }: Props) {
           <>
             <ErrorBox text={`${boxErr ?? t('Something went wrong.')} ${t('We could not confirm whether this renewal was recorded.')}`} />
             <Text style={ss.muted}>{t('The values are locked so a retry is exactly the same renewal. Retrying is safe: it cannot happen twice.')}</Text>
+            <OfflineHint />
             <View style={ss.rowBtns}>
               <Btn label="Check the loan first" kind="ghost" disabled={act.pending} onPress={checkLoan} />
-              <Btn label={act.pending ? 'Sending' : 'Retry the same renewal'} busy={act.pending} disabled={act.pending} onPress={() => void confirm()} />
+              <Btn label={act.pending ? 'Sending' : 'Retry the same renewal'} busy={act.pending} disabled={act.pending || !online} onPress={() => void confirm()} />
             </View>
           </>
         ) : (
           <>
             {boxErr ? <ErrorBox text={boxErr} /> : null}
+            <OfflineHint />
             <View style={ss.rowBtns}>
               <Btn label="Back" kind="ghost" disabled={act.pending} onPress={() => { setConfirming(false); act.clearError(); }} />
-              <Btn label={act.pending ? 'Sending' : 'Confirm renewal'} busy={act.pending} disabled={act.pending || !armed} onPress={() => void confirm()} />
+              <Btn label={act.pending ? 'Sending' : 'Confirm renewal'} busy={act.pending} disabled={act.pending || !armed || !online} onPress={() => void confirm()} />
             </View>
           </>
         )}

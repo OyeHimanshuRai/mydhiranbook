@@ -94,7 +94,7 @@ function OldLoansScreen() {
       </>}
     >
       {filterOpen ? <FilterSheet groups={[{ key: 'evidence', label: 'Evidence', options: EVIDENCE, value: evidence, onChange: setEvidence }]} onClose={() => setFilterOpen(false)} /> : null}
-      {q.isError && q.data ? <Banner err={err} onRetry={() => void q.refetch()} /> : null}
+      {q.isError && q.data ? <Banner err={err} updatedAt={q.dataUpdatedAt} onRetry={() => void q.refetch()} /> : null}
       {body}
     </Screen>
   );

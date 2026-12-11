@@ -34,7 +34,7 @@ function SaveBar({ save, busy, disabled, offline, msg }: { save: () => void; bus
   const t = useT();
   return (
     <>
-      {offline ? <Text style={ui.hint}>{t('You are offline. Connect to the internet to save.')}</Text> : null}
+      {offline ? <Text style={ui.hint}>{t('Connect to the internet to save.')}</Text> : null}
       {msg ? (msg.ok ? <Text style={s.ok} accessibilityLiveRegion="polite">{t(msg.text)}</Text> : <ErrorBox text={msg.text} />) : null}
       <Btn label="Save" onPress={save} busy={busy} disabled={disabled || offline} />
     </>

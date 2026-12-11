@@ -103,7 +103,7 @@ function Report({ rkey }: { rkey: ReportKey }) {
       <View style={s.head}>
         <Text style={s.title} accessibilityRole="header">{first?.label ?? ''}{first?.from && first.to && rkey !== 'overdue' ? `  ${day(first.from)} ${tr('to')} ${day(first.to)}` : ''}</Text>
       </View>
-      {q.isError && q.data ? <Banner err={err} onRetry={() => void q.refetch()} /> : null}
+      {q.isError && q.data ? <Banner err={err} updatedAt={q.dataUpdatedAt} onRetry={() => void q.refetch()} /> : null}
       {body}
     </Screen>
   );

@@ -2,7 +2,7 @@ import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { api, ApiError } from '../../src/api';
+import { api, ApiError, cachedNote, isNetworkError } from '../../src/api';
 import { IconButton } from '../../src/AppBar';
 import { useAuth } from '../../src/auth';
 import { IconBtn } from '../../src/BtnContent';
@@ -53,7 +53,8 @@ function CustomersList() {
   });
 
   const err = q.error instanceof ApiError ? q.error : null;
-  const offline = err?.code === 'offline';
+  const offline = isNetworkError(err);
+  const noNet = err?.code === 'no_network' || err?.code === 'offline'; // a retry only helps once the phone is back online
   useEffect(() => {
     if (err && (err.status === 401 || err.code === 'session_revoked')) void signOut();
   }, [err, signOut]);
@@ -109,9 +110,9 @@ function CustomersList() {
       {q.isError && q.data ? (
         <View style={[s.banner, offline ? s.bannerCalm : s.bannerError]} accessibilityRole="alert">
           <Text style={[s.bannerText, { color: offline ? color.warn : color.danger }]}>
-            {offline ? t('You are offline. Showing the last loaded customers.') : err?.message ?? t('Something went wrong. Try again.')}
+            {cachedNote(err, t('You are offline. Showing the last loaded customers.'), t('Showing the last loaded customers.'), q.dataUpdatedAt)}
           </Text>
-          {offline ? null : <IconBtn icon="refresh" label={t('Retry')} plain onPress={() => void q.refetch()} />}
+          {noNet ? null : <IconBtn icon="refresh" label={t('Retry')} plain onPress={() => void q.refetch()} />}
         </View>
       ) : null}
       {body}

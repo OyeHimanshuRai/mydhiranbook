@@ -1,16 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Ionicons } from '@expo/vector-icons';
 import { QueryClient, useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { PersistedClient, Persister, PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APP_VERSION } from '../src/api';
 import { AppLockProvider } from '../src/appLock';
 import { AuthProvider, useAuth } from '../src/auth';
 import { encStore } from '../src/cacheStore';
 import { useT } from '../src/i18n';
+import { useOnline, wireQueryOnline } from '../src/network';
 import { usePushTap } from '../src/push';
 import { getToken } from '../src/session';
 import { color, font, radius, space, touch } from '../src/theme';
@@ -18,8 +20,9 @@ import { color, font, radius, space, touch } from '../src/theme';
 // A screen opened by a link (not by tapping through the app) still has the tabs under it, so back goes to Loans instead of closing the app.
 export const unstable_settings = { anchor: '(tabs)' };
 
-const DAY = 24 * 60 * 60 * 1000;
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000, gcTime: DAY } } });
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000, gcTime: WEEK } } });
+wireQueryOnline(); // queries pause while the phone has no internet and refetch when it is back
 
 // Offline cache. AES-256-GCM encrypted at rest (src/cacheStore.ts: ciphertext in AsyncStorage, the random key in SecureStore, deleted on every wipe).
 // Only lists and details of loans and customers and the notices; reports, KYC, attachments and documents are never written to disk.
@@ -55,7 +58,7 @@ async function wipeSaved() {
 }
 
 const persistOptions = {
-  persister, maxAge: DAY, buster: APP_VERSION,
+  persister, maxAge: WEEK, buster: APP_VERSION,
   dehydrateOptions: {
     shouldDehydrateQuery: (q: { queryKey: readonly unknown[]; state: { status: string } }) =>
       persistAllowed && q.state.status === 'success' && KEEP.has(String(q.queryKey[0])) && !NEVER.test(JSON.stringify(q.queryKey)),
@@ -126,7 +129,33 @@ function Gate() {
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.paper } }} />;
 }
 
+/** App-wide offline notice, part of the layout (never over a screen), under the status bar. Screens below it drop their own top inset while it shows. */
+function OfflineFrame({ children }: { children: ReactNode }) {
+  const t = useT();
+  const online = useOnline();
+  const { profile } = useAuth();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1 }}>
+      <StatusBar style={online ? 'light' : 'dark'} />
+      {online ? null : (
+        <View style={[s.offline, { paddingTop: insets.top + space.sm }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <Ionicons name="cloud-offline-outline" size={22} color={color.warn} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.offlineTitle}>{t('You are offline')}</Text>
+            <Text style={s.offlineText}>{profile ? t('No internet connection. Showing saved data; changes cannot be saved until you are back online.') : t('No internet connection.')}</Text>
+          </View>
+        </View>
+      )}
+      <SafeAreaInsetsContext.Provider value={online ? insets : { ...insets, top: 0 }}>{children}</SafeAreaInsetsContext.Provider>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  offline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.sm, backgroundColor: color.warnBg },
+  offlineTitle: { color: color.warn, fontSize: font.body, fontWeight: '700' },
+  offlineText: { color: color.warn, fontSize: font.small },
   blocked: { flex: 1, justifyContent: 'center', gap: space.md, padding: space.lg, backgroundColor: color.paper },
   blockedTitle: { color: color.ink, fontSize: font.title, fontWeight: '600' },
   blockedText: { color: color.ink, fontSize: font.body },
@@ -138,7 +167,7 @@ export default function Root() {
   return (
     <SafeAreaProvider>
       <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-        <AuthProvider><AppLockProvider><StatusBar style="light" /><Gate /></AppLockProvider></AuthProvider>
+        <AuthProvider><AppLockProvider><OfflineFrame><Gate /></OfflineFrame></AppLockProvider></AuthProvider>
       </PersistQueryClientProvider>
     </SafeAreaProvider>
   );

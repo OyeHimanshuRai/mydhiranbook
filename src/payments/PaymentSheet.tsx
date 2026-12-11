@@ -5,6 +5,8 @@ import { ApiError } from '../api';
 import { BtnContent, IconBtn } from '../BtnContent';
 import { Dropdown } from '../Dropdown';
 import { useT } from '../i18n';
+import { useOnline } from '../network';
+import { OfflineHint } from '../ui';
 import { formatDate } from '../LoanCard';
 import { color, font, radius, space, touch } from '../theme';
 import { LoanDetail } from '../types/loan';
@@ -37,6 +39,7 @@ type Props = { kind: PaymentKind; loanId: string; detail: LoanDetail; onClose: (
 /** Mounted only while open, so every open gets a fresh idempotency key and fresh state. */
 export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
   const insets = useSafeAreaInsets();
+  const online = useOnline();
   const t = useT();
   const { height } = useWindowDimensions();
   const pay = usePayment(loanId, kind);
@@ -116,17 +119,19 @@ export function PaymentSheet({ kind, loanId, detail, onClose }: Props) {
           <>
             <ErrorBox text={`${boxErr ?? t('Something went wrong.')} ${t('We could not confirm whether this payment was recorded.')}`} />
             <Text style={s.muted}>{t('The values are locked so a retry is exactly the same payment. Retrying is safe: it cannot be recorded twice.')}</Text>
+            <OfflineHint />
             <View style={s.rowBtns}>
               <Btn label="Check the loan first" kind="ghost" disabled={pay.pending} onPress={checkLoan} />
-              <Btn label={pay.pending ? 'Sending' : 'Retry the same payment'} busy={pay.pending} disabled={pay.pending} onPress={() => void confirm()} />
+              <Btn label={pay.pending ? 'Sending' : 'Retry the same payment'} busy={pay.pending} disabled={pay.pending || !online} onPress={() => void confirm()} />
             </View>
           </>
         ) : (
           <>
             {boxErr ? <ErrorBox text={boxErr} /> : null}
+            <OfflineHint />
             <View style={s.rowBtns}>
               <Btn label="Back" kind="ghost" disabled={pay.pending} onPress={() => { setConfirming(false); pay.clearError(); }} />
-              <Btn label={pay.pending ? 'Sending' : 'Confirm'} busy={pay.pending} disabled={pay.pending || !armed} onPress={() => void confirm()} />
+              <Btn label={pay.pending ? 'Sending' : 'Confirm'} busy={pay.pending} disabled={pay.pending || !armed || !online} onPress={() => void confirm()} />
             </View>
           </>
         )}
