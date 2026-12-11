@@ -47,7 +47,7 @@ class CustomerKycExposureTest extends TestCase
     {
         return TenantContext::runFor($shop->id, fn () => Customer::create([
             'shop_id' => $shop->id, 'first_name' => $first, 'mobile' => $mobile,
-            'pan' => 'QWERT9876Z', 'id_number' => 'ID-SECRET-77',
+            'pan' => 'QWERT9876Z', 'id_number' => '9876 5432 7777', // a real-shaped Aadhaar: only its last 4 is stored
         ]));
     }
 
@@ -68,7 +68,7 @@ class CustomerKycExposureTest extends TestCase
         $this->assertStringNotContainsString('Asha', $html); // the borrower book is searched on typing, never embedded
         $this->assertStringNotContainsString('9100000001', $html);
         $this->assertStringNotContainsString('QWERT9876Z', $html);
-        $this->assertStringNotContainsString('ID-SECRET-77', $html);
+        $this->assertStringNotContainsString('9876 5432', $html); $this->assertStringNotContainsString('98765432', $html);
     }
 
     public function test_kyc_endpoint_returns_only_pan_id_and_an_id_proof_flag_for_own_shop(): void
@@ -79,7 +79,7 @@ class CustomerKycExposureTest extends TestCase
 
         $this->visit($user, "/dhiran/borrowers/{$c->id}/kyc")
             ->assertOk()
-            ->assertExactJson(['pan' => 'QWERT9876Z', 'id_number' => 'ID-SECRET-77', 'has_id_proof' => false, 'loan_aadhaar' => '']) // the flag says only whether a proof exists, never its content
+            ->assertExactJson(['pan' => 'QWERT9876Z', 'id_number' => 'XXXX-XXXX-7777', 'has_id_proof' => false, 'loan_aadhaar' => 'XXXX-XXXX-7777']) // the flag says only whether a proof exists, never its content
             ->assertHeader('Cache-Control', 'no-store, private');
     }
 

@@ -135,7 +135,7 @@ class HardeningTest extends TestCase
 
     public function test_full_aadhaar_numbers_are_cut_to_the_last_4_on_save_and_by_the_migration(): void
     {
-        $shop=self::createDhiranShop();
+        $shop=self::createDhiranShop(['name'=>'Aadhaar shop']);
         $c=\App\Support\TenantContext::runFor($shop->id,fn()=>\App\Models\Customer::create(['shop_id'=>$shop->id,'first_name'=>'A','mobile'=>'9813330078','id_number'=>'2345 6789 0123']));
         $this->assertSame('XXXX-XXXX-0123',\App\Models\Customer::withoutGlobalScopes()->find($c->id)->id_number,'a new full number is masked before it is stored');
 
