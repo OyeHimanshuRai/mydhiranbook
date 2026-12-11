@@ -82,12 +82,12 @@ export function GateCard({ gate }: { gate: GateInfo }) {
       {(gate.contactPhone || gate.contactEmail) ? (
         <View style={s.gateLinks}>
           {gate.contactPhone ? (
-            <Pressable onPress={() => void Linking.openURL(`tel:${gate.contactPhone}`)} accessibilityRole="link">
+            <Pressable onPress={() => void Linking.openURL(`tel:${gate.contactPhone}`).catch(() => {})} accessibilityRole="link">
               <Text style={s.gateLink}>{gate.contactPhone}</Text>
             </Pressable>
           ) : null}
           {gate.contactEmail ? (
-            <Pressable onPress={() => void Linking.openURL(`mailto:${gate.contactEmail}`)} accessibilityRole="link">
+            <Pressable onPress={() => void Linking.openURL(`mailto:${gate.contactEmail}`).catch(() => {})} accessibilityRole="link">
               <Text style={s.gateLink}>{gate.contactEmail}</Text>
             </Pressable>
           ) : null}

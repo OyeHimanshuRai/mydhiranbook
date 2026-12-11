@@ -23,7 +23,8 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, cl
   const t = useT();
   const [open, setOpen] = useState(false);
   const min = minimumDate ? parseYmd(minimumDate) ?? undefined : undefined;
-  const max = maximumDate ? parseYmd(maximumDate) ?? undefined : undefined;
+  let max = maximumDate ? parseYmd(maximumDate) ?? undefined : undefined;
+  if (min && max && min > max) max = min; // the native picker throws (an invariant, also in release) when min is after max
   // Empty field: start the calendar on today, kept inside the allowed range.
   let start = parseYmd(value) ?? new Date();
   if (max && start > max) start = max;

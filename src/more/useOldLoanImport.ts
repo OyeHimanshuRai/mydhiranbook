@@ -5,6 +5,7 @@ import * as Sharing from 'expo-sharing';
 import { useCallback, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { api, ApiError, apiForm } from '../api';
+import { dropPreviousShare, keepUntilNextShare } from '../documents/shareDocument';
 import { useAuth } from '../auth';
 import { t } from '../i18n';
 import { newKey } from '../payments/idempotency';
@@ -80,12 +81,13 @@ export function useOldLoanImport() {
   const shareTemplate = useCallback(() => run(async () => {
     const tpl = await api<{ filename: string; csv: string }>('/old-loans/import/template');
     if (!(await Sharing.isAvailableAsync())) throw new ApiError('sharing_unavailable', 'Sharing is not available on this device.', 0);
+    dropPreviousShare();
     const file = new File(Paths.cache, tpl.filename);
     try {
       file.create({ overwrite: true }); file.writeSync(tpl.csv);
       await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text', dialogTitle: t('Old loans template') });
     } finally {
-      try { file.delete(); } catch { /* temp file; the system cleans the cache anyway */ }
+      keepUntilNextShare(file.uri);
     }
   }), [run]);
 

@@ -7,3 +7,8 @@ expo-env.d.ts
 
 # Firebase service-account keys are secrets (upload with `eas credentials`, never commit)
 *-firebase-adminsdk-*.json
+
+# local backups from upgrades: keep them out of git and out of EAS uploads
+*.bak.*
+*.pre58.*
+*.pre-splash.*

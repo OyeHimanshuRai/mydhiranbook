@@ -2,6 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { apiText } from '../api';
+import { dropPreviousShare, keepUntilNextShare } from '../documents/shareDocument';
 import { todayYmd } from '../dateFormat';
 import { ReportKey } from '../more/types';
 
@@ -28,6 +29,7 @@ export function reportFileName(meta: ReportMeta): string {
 export async function shareReport(rkey: ReportKey, filters: string, format: ReportFormat, meta: ReportMeta): Promise<void> {
   const name = reportFileName(meta);
   const body = await apiText(`/reports/${rkey}/export?format=${format === 'csv' ? 'csv' : 'html'}${filters}`); // ApiError passes through untouched
+  dropPreviousShare();
   let file: File | null = null;
   try {
     if (!(await Sharing.isAvailableAsync())) throw new Error(NO_SHARING);
@@ -46,8 +48,6 @@ export async function shareReport(rkey: ReportKey, filters: string, format: Repo
   } catch (e) {
     throw e instanceof Error && e.message === NO_SHARING ? e : new Error(format === 'csv' ? 'Could not create the CSV. Try again.' : 'Could not create the PDF. Try again.'); // English keys: the screen translates e.message
   } finally {
-    if (file) {
-      try { if (file.exists) file.delete(); } catch { /* a temp file the system cleans up anyway */ }
-    }
+    if (file) keepUntilNextShare(file.uri);
   }
 }

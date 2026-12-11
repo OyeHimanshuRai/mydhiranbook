@@ -11,6 +11,7 @@ import { APP_VERSION } from '../src/api';
 import { AppLockProvider } from '../src/appLock';
 import { AuthProvider, useAuth } from '../src/auth';
 import { encStore } from '../src/cacheStore';
+import { dropPreviousShare } from '../src/documents/shareDocument';
 import { useT } from '../src/i18n';
 import { useOnline, wireQueryOnline } from '../src/network';
 import { usePushTap } from '../src/push';
@@ -54,6 +55,7 @@ async function wipeSaved() {
   persistAllowed = false;
   pending = null;
   if (timer) { clearTimeout(timer); timer = null; }
+  dropPreviousShare(); // a shared PDF or CSV can hold customer data
   await encStore.wipe([CACHE_KEY, OWNER_KEY]);
 }
 

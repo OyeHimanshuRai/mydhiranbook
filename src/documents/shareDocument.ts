@@ -15,6 +15,17 @@ const tagSize = (d: DocRow) => {
 };
 const NO_SHARING = 'Sharing is not available on this device.';
 
+// The share sheet closes before the receiving app (WhatsApp, Gmail, Drive) has finished reading the file, so a shared temp file is
+// kept until the next share starts (or the system clears the cache), never deleted the moment shareAsync resolves.
+let lastShared: string[] = [];
+/** Deletes the files of the previous share; call before making a new one. */
+export function dropPreviousShare(): void {
+  for (const uri of lastShared) { try { const f = new File(uri); if (f.exists) f.delete(); } catch { /* the system clears the cache anyway */ } }
+  lastShared = [];
+}
+/** Keeps this file until the next share. */
+export function keepUntilNextShare(uri: string): void { lastShared.push(uri); }
+
 export const rowId = (d: DocRow) => `${d.key}:${d.payment_id ?? ''}`;
 
 const pathFor = (loanId: number, d: DocRow) =>
@@ -22,11 +33,12 @@ const pathFor = (loanId: number, d: DocRow) =>
 
 /**
  * Fetch the server's printable page (self-contained HTML: inline styles, no scripts), turn it into a PDF on the phone and open the share sheet.
- * Rupee sign and Devanagari come from the device fonts; nothing is loaded from the network while printing. The temp PDF is deleted afterwards.
+ * Rupee sign and Devanagari come from the device fonts; nothing is loaded from the network while printing. The temp PDF is deleted at the next share.
  * Throws ApiError (offline, 401, 404, business_rule...) from the fetch; any other failure becomes a plain sentence.
  */
 export async function shareDocument(loanId: number, d: DocRow, title: string): Promise<void> {
   const html = await apiText(pathFor(loanId, d)); // ApiError passes through untouched
+  dropPreviousShare();
   let uri: string | null = null;
   try {
     if (!(await Sharing.isAvailableAsync())) throw new Error(NO_SHARING);
@@ -40,8 +52,6 @@ export async function shareDocument(loanId: number, d: DocRow, title: string): P
   } catch (e) {
     throw e instanceof Error && e.message === NO_SHARING ? e : new Error('Could not create the PDF. Try again.');
   } finally {
-    if (uri) {
-      try { new File(uri).delete(); } catch { /* a temp file the system cleans up anyway */ }
-    }
+    if (uri) keepUntilNextShare(uri);
   }
 }
