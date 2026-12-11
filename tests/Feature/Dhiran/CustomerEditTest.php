@@ -61,7 +61,7 @@ class CustomerEditTest extends TestCase
         $this->submitEdit(['first_name' => 'Right', 'last_name' => 'Name', 'mobile' => '+91 98765-43210', 'address' => 'New lane', 'pan' => 'abcde9999z', 'id_number' => '', 'state_code' => '27', 'notes' => ''])
             ->assertSessionHasNoErrors()->assertRedirect($this->url());
         $c = $this->fresh();
-        $this->assertSame(['Right', '9876543210', 'New lane', 'ABCDE9999Z', '123412349876', '27', null], [$c->first_name, $c->mobile, $c->address, $c->pan, $c->id_number, $c->state_code, $c->notes]);
+        $this->assertSame(['Right', '9876543210', 'New lane', 'ABCDE9999Z', 'XXXX-XXXX-9876', '27', null], [$c->first_name, $c->mobile, $c->address, $c->pan, $c->id_number, $c->state_code, $c->notes]);
 
         $audit = AuditLog::withoutGlobalScopes()->where('action', 'customer_updated')->sole();
         $this->assertSame($this->shop->id, (int) $audit->shop_id);
@@ -89,7 +89,7 @@ class CustomerEditTest extends TestCase
     public function test_a_typed_id_number_replaces_the_stored_one(): void
     {
         $this->submitEdit(['first_name' => 'Wrong', 'mobile' => '9000000601', 'id_number' => '5555 6666 7777'])->assertSessionHasNoErrors();
-        $this->assertSame('5555 6666 7777', $this->fresh()->id_number);
+        $this->assertSame('XXXX-XXXX-7777', $this->fresh()->id_number);
     }
 
     public function test_a_mobile_that_belongs_to_another_customer_is_refused_and_nothing_changes(): void

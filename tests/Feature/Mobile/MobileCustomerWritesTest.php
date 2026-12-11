@@ -132,7 +132,7 @@ class MobileCustomerWritesTest extends TestCase
             ->assertOk()->assertJsonPath('data.customer.name', 'Asha Shah')->assertJsonPath('data.customer.address', 'New lane');
         $this->assertEqualsCanonicalizing(['name', 'address', 'PAN', 'state'], $r->json('data.changed'));
         $this->assertSame('ZZZZZ9999Z', $this->stored($c->id)->pan);
-        $this->assertSame(self::AADHAAR, $this->stored($c->id)->id_number, 'a blank ID number keeps the stored one');
+        $this->assertSame('XXXX-XXXX-2346', $this->stored($c->id)->id_number, 'a blank ID number keeps the stored one');
         $audit = AuditLog::withoutGlobalScopes()->where('action', 'customer_updated')->where('model_id', $c->id)->firstOrFail();
         $this->assertSame($this->owner->id, (int) $audit->user_id);
         $this->assertSame($this->shop->id, (int) $audit->shop_id);
@@ -165,7 +165,7 @@ class MobileCustomerWritesTest extends TestCase
         $this->assertSame([], $r->json('data.changed'));
         $fresh = $this->stored($c->id);
         $this->assertSame(self::PAN, $fresh->pan);
-        $this->assertSame(self::AADHAAR, $fresh->id_number);
+        $this->assertSame('XXXX-XXXX-2346', $fresh->id_number);
         $this->assertSame(0, AuditLog::withoutGlobalScopes()->where('action', 'customer_updated')->count());
     }
 

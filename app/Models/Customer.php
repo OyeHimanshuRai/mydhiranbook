@@ -17,6 +17,12 @@ class Customer extends Model
     public function dhiranLoans() { return $this->hasMany(\App\Models\Dhiran\DhiranLoan::class); }
     protected static function booted(): void
     {
+        // Aadhaar Act s.29 / UIDAI: never keep a full Aadhaar number; only the masked last 4 ("XXXX-XXXX-1234"), still encrypted at rest.
+        static::saving(function (self $customer): void {
+            if ($customer->isDirty('id_number')) {
+                $customer->id_number = \App\Support\AadhaarMask::mask($customer->id_number);
+            }
+        });
         static::creating(function(self $customer): void {
             if (empty($customer->customer_code) && !empty($customer->shop_id)) {
                 $customer->customer_code=\App\Services\BusinessIdentifierService::nextCounter((int)$customer->shop_id,'customer');

@@ -506,7 +506,7 @@ class InputsTest extends TestCase
         $this->assertStringNotContainsString('ABCDE1234F', (string) $raw->pan);
         $this->assertStringNotContainsString('6789', (string) $raw->id_number);
         $this->assertSame('ABCDE1234F', $c->pan);
-        $this->assertSame('2345 6789 0123', $c->id_number);
+        $this->assertSame('XXXX-XXXX-0123', $c->id_number); // Aadhaar: only the last 4 is kept
         $this->as($this->ownerA, fn () => $this->get(self::HOST . '/dhiran/borrowers/' . $c->id))->assertOk()->assertSee('ABCDE1234F');
     }
 

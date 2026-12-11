@@ -43,7 +43,7 @@ class AuditCustomerTest extends TestCase
     {
         $this->add(['first_name' => 'asha', 'last_name' => 'Audit', 'mobile' => '9817770002', 'address' => 'MG Road', 'id_number' => '234567890123'])->assertOk();
         $this->assertSame('MG Road', $this->asha()->address);
-        $this->assertSame('234567890123', $this->asha()->id_number);
+        $this->assertSame('XXXX-XXXX-0123', $this->asha()->id_number); // only the last 4 of an Aadhaar is kept
 
         $this->add(['first_name' => 'Asha', 'mobile' => '9817770002', 'address' => 'Elsewhere'])->assertOk();
         $this->assertSame('MG Road', $this->asha()->address);

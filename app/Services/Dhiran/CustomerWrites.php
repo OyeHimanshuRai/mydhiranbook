@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Rules\IndianMobileRule;
 use App\Rules\PanFormatRule;
+use App\Support\AadhaarMask;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -117,7 +118,7 @@ class CustomerWrites
             'first_name' => $data['first_name'], 'last_name' => $data['last_name'] ?? null, 'mobile' => Customer::storableMobile($data['mobile']),
             'address' => $data['address'] ?? null, 'notes' => $data['notes'] ?? null,
             'pan' => filled($data['pan'] ?? null) ? strtoupper(trim($data['pan'])) : ($keepBlankPan ? $customer->pan : null),
-            'id_number' => filled($data['id_number'] ?? null) ? $data['id_number'] : $customer->id_number,
+            'id_number' => filled($data['id_number'] ?? null) ? AadhaarMask::mask($data['id_number']) : $customer->id_number, // masked as stored, so the same last 4 is not a change
         ];
         $state = $data['state_code'] ?? null;
         $label = ['first_name' => 'name', 'last_name' => 'name', 'mobile' => 'mobile', 'address' => 'address', 'notes' => 'notes', 'pan' => 'PAN', 'id_number' => 'ID number'];

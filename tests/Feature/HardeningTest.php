@@ -132,4 +132,22 @@ class HardeningTest extends TestCase
         $this->assertSame('ABCDE1234F',\Illuminate\Support\Facades\Crypt::decryptString($raw->pan));
         $this->assertSame('ABCDE1234F',\App\Support\TenantContext::runFor($shop->id,fn()=>\App\Models\Customer::find($c->id)->pan));
     }
+
+    public function test_full_aadhaar_numbers_are_cut_to_the_last_4_on_save_and_by_the_migration(): void
+    {
+        $shop=self::createDhiranShop();
+        $c=\App\Support\TenantContext::runFor($shop->id,fn()=>\App\Models\Customer::create(['shop_id'=>$shop->id,'first_name'=>'A','mobile'=>'9813330078','id_number'=>'2345 6789 0123']));
+        $this->assertSame('XXXX-XXXX-0123',\App\Models\Customer::withoutGlobalScopes()->find($c->id)->id_number,'a new full number is masked before it is stored');
+
+        // rows saved before the mask existed: a full encrypted number and a stray plain one
+        \Illuminate\Support\Facades\DB::table('customers')->where('id',$c->id)->update(['id_number'=>\Illuminate\Support\Facades\Crypt::encryptString('999988887777')]);
+        $plain=\App\Support\TenantContext::runFor($shop->id,fn()=>\App\Models\Customer::create(['shop_id'=>$shop->id,'first_name'=>'B','mobile'=>'9813330079']));
+        \Illuminate\Support\Facades\DB::table('customers')->where('id',$plain->id)->update(['id_number'=>'1111 2222 3333']);
+
+        (require database_path('migrations/2026_12_14_010000_mask_customer_aadhaar_numbers.php'))->up();
+
+        $this->assertSame('XXXX-XXXX-7777',\App\Models\Customer::withoutGlobalScopes()->find($c->id)->id_number);
+        $this->assertSame('XXXX-XXXX-3333',\App\Models\Customer::withoutGlobalScopes()->find($plain->id)->id_number);
+        $this->assertStringNotContainsString('7777',(string)\Illuminate\Support\Facades\DB::table('customers')->where('id',$c->id)->value('id_number'),'still encrypted at rest');
+    }
 }

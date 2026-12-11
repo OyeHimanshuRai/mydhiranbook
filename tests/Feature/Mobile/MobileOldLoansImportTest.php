@@ -158,7 +158,7 @@ class MobileOldLoansImportTest extends TestCase
         $this->assertSame(2, \App\Models\Dhiran\DhiranLoanItem::withoutGlobalScopes()->where('dhiran_loan_id', $loan->id)->count());
         $customer = Customer::withoutGlobalScopes()->findOrFail($loan->customer_id);
         $this->assertSame('QWERT9876Z', $customer->pan);
-        $this->assertSame('999988887777', $customer->id_number);
+        $this->assertSame('XXXX-XXXX-7777', $customer->id_number);
         $raw = DB::table('customers')->where('id', $customer->id)->first();
         $this->assertStringNotContainsString('QWERT9876Z', (string) $raw->pan, 'PAN is encrypted at rest');
         $this->assertStringNotContainsString('999988887777', (string) $raw->id_number, 'Aadhaar is encrypted at rest');
