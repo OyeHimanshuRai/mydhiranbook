@@ -6,23 +6,23 @@
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "ios": { "simulator": true },
-      "env": { "EXPO_PUBLIC_API_URL": "http://10.0.2.2:8787" }
+      "env": { "EXPO_PUBLIC_API_URL": "http://10.0.2.2:8787", "EXPO_PUBLIC_USE_RN_FETCH": "1" }
     },
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://mydhiranbook.shop" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://mydhiranbook.shop", "EXPO_PUBLIC_USE_RN_FETCH": "1" }
     },
     "production": {
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://mydhiranbook.shop" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://mydhiranbook.shop", "EXPO_PUBLIC_USE_RN_FETCH": "1" }
     },
     "production-apk": {
       "autoIncrement": true,
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://mydhiranbook.shop" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://mydhiranbook.shop", "EXPO_PUBLIC_USE_RN_FETCH": "1" }
     }
   },
   "submit": { "production": {} }

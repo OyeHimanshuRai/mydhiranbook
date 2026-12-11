@@ -172,4 +172,13 @@ assert(read('src/more/OldLoanForm.tsx').includes("'/old-loans/options'") && read
 // Verify all SecureStore keys strictly matched [A-Za-z0-9._-]+
 for (const k of store.keys()) assert(/^[A-Za-z0-9._-]+$/.test(k), `Invalid key stored: ${k}`);
 
+// SDK 58: the global fetch is expo/fetch, which cannot send React Native { uri, name, type } upload parts (every photo upload
+// then fails as "No connection"). Every build must keep React Native's fetch.
+{
+  const eas = JSON.parse(readFileSync(new URL('../eas.json', import.meta.url), 'utf8'));
+  for (const [name, profile] of Object.entries(eas.build)) {
+    assert(profile.env?.EXPO_PUBLIC_USE_RN_FETCH === '1', `eas.json build profile "${name}" must set EXPO_PUBLIC_USE_RN_FETCH=1`);
+  }
+}
+
 console.log('mobile runtime security self-check OK');
