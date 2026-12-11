@@ -201,7 +201,7 @@ class DhiranBroughtForwardTest extends TestCase
             ['description' => 'Watch', 'metal_type' => 'other', 'market_value' => 5000],
         ];
         $this->send($this->form(['items' => $items, 'silver_rate_on_date' => 80]))->assertSessionHasErrors(['items.0.purity', 'items.1.purity']);
-        $html = str_replace('"', '"', $this->in(fn () => $this->get(self::HOST . '/dhiran/old-loans/create'))->assertOk()->getContent());
+        $html = str_replace('\u0022', '"', $this->in(fn () => $this->get(self::HOST . '/dhiran/old-loans/create'))->assertOk()->getContent());
 
         $this->assertStringContainsString('"metal_type":"gold","purity":""', $html, 'blank gold purity is not refilled as 22');
         $this->assertStringContainsString('"metal_type":"silver","purity":""', $html, 'blank silver fineness is not refilled as 22');
